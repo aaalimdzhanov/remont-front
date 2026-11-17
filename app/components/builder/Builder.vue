@@ -261,7 +261,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         <BuilderPlan2D v-if="viewMode === '2d'" class="builder__plan" />
         <div v-else class="builder__plan">
           <ClientOnly>
-            <BuilderViewer3D />
+            <!-- Lazy: three.js (самая тяжёлая зависимость проекта) грузится
+                 отдельным чанком только при первом переключении в 3D, а не
+                 вместе с Builder — в 2D-режиме он не нужен вообще. -->
+            <LazyBuilderViewer3D />
             <template #fallback>
               <div class="builder__viewer-fallback">
                 {{ t('builder.loading3d') }}
