@@ -20,11 +20,14 @@ export async function sendSMS(phone: string, purpose: AuthPurpose): Promise<void
   await apiFetch<void>('/api/v1/auth/sms/send', { method: 'POST', auth: false, body: { phone, purpose } })
 }
 
-export async function registerVerify(phone: string, code: string): Promise<AuthSession> {
+// password — обязателен (8–128 символов, см. utils/password.ts). Backend
+// проверяет его ДО того, как "погасить" SMS-код, так что невалидный пароль
+// не сжигает код — пользователь может просто ввести другой.
+export async function registerVerify(phone: string, code: string, password: string): Promise<AuthSession> {
   const dto = await apiFetch<AuthResponseDto>('/api/v1/auth/register/verify', {
     method: 'POST',
     auth: false,
-    body: { phone, code },
+    body: { phone, code, password },
   })
   return toAuthSession(dto)
 }

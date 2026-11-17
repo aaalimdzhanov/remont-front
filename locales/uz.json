@@ -171,7 +171,22 @@
     "confirm": "Tasdiqlash",
     "resendIn": "Kod kelmadimi? Qayta yuborish: {timer}",
     "resend": "Qayta yuborish",
-    "changeNumber": "Raqamni o'zgartirish"
+    "changeNumber": "Raqamni o'zgartirish",
+    "passwordTitle": "Parol o'ylab toping",
+    "passwordSubtitle": "Kamida {min} ta belgi. Hisobingizga shu parol bilan kirasiz.",
+    "passwordLabel": "Parol",
+    "passwordConfirmLabel": "Parolni takrorlang",
+    "showPassword": "Parolni ko'rsatish",
+    "hidePassword": "Parolni yashirish",
+    "registerSubmit": "Ro'yxatdan o'tish",
+    "registering": "Ro'yxatdan o'tilmoqda…",
+    "back": "Orqaga",
+    "passwordErrors": {
+      "tooShort": "Parol kamida {min} ta belgidan iborat bo'lishi kerak",
+      "tooLong": "Parol juda uzun (ko'pi bilan 128 ta belgi)",
+      "invalid": "Parol faqat bo'shliqlardan iborat bo'lmasligi va maxsus belgilarni o'z ichiga olmasligi kerak",
+      "mismatch": "Parollar mos kelmadi"
+    }
   },
   "projects": {
     "title": "Loyihalarim",

@@ -96,11 +96,11 @@ export function useAuth() {
     }
   }
 
-  async function register(phone: string, code: string): Promise<boolean> {
+  async function register(phone: string, code: string, password: string): Promise<boolean> {
     isLoading.value = true
     error.value = null
     try {
-      const session = await registerVerify(phone, code)
+      const session = await registerVerify(phone, code, password)
       sharedAccessToken.value = session.accessToken
       user.value = await apiMe()
       isInitialized.value = true

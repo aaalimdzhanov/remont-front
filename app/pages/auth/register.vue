@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { registrationStepForError, type RegistrationStep } from '~/utils/password'
+
 definePageMeta({ middleware: 'guest', layout: 'auth' })
 
 const { t } = useI18n()
@@ -9,8 +11,18 @@ const RESEND_COOLDOWN_SECONDS = 60
 const { sendSMS, register, isLoading, error, clearError } = useAuth()
 const route = useRoute()
 
-const step = ref<'phone' | 'code'>('phone')
+// phone → code → password. Код вводится на шаге 2, но проверяется backend'ом
+// только на шаге 3 — вместе с паролем, одним POST /auth/register/verify
+// (отдельного "проверить код" нет). Поэтому ошибка финального запроса может
+// вернуть пользователя на любой предыдущий шаг (registrationStepForError).
+const step = ref<RegistrationStep>('phone')
 const phone = ref('')
+const code = ref('')
+// Когда ушёл последний SMS — чтобы при возврате на шаг кода (неверный/
+// просроченный код) таймер "Отправить ещё раз" продолжился, а не начался
+// заново с 60 секунд.
+const codeSentAt = ref(0)
+const codeCooldown = ref(RESEND_COOLDOWN_SECONDS)
 
 function normalizePhone(raw: string): string {
   // То же лёгкое форматирование-стрипание, что и backend делает сам перед
@@ -19,28 +31,57 @@ function normalizePhone(raw: string): string {
   return raw.trim().replace(/[\s\-().]/g, '')
 }
 
+function remainingCooldown(): number {
+  const elapsed = Math.floor((Date.now() - codeSentAt.value) / 1000)
+  return Math.max(0, RESEND_COOLDOWN_SECONDS - elapsed)
+}
+
 async function handlePhoneSubmit(rawPhone: string) {
   const normalized = normalizePhone(rawPhone)
   const ok = await sendSMS(normalized, 'register')
   if (ok) {
     phone.value = normalized
+    code.value = ''
+    codeSentAt.value = Date.now()
+    codeCooldown.value = RESEND_COOLDOWN_SECONDS
     step.value = 'code'
   }
 }
 
 async function handleResend() {
-  await sendSMS(phone.value, 'register')
+  if (await sendSMS(phone.value, 'register')) codeSentAt.value = Date.now()
 }
 
-async function handleCodeSubmit(code: string) {
-  const ok = await register(phone.value, code)
+function handleCodeSubmit(value: string) {
+  clearError()
+  code.value = value
+  step.value = 'password'
+}
+
+async function handlePasswordSubmit(password: string) {
+  const ok = await register(phone.value, code.value, password)
   // ?redirect= — см. login.vue / utils/authRedirect.ts.
-  if (ok) await navigateTo(resolveAuthRedirect(route.query.redirect))
+  if (ok) {
+    await navigateTo(resolveAuthRedirect(route.query.redirect))
+    return
+  }
+  const target = registrationStepForError(error.value?.code)
+  if (target === 'code') {
+    code.value = ''
+    codeCooldown.value = remainingCooldown()
+  }
+  step.value = target
 }
 
-function handleBack() {
+function handleBackToPhone() {
   clearError()
   step.value = 'phone'
+}
+
+function handleBackToCode() {
+  clearError()
+  codeCooldown.value = remainingCooldown()
+  step.value = 'code'
 }
 </script>
 
@@ -58,13 +99,20 @@ function handleBack() {
     </template>
 
     <AuthSmsCodeForm
-      v-else
+      v-else-if="step === 'code'"
       :phone="phone"
       :is-loading="isLoading"
-      :cooldown-seconds="RESEND_COOLDOWN_SECONDS"
+      :cooldown-seconds="codeCooldown"
       @submit="handleCodeSubmit"
       @resend="handleResend"
-      @back="handleBack"
+      @back="handleBackToPhone"
+    />
+
+    <AuthPasswordForm
+      v-else
+      :is-loading="isLoading"
+      @submit="handlePasswordSubmit"
+      @back="handleBackToCode"
     />
 
     <p v-if="error" class="auth-card__error">

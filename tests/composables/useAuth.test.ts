@@ -98,9 +98,10 @@ describe('useAuth', () => {
     authApi.me.mockResolvedValueOnce(makeUser())
     const { register, isAuthenticated, isInitialized } = useAuth()
 
-    const ok = await register('+998901234567', '123456')
+    const ok = await register('+998901234567', '123456', 'secret-pass')
 
     expect(ok).toBe(true)
+    expect(authApi.registerVerify).toHaveBeenCalledWith('+998901234567', '123456', 'secret-pass')
     expect(isAuthenticated.value).toBe(true)
     expect(isInitialized.value).toBe(true)
   })
@@ -120,7 +121,7 @@ describe('useAuth', () => {
     authApi.registerVerify.mockRejectedValueOnce({ status: 409, code: 'user_already_exists', message: 'User already exists' })
     const { register, error } = useAuth()
 
-    const ok = await register('+998901234567', '123456')
+    const ok = await register('+998901234567', '123456', 'secret-pass')
 
     expect(ok).toBe(false)
     expect(error.value?.code).toBe('user_already_exists')
