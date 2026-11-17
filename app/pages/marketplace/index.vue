@@ -15,15 +15,13 @@
 // страницы УБРАНЫ (не удалены как функциональность — см. ниже, "что не
 // изменилось").
 //
-// Builder Hero (MarketplaceBuilderHero.vue) — между заголовком/описанием и
-// табами. Заменил промо-carousel (PromoBanner.vue + utils/
-// marketplacePromoSlides.ts, оба удалены этой задачей — "ЗАМЕНИТЬ
-// PROMOTIONAL SLIDER НА BUILDER HERO BLOCK"): вместо рекламы "найдите
-// мастера" теперь один статичный блок, продающий сам Builder (2D-план с
-// реальным рендером через Geometry Engine, см. doc comment в самом
-// BuilderHero.vue) — никакого autoplay/dots/carousel state здесь больше нет.
-// Компонент использовался только на этой странице (проверено перед
-// удалением), поэтому заменён "на месте" без риска для других страниц.
+// Быстрый калькулятор (RenovationQuickEstimate.vue) — главный вход для
+// гостей и клиентов: "сколько стоит мой ремонт" → вилка цены → "Найти
+// мастера" (ведёт на вкладку "Мастера" этой же страницы, якорь
+// #marketplace-sections). Заменил Builder Hero и карточку-ссылку на
+// 5-шаговый wizard (оба удалены): конструктор теперь — необязательный шаг
+// "уточнить смету" внутри калькулятора, а не входная дверь. Мастерам
+// (contractor mode) калькулятор не показывается — им нужна лента заявок.
 //
 // Что НЕ изменилось: сами composables/API/маршруты/бизнес-логика заявок,
 // офферов, фильтров (только один новый client-side фильтр — city, см.
@@ -145,19 +143,12 @@ onMounted(async () => {
       </NuxtLink>
     </div>
 
-    <!-- Builder Hero — см. doc comment в script: статичный блок, продающий
-         Builder, вместо прежнего promo-carousel. -->
-    <MarketplaceBuilderHero class="marketplace-page__promo-banner" />
-
-    <!-- Второй, менее заметный CTA — "Сколько будет стоить мой ремонт?" (см.
-         RenovationEstimateCard.vue). Тот же flex-container .marketplace-page
-         (gap: var(--space-4)) расставляет отступ, отдельного wrapper'а не
-         требуется. -->
-    <MarketplaceRenovationEstimateCard />
+    <!-- Калькулятор — см. doc comment в script. -->
+    <RenovationQuickEstimate v-if="!isContractor" />
 
     <!-- Tabs — см. задание, секция 1/10: "визуально понятные переключатели",
          "НЕ две огромные кнопки", "именно tabs/navigation". -->
-    <nav class="marketplace-page__tabs" :aria-label="t('marketplace.sectionAriaLabel')">
+    <nav id="marketplace-sections" class="marketplace-page__tabs" :aria-label="t('marketplace.sectionAriaLabel')">
       <button
         type="button"
         class="marketplace-page__tab"
@@ -371,12 +362,6 @@ onMounted(async () => {
   min-height: 44px;
 }
 
-/* Позиционирует BuilderHero.vue относительно остального контента страницы,
-   не переопределяет его собственные внутренние стили. */
-.marketplace-page__promo-banner {
-  margin-top: var(--space-1);
-}
-
 .marketplace-page__onboarding {
   display: flex;
   align-items: center;
@@ -571,6 +556,8 @@ onMounted(async () => {
    navigation-переключатели (underline на активной), не две большие
    кнопки. */
 .marketplace-page__tabs {
+  /* Якорь "Найти мастера" (#marketplace-sections) — небольшой зазор сверху. */
+  scroll-margin-top: var(--space-4);
   display: flex;
   gap: var(--space-5);
   border-bottom: 1px solid var(--color-border);

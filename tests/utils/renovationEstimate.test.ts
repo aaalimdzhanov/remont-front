@@ -48,23 +48,20 @@ describe('formatRenovationMillions', () => {
   })
 })
 
-// RU/UZ переводы — страница не монтируется в unit-тестах (в проекте нет
-// прецедента тестирования page-компонентов, см. tests/composables/
-// useRenovationEstimateFlow.test.ts doc comment), поэтому единственная
-// честная проверка переводов здесь — на уровне самих locale-файлов: каждый
-// ключ, который использует renovation-estimate.vue, существует и непуст в
+// RU/UZ переводы — компоненты не монтируются в unit-тестах (vitest
+// environment 'node'), поэтому единственная честная проверка переводов
+// здесь — на уровне самих locale-файлов: каждый ключ renovationEstimate.*,
+// который использует RenovationQuickEstimate.vue, существует и непуст в
 // ОБОИХ языках, и ни один язык не "отстаёт" от другого набором ключей.
 const RENOVATION_ESTIMATE_KEYS = [
-  'stepLabel', 'nextButton',
-  'step1Question', 'propertyTypeApartment', 'propertyTypeHouse',
-  'step2Question', 'areaPlaceholder', 'areaHint', 'areaErrorRequired', 'areaErrorRange',
-  'step3Question', 'conditionShell', 'conditionShellHint', 'conditionPreFinish', 'conditionPreFinishHint',
-  'conditionSecondary', 'conditionSecondaryHint', 'conditionMajorRepair', 'conditionMajorRepairHint',
-  'step4Question', 'finishLevelEconomy', 'finishLevelStandard', 'finishLevelPremium',
-  'step5Question', 'step5Hint', 'workWalls', 'workFloor', 'workCeiling', 'workElectricity', 'workPlumbing', 'workDoors',
-  'worksErrorRequired', 'calculating',
-  'resultTitle', 'resultRange', 'resultPerM2Label', 'resultPerM2Range', 'laborLabel', 'materialsLabel',
-  'resultDisclaimer', 'resultTestPricingNote', 'resultCtaBuilder', 'resultRestart',
+  'propertyTypeApartment', 'propertyTypeHouse',
+  'areaErrorRequired', 'areaErrorRange',
+  'conditionShell', 'conditionPreFinish', 'conditionSecondary', 'conditionMajorRepair',
+  'finishLevelEconomy', 'finishLevelStandard', 'finishLevelPremium',
+  'workWalls', 'workFloor', 'workCeiling', 'workElectricity', 'workPlumbing', 'workDoors',
+  'worksErrorRequired',
+  'resultRange', 'resultPerM2Range', 'laborLabel', 'materialsLabel',
+  'resultDisclaimer', 'resultTestPricingNote',
 ] as const
 
 describe('renovationEstimate i18n — RU/UZ completeness', () => {
@@ -84,12 +81,8 @@ describe('renovationEstimate i18n — RU/UZ completeness', () => {
   })
 
   it('"other" is never a translated work-type label exposed as a selectable option (v2 — hidden from UI on purpose)', () => {
-    // workOther key itself may still exist (harmless leftover string), but
-    // the UI option list (WORK_OPTIONS in renovation-estimate.vue) must not
-    // reference it — this is enforced by useRenovationEstimateFlow.test.ts
-    // ("toggleWork never includes other unless explicitly toggled") plus the
-    // fact that WORK_OPTIONS below intentionally excludes it; this test only
-    // pins the exact list of work labels the UI is allowed to show.
+    // The selectable work list lives in utils/quickEstimate.ts
+    // (QUICK_WORK_TYPES) and is asserted there — tests/utils/quickEstimate.test.ts.
     const uiWorkLabelKeys = ['workWalls', 'workFloor', 'workCeiling', 'workElectricity', 'workPlumbing', 'workDoors']
     expect(uiWorkLabelKeys).not.toContain('workOther')
   })

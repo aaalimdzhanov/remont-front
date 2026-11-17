@@ -4,7 +4,7 @@ import uz from '../../locales/uz.json'
 
 // Страница/компоненты (ContractorServiceCard.vue/AddServiceSheet.vue/
 // contractor.vue) не монтируются в тестах (environment: 'node', см. doc
-// comment в useRenovationEstimateFlow.test.ts/OrderContractorCard.test.ts),
+// comment в useQuickEstimate.test.ts/OrderContractorCard.test.ts),
 // поэтому перевод проверяется на уровне самих locale-файлов: ключ, которым
 // пользуется UI управления услугами, должен существовать и быть непустым
 // в ОБОИХ языках.
