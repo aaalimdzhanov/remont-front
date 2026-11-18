@@ -779,7 +779,7 @@
     "refineInBuilder": "Smetani konstruktorda aniqlashtirish",
     "continuePlan": "Rejangizni davom ettirish · {rooms}",
     "roomsCount": "{count} ta xona",
-    "refineHint": "Reja chizing — ishlar hajmini aniqroq hisoblaymiz"
+    "refineHint": "Xonalar va o'lchamlar — ishlar hajmini aniqroq hisoblaymiz"
   },
   "promo": {
     "sliderAriaLabel": "Imkoniyatlar va aksiyalar",
@@ -788,8 +788,8 @@
     "goToSlide": "Ko'rsatish: {name}",
     "giftBadge": "Sovg'a",
     "builderPlanEyebrow": "Konstruktor",
-    "builderPlanTitle": "Reja chizing — smetani aniqroq hisoblaymiz",
-    "builderPlanText": "Xonalar, eshik va derazalar — maydon va ishlar hajmi o'zi hisoblanadi.",
+    "builderPlanTitle": "Xonalarni kiriting — smetani aniqroq hisoblaymiz",
+    "builderPlanText": "O'lchamlar ro'yxati yoki rejada chizish orqali — maydon va ishlar hajmi o'zi hisoblanadi.",
     "builderPlanCta": "Konstruktorni ochish",
     "builderPlanContinueCta": "Rejani davom ettirish",
     "builder3dEyebrow": "3D ko'rinish",

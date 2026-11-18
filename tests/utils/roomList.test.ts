@@ -93,6 +93,15 @@ describe('layoutRoomList', () => {
     })
   })
 
+  it('templates keep the sizes as entered (no 4 × 5 → 5 × 4 surprise in the list)', () => {
+    for (const n of [1, 2, 3, 4] as const) {
+      const rooms = roomListTemplate(n).map(r => ({ width: r.width!, length: r.length! }))
+      layoutRoomList(rooms).placements.forEach((p, i) => {
+        expect([p.width, p.length], `template ${n}, room ${i}`).toEqual([rooms[i]!.width, rooms[i]!.length])
+      })
+    }
+  })
+
   it('a single room is placed at the origin', () => {
     expect(layoutRoomList([{ width: 3, length: 4 }]).placements[0]).toMatchObject({ x: 0, z: 0 })
   })

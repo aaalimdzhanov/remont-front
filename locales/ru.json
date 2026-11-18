@@ -779,7 +779,7 @@
     "refineInBuilder": "Уточнить смету в конструкторе",
     "continuePlan": "Продолжить свой план · {rooms}",
     "roomsCount": "{count} комната | {count} комнаты | {count} комнат",
-    "refineHint": "Нарисуйте план — посчитаем объём работ точнее"
+    "refineHint": "Комнаты и размеры — посчитаем объём работ точнее"
   },
   "promo": {
     "sliderAriaLabel": "Возможности и акции",
@@ -788,8 +788,8 @@
     "goToSlide": "Показать: {name}",
     "giftBadge": "Подарок",
     "builderPlanEyebrow": "Конструктор",
-    "builderPlanTitle": "Нарисуйте план — посчитаем смету точнее",
-    "builderPlanText": "Комнаты, двери и окна — площадь и объём работ посчитаются сами.",
+    "builderPlanTitle": "Введите комнаты — посчитаем смету точнее",
+    "builderPlanText": "Списком размеров или рисунком на плане — площадь и объём работ посчитаются сами.",
     "builderPlanCta": "Открыть конструктор",
     "builderPlanContinueCta": "Продолжить план",
     "builder3dEyebrow": "3D-вид",

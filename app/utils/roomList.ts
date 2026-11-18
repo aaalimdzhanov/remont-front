@@ -124,25 +124,37 @@ export function layoutRoomList(entries: readonly { width: number, length: number
   const minFit = Math.max(...rooms.map(r => Math.min(r.width, r.length)))
   const from = Math.max(minFit, Math.sqrt(totalArea) * 0.7)
   const to = Math.max(from, Math.sqrt(totalArea) * 1.6)
+  // Поворот комнаты ("4 × 5" → "5 × 4") уплотняет план, но человек потом
+  // видит в списке не те цифры, что вводил. Поэтому повёрнутая раскладка
+  // берётся, только если она заметно (>20%) компактнее раскладки как введено.
+  const asEntered = bestPacking(rooms, from, to, false)
+  const rotated = bestPacking(rooms, from, to, true)
+  return rotated.score < asEntered.score * 0.8 ? rotated.layout : asEntered.layout
+}
+
+function bestPacking(rooms: readonly { index: number, width: number, length: number }[], from: number, to: number, allowRotate: boolean) {
   let best: { layout: RoomListLayout, score: number } | null = null
   for (let w = from; w <= to + 1e-6; w += 0.25) {
-    const layout = packSkyline(rooms, round1(w))
+    const layout = packSkyline(rooms, round1(w), allowRotate)
+    if (!layout) continue
     const ratio = Math.max(layout.width, layout.length) / Math.min(layout.width, layout.length)
     // Меньше габарит — меньше дыр; вытянутые "кишки" штрафуются.
     const score = layout.width * layout.length * (1 + 0.15 * Math.max(0, ratio - 1.5))
     if (!best || score < best.score - 1e-6) best = { layout, score }
   }
-  return best!.layout
+  // Без поворота комната шире любой пробной коробки могла не влезть ни разу —
+  // тогда эта раскладка "бесконечно плохая", выберется повёрнутая.
+  return best ?? { layout: { width: 0, length: 0, placements: [] }, score: Infinity }
 }
 
-function packSkyline(rooms: readonly { index: number, width: number, length: number }[], boxWidth: number): RoomListLayout {
+function packSkyline(rooms: readonly { index: number, width: number, length: number }[], boxWidth: number, allowRotate: boolean): RoomListLayout | null {
   const order = [...rooms].sort((a, b) => b.width * b.length - a.width * a.length || a.index - b.index)
   let sky: SkySegment[] = [{ x: 0, width: boxWidth, top: 0 }]
   const placements: RoomPlacement[] = []
 
   for (const room of order) {
     let best: { x: number, z: number, width: number, length: number } | null = null
-    const orientations: [number, number][] = room.width === room.length
+    const orientations: [number, number][] = !allowRotate || room.width === room.length
       ? [[room.width, room.length]]
       : [[room.width, room.length], [room.length, room.width]]
     for (const [w, l] of orientations) {
@@ -161,8 +173,10 @@ function packSkyline(rooms: readonly { index: number, width: number, length: num
         }
       }
     }
-    // boxWidth ≥ minFit гарантирует, что хотя бы одна ориентация влезает.
-    const placed = best!
+    // С поворотом boxWidth ≥ minFit гарантирует, что комната влезает; без
+    // поворота широкая комната может не влезть в узкую коробку.
+    if (!best) return null
+    const placed = best
     placements.push({ index: room.index, ...placed })
     sky = raiseSkyline(sky, placed.x, placed.width, round1(placed.z + placed.length))
   }
