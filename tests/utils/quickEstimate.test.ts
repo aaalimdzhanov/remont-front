@@ -73,6 +73,12 @@ describe('buildQuickEstimateRequest', () => {
     })
   })
 
+  it('adds building only when a plan is given', () => {
+    const building = { project: {} } as never
+    expect(buildQuickEstimateRequest({ ...base, building })).toMatchObject({ area: 60, building })
+    expect(buildQuickEstimateRequest({ ...base, building: null })).not.toHaveProperty('building')
+  })
+
   it('normalizes works order so the same set yields the same request', () => {
     const a = buildQuickEstimateRequest({ ...base, works: ['ceiling', 'walls', 'floor'] })
     expect(a?.works).toEqual(['walls', 'floor', 'ceiling'])

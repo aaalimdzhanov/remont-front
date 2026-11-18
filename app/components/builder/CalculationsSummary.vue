@@ -1,4 +1,8 @@
 <script setup lang="ts">
+// flat — без своей рамки/фона: внутри карточки "Смета по плану"
+// (PlanEstimateCard.vue), где рамка уже есть у родителя.
+defineProps<{ flat?: boolean }>()
+
 const { document: buildingDocument } = useBuilding()
 const { t } = useI18n()
 
@@ -21,7 +25,7 @@ function warningLabel(warning: string): string {
 </script>
 
 <template>
-  <div class="calculations">
+  <div class="calculations" :class="{ 'calculations--flat': flat }">
     <h3 class="calculations__title">
       {{ t('builder.calculationsTitle') }}
     </h3>
@@ -86,6 +90,13 @@ function warningLabel(warning: string): string {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
+}
+
+.calculations--flat {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
 }
 
 .calculations__title {

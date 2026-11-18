@@ -1,5 +1,8 @@
 <script setup lang="ts">
-const { hasBuilding, createBuilding, cancelPlacingOpening, deleteSelected, selectedObject, clearSelection, pendingOpeningType, canUndo, canRedo, undo, redo } = useBuilding()
+import { PLAN_ESTIMATE_KEY, usePlanEstimate } from '~/composables/usePlanEstimate'
+import { parsePlanEstimateQuery } from '~/utils/planEstimate'
+
+const { document: buildingDocument, hasBuilding, createBuilding, cancelPlacingOpening, deleteSelected, selectedObject, clearSelection, pendingOpeningType, canUndo, canRedo, undo, redo } = useBuilding()
 const { showDimensions, toggleDimensions, roomDrawActive, deactivateRoomDraw } = useEditorView()
 const { t } = useI18n()
 
@@ -9,6 +12,37 @@ const viewMode = ref<'2d' | '3d'>('2d')
 // Пустой план: по умолчанию — комнаты списком (RoomListSetup), "Нарисовать
 // вручную" — прежняя форма внешних размеров здания.
 const setupMode = ref<'list' | 'draw'>('list')
+
+// Смета по плану — один экземпляр на редактор: строка итогов под планом
+// (BuilderPlanEstimateBar) и карточка в сайдбаре/bottom sheet
+// (BuilderPlanEstimateCard) делят выбранный вид ремонта, отделку и цену.
+// Параметры стартуют с тех, что человек выбрал в калькуляторе (?type=&
+// repair=&finish=, см. RenovationQuickEstimate.vue).
+const route = useRoute()
+const planEstimate = usePlanEstimate({
+  floorArea: () => buildingDocument.value.calculated.areas.floor,
+  building: () => buildingDocument.value,
+  initial: parsePlanEstimateQuery(route.query),
+})
+provide(PLAN_ESTIMATE_KEY, planEstimate)
+onMounted(() => void planEstimate.recalculateNow())
+onBeforeUnmount(planEstimate.dispose)
+
+// <1100px карточка сметы — bottom sheet по кнопке "Подробнее". Не может
+// быть открыта одновременно со свойствами выделенного объекта (тоже sheet
+// на телефоне) — открытие одного закрывает другое.
+const estimateSheetOpen = ref(false)
+function openEstimateSheet() {
+  clearSelection()
+  estimateSheetOpen.value = true
+}
+function closeSheets() {
+  estimateSheetOpen.value = false
+  clearSelection()
+}
+watch(selectedObject, (value) => {
+  if (value) estimateSheetOpen.value = false
+})
 
 // "Выделить" — активный инструмент по умолчанию, пока не включён режим
 // рисования помещения или ожидания клика для двери/окна (см. RoomTool.vue/
@@ -115,6 +149,7 @@ function onKeydown(event: KeyboardEvent) {
       // roomDrawActive). Если рисование не активно — снимает режим ожидания
       // клика для двери/окна, если он был включён. Building JSON не трогается.
       activateSelectTool()
+      estimateSheetOpen.value = false
       break
   }
 }
@@ -281,6 +316,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </div>
 
         <BuilderStatusBar v-if="viewMode === '2d'" />
+        <BuilderPlanEstimateBar class="builder__estimate-bar" @open="openEstimateSheet" />
       </div>
 
       <!-- Entry point в Work Builder (см. задание "Поднять кнопку
@@ -311,14 +347,27 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           </button>
           <BuilderPropertiesPanel />
         </div>
-        <BuilderCalculationsSummary />
+        <div class="builder__estimate" :class="{ 'builder__estimate--sheet': estimateSheetOpen }">
+          <button
+            v-if="estimateSheetOpen"
+            type="button"
+            class="btn btn-ghost btn-sm builder__sheet-close"
+            :aria-label="t('builder.planEstimate.closeAriaLabel')"
+            @click="estimateSheetOpen = false"
+          >
+            <UiIcon name="close" :size="14" />
+            {{ t('common.close') }}
+          </button>
+          <BuilderPlanEstimateCard />
+        </div>
       </div>
 
       <div
-        v-if="selectedObject"
+        v-if="selectedObject || estimateSheetOpen"
         class="builder__sheet-backdrop"
+        :class="{ 'builder__sheet-backdrop--estimate': estimateSheetOpen }"
         aria-hidden="true"
-        @click="clearSelection"
+        @click="closeSheets"
       />
     </div>
   </div>
@@ -548,6 +597,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   display: none;
 }
 
+/* Строка итогов под планом — только там, где сайдбар уезжает вниз
+   (<1100px, см. ниже); на desktop карточка сметы и так видна справа. */
+.builder__estimate-bar {
+  display: none;
+}
+
 .builder__dimensions-toggle {
   display: flex;
   align-items: center;
@@ -600,6 +655,50 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
   .builder__sidebar {
     position: static;
+  }
+
+  .builder__estimate-bar {
+    display: flex;
+    margin-top: var(--space-3);
+  }
+
+  /* Карточка сметы — только как bottom sheet по "Подробнее": в потоке под
+     канвасом её заменяет строка итогов. */
+  .builder__estimate {
+    display: none;
+  }
+
+  .builder__estimate--sheet {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: var(--color-surface);
+    border-top-left-radius: var(--radius-modal);
+    border-top-right-radius: var(--radius-modal);
+    box-shadow: var(--shadow-modal);
+    padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+  }
+
+  .builder__estimate--sheet .builder__sheet-close {
+    display: flex;
+    margin: 0 0 var(--space-2) auto;
+  }
+
+  .builder__estimate--sheet :deep(.plan-estimate) {
+    border: none;
+  }
+
+  .builder__sheet-backdrop--estimate {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    background: rgba(37, 37, 37, 0.28);
   }
 }
 
@@ -688,6 +787,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     border-top-right-radius: var(--radius-modal);
     box-shadow: var(--shadow-modal);
     padding-top: var(--space-2);
+  }
+
+  /* "Выберите объект" на телефоне — пустой блок во весь экран: свойства
+     здесь и так открываются sheet'ом по тапу на объект. */
+  .builder__properties:not(.builder__properties--sheet) {
+    display: none;
   }
 
   .builder__properties--sheet .builder__sheet-close {

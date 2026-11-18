@@ -55,6 +55,25 @@ describe('estimateRenovationCost', () => {
       labor: { minAmount: 34_000_000, maxAmount: 44_000_000 },
       materials: { minAmount: 33_000_000, maxAmount: 42_000_000 },
       estimateVersion: 2,
+      basis: null,
+    })
+  })
+
+  it('sends the plan as building and maps basis from the response', async () => {
+    apiFetchMock.mockResolvedValueOnce({
+      min_amount: 1, max_amount: 2, currency: 'UZS', min_amount_per_m2: 1, max_amount_per_m2: 2,
+      labor: { min_amount: 1, max_amount: 1 }, materials: { min_amount: 1, max_amount: 1 }, estimate_version: 2,
+      basis: { source: 'plan', floor_area: 35, wall_net_area: 94.65, door_count: 1, window_count: 3, doors_estimated: false, windows_estimated: true },
+    })
+    const building = { project: { name: 'x' } } as never
+
+    const result = await estimateRenovationCost({
+      property_type: 'apartment', area: 35, condition: 'secondary', finish_level: 'standard', works: ['walls'], building,
+    })
+
+    expect(apiFetchMock.mock.calls[0]![1].body.building).toBe(building)
+    expect(result.basis).toEqual({
+      source: 'plan', floorArea: 35, wallNetArea: 94.65, doorCount: 1, windowCount: 3, doorsEstimated: false, windowsEstimated: true,
     })
   })
 

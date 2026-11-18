@@ -7,6 +7,7 @@
 import type { RenovationCondition, RenovationFinishLevel, RenovationPropertyType, RenovationWorkType } from '~/api/types'
 import { useQuickEstimate } from '~/composables/useQuickEstimate'
 import { loadDraftSummary, type DraftSummary } from '~/utils/builderDraft'
+import { planEstimateQuery } from '~/utils/planEstimate'
 import { QUICK_REPAIR_TYPES, QUICK_ROOM_COUNTS, QUICK_WORK_TYPES, type QuickRepairType } from '~/utils/quickEstimate'
 import { RENOVATION_AREA_MAX, RENOVATION_AREA_MIN, formatRenovationMillions, isValidRenovationArea } from '~/utils/renovationEstimate'
 
@@ -28,6 +29,17 @@ onMounted(() => {
   void recalculateNow()
 })
 onBeforeUnmount(dispose)
+
+// Ссылка в конструктор переносит выбор отсюда: число комнат — шаблон списка
+// комнат (не нужен, если есть свой черновик — человек продолжает его),
+// тип жилья/вид ремонта/отделка — стартовые параметры "Сметы по плану".
+const builderLink = computed(() => ({
+  path: '/projects/draft',
+  query: {
+    ...(draftSummary.value ? {} : { rooms: String(rooms.value) }),
+    ...planEstimateQuery({ propertyType: propertyType.value, repairType: repairType.value, finishLevel: finishLevel.value }),
+  },
+}))
 
 const PROPERTY_TYPES: { value: RenovationPropertyType, labelKey: string }[] = [
   { value: 'apartment', labelKey: 'renovationEstimate.propertyTypeApartment' },
@@ -309,10 +321,9 @@ const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: 
           {{ t('quickEstimate.findMaster') }}
         </NuxtLink>
 
-        <!-- ?rooms — конструктор начнёт список комнат с того же шаблона
-             ("2 комнаты"), что выбран здесь. При сохранённом черновике не
-             нужен: человек продолжает свой план. -->
-        <NuxtLink :to="draftSummary ? '/projects/draft' : { path: '/projects/draft', query: { rooms } }" class="quick-estimate__refine">
+        <!-- builderLink: ?rooms — шаблон списка комнат, ?type/repair/finish —
+             стартовые параметры "Сметы по плану" в конструкторе. -->
+        <NuxtLink :to="builderLink" class="quick-estimate__refine">
           <UiIcon name="grid-2d" :size="16" />
           <span>
             <strong>{{ draftSummary ? t('quickEstimate.continuePlan', { rooms: t('quickEstimate.roomsCount', { count: draftSummary.roomCount }, draftSummary.roomCount) }) : t('quickEstimate.refineInBuilder') }}</strong>

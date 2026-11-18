@@ -455,6 +455,22 @@
       "overlap": "Boshqa xona ustiga chiqib turibdi — rejada suring.",
       "addPlaceholder": "Xona turi",
       "hint": "O'lcham chap yuqori burchakdan o'zgaradi, qo'shni xonalar ham suriladi."
+    },
+    "planEstimate": {
+      "title": "Reja bo'yicha smeta",
+      "basis": "Reja xonalari maydoni bo'yicha: {area} m².",
+      "empty": "Xonalarni qo'shing — reja bo'yicha narxni ko'rsatamiz.",
+      "emptyShort": "Xonalarni qo'shing",
+      "areaOutOfRange": "Reja maydoni 1–1000 m² oralig'idan tashqarida — narxni hisoblab bo'lmaydi.",
+      "areaOutOfRangeShort": "Maydon 1–1000 m² dan tashqarida",
+      "basisPlan": "Reja bo'yicha: pol {floor} m², devorlar {walls} m², eshiklar {doors}, derazalar {windows}.",
+      "basisEstimatedDoors": "Rejada eshiklar yo'q — soni shunday maydon uchun me'yor bo'yicha olindi.",
+      "basisEstimatedWindows": "Rejada derazalar yo'q — soni shunday maydon uchun me'yor bo'yicha olindi.",
+      "basisEstimatedBoth": "Rejada eshik va derazalar yo'q — soni shunday maydon uchun me'yor bo'yicha olindi.",
+      "basisTariffs": "Tariflar hozircha sinov uchun.",
+      "barMeta": "{area} m² · {rooms}",
+      "more": "Batafsil",
+      "closeAriaLabel": "Smetani yopish"
     }
   },
   "marketplace": {

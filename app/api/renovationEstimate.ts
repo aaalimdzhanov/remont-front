@@ -16,6 +16,17 @@ function toRenovationEstimateResult(dto: RenovationEstimateResultDto): Renovatio
     labor: { minAmount: dto.labor.min_amount, maxAmount: dto.labor.max_amount },
     materials: { minAmount: dto.materials.min_amount, maxAmount: dto.materials.max_amount },
     estimateVersion: dto.estimate_version,
+    basis: dto.basis
+      ? {
+          source: dto.basis.source,
+          floorArea: dto.basis.floor_area,
+          wallNetArea: dto.basis.wall_net_area,
+          doorCount: dto.basis.door_count,
+          windowCount: dto.basis.window_count,
+          doorsEstimated: dto.basis.doors_estimated,
+          windowsEstimated: dto.basis.windows_estimated,
+        }
+      : null,
   }
 }
 

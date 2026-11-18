@@ -761,6 +761,31 @@ export interface RenovationEstimateRequestDto {
   condition: RenovationCondition
   finish_level: RenovationFinishLevel
   works: RenovationWorkType[]
+  // Необязательно: весь BuildingDocument (как в work-calculations). Тогда
+  // backend берёт пол/потолок/стены из геометрии плана, area игнорирует
+  // (basis.source = "plan"); двери/окна — из плана, если они там есть,
+  // иначе по нормам (basis.*_estimated).
+  building?: BuildingDocument
+}
+
+export interface RenovationEstimateBasisDto {
+  source: 'area' | 'plan'
+  floor_area: number
+  wall_net_area: number
+  door_count: number
+  window_count: number
+  doors_estimated: boolean
+  windows_estimated: boolean
+}
+
+export interface RenovationEstimateBasis {
+  source: 'area' | 'plan'
+  floorArea: number
+  wallNetArea: number
+  doorCount: number
+  windowCount: number
+  doorsEstimated: boolean
+  windowsEstimated: boolean
 }
 
 // v2 (LABOR + MATERIALS pricing model, PostgreSQL rates, estimate_version:2)
@@ -782,6 +807,7 @@ export interface RenovationEstimateResultDto {
   labor: RenovationEstimateAmountRangeDto
   materials: RenovationEstimateAmountRangeDto
   estimate_version: number
+  basis?: RenovationEstimateBasisDto
 }
 
 export interface RenovationEstimateAmountRange {
@@ -798,4 +824,6 @@ export interface RenovationEstimateResult {
   labor: RenovationEstimateAmountRange
   materials: RenovationEstimateAmountRange
   estimateVersion: number
+  // null — старый backend без basis.
+  basis: RenovationEstimateBasis | null
 }

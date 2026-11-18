@@ -10,6 +10,7 @@ import type {
   RenovationPropertyType,
   RenovationWorkType,
 } from '~/api/types'
+import type { BuildingDocument } from '~/types/building'
 import { isValidRenovationArea } from '~/utils/renovationEstimate'
 
 // 4 = "4 и больше".
@@ -69,6 +70,9 @@ export interface QuickEstimateInput {
   condition: RenovationCondition
   finishLevel: RenovationFinishLevel
   works: readonly RenovationWorkType[]
+  // План конструктора: цена по его геометрии (см. RenovationEstimateRequestDto).
+  // area всё равно обязателен — по нему фронт решает, можно ли считать.
+  building?: BuildingDocument | null
 }
 
 // null — запрос отправлять нельзя (площадь вне 1–1000 или не выбрано ни
@@ -85,5 +89,6 @@ export function buildQuickEstimateRequest(input: QuickEstimateInput): Renovation
     condition: input.condition,
     finish_level: input.finishLevel,
     works,
+    ...(input.building ? { building: input.building } : {}),
   }
 }

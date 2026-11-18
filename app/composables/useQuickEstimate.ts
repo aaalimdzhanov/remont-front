@@ -9,11 +9,13 @@ import { isApiError } from '~/api/client'
 import { estimateRenovationCost } from '~/api/renovationEstimate'
 import type {
   RenovationCondition,
+  RenovationEstimateRequestDto,
   RenovationEstimateResult,
   RenovationFinishLevel,
   RenovationPropertyType,
   RenovationWorkType,
 } from '~/api/types'
+import type { BuildingDocument } from '~/types/building'
 import {
   buildQuickEstimateRequest,
   isCustomizedPreset,
@@ -27,7 +29,24 @@ import {
 // "6" → "60" — считать нужно один раз, для 60, а не для 6.
 export const QUICK_ESTIMATE_DEBOUNCE_MS = 350
 
-export function useQuickEstimate(options: { debounceMs?: number } = {}) {
+// План, который backend не принял (битый документ, отрицательная геометрия),
+// не должен оставлять человека без цены: считаем ещё раз по одной площади.
+const PLAN_REJECTED_CODES = new Set(['invalid_building', 'invalid_measurements'])
+
+async function estimateWithAreaFallback(
+  payload: RenovationEstimateRequestDto,
+  signal: AbortSignal,
+): Promise<RenovationEstimateResult> {
+  try {
+    return await estimateRenovationCost(payload, { signal })
+  } catch (err) {
+    if (!payload.building || signal.aborted || !isApiError(err) || !PLAN_REJECTED_CODES.has(err.code)) throw err
+    const { building: _building, ...areaOnly } = payload
+    return await estimateRenovationCost(areaOnly, { signal })
+  }
+}
+
+export function useQuickEstimate(options: { debounceMs?: number, building?: () => BuildingDocument | null } = {}) {
   const debounceMs = options.debounceMs ?? QUICK_ESTIMATE_DEBOUNCE_MS
 
   const propertyType = ref<RenovationPropertyType>('apartment')
@@ -51,6 +70,7 @@ export function useQuickEstimate(options: { debounceMs?: number } = {}) {
     condition: condition.value,
     finishLevel: finishLevel.value,
     works: works.value,
+    building: options.building?.() ?? null,
   }))
   const isCustomized = computed(() => isCustomizedPreset(repairType.value, condition.value, works.value))
 
@@ -117,7 +137,7 @@ export function useQuickEstimate(options: { debounceMs?: number } = {}) {
     loading.value = true
     error.value = null
     try {
-      const value = await estimateRenovationCost(payload, { signal: controller.signal })
+      const value = await estimateWithAreaFallback(payload, controller.signal)
       if (id !== seq) return
       result.value = value
     } catch (err) {
