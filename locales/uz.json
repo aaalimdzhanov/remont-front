@@ -420,6 +420,30 @@
       "requestPublishedSuccess": "Ariza birjada e'lon qilindi.",
       "viewRequest": "Arizani ko'rish",
       "loadPlanError": "Ishlar rejasini yuklab bo'lmadi."
+    },
+    "roomList": {
+      "title": "Kvartira qaysi xonalardan iborat?",
+      "hint": "Taxminiy o'lchamlarni kiriting — rejani o'zimiz tuzamiz. Raqamlarni keyin tuzatish, eshik va derazalarni rejada qo'shish mumkin.",
+      "templateLabel": "Tipik kvartiradan boshlash",
+      "templateRooms": "{count} xonali",
+      "typeAriaLabel": "{n}-xona turi",
+      "widthAriaLabel": "{n}-xona eni, m",
+      "lengthAriaLabel": "{n}-xona bo'yi, m",
+      "removeAriaLabel": "{n}-xonani o'chirish",
+      "areaValue": "{area} m²",
+      "sideError": {
+        "required": "Ikkala o'lchamni kiriting",
+        "tooSmall": "O'lcham kamida {min} m",
+        "tooLarge": "O'lcham ko'pi bilan {max} m"
+      },
+      "addRoom": "Xona qo'shish",
+      "ceilingLabel": "Shift balandligi",
+      "ceilingError": "{min} dan {max} m gacha",
+      "total": "Jami {area} m²",
+      "build": "Rejani tuzish",
+      "drawPrompt": "Murakkab reja?",
+      "drawAction": "Rejani qo'lda chizish",
+      "backToList": "Xonalarni ro'yxat bilan kiritish"
     }
   },
   "marketplace": {

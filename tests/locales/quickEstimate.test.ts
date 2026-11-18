@@ -38,3 +38,26 @@ describe('promo slider i18n — RU/UZ', () => {
     }
   })
 })
+
+describe('builder room list i18n — RU/UZ', () => {
+  function flatten(obj: Record<string, unknown>, prefix = ''): Record<string, string> {
+    const out: Record<string, string> = {}
+    for (const [k, v] of Object.entries(obj)) {
+      if (typeof v === 'string') out[prefix + k] = v
+      else Object.assign(out, flatten(v as Record<string, unknown>, `${prefix}${k}.`))
+    }
+    return out
+  }
+
+  it('ru and uz have the same non-empty roomList keys and placeholders', () => {
+    const r = flatten(ru.builder.roomList)
+    const u = flatten(uz.builder.roomList)
+    expect(Object.keys(u).sort()).toEqual(Object.keys(r).sort())
+    for (const [key, value] of Object.entries(r)) {
+      expect(value.length, key).toBeGreaterThan(0)
+      expect(u[key]!.length, key).toBeGreaterThan(0)
+      const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort()
+      expect(placeholders(u[key]!), key).toEqual(placeholders(value))
+    }
+  })
+})

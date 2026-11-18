@@ -6,6 +6,9 @@ const { t } = useI18n()
 const width = ref(10)
 const length = ref(12)
 const viewMode = ref<'2d' | '3d'>('2d')
+// Пустой план: по умолчанию — комнаты списком (RoomListSetup), "Нарисовать
+// вручную" — прежняя форма внешних размеров здания.
+const setupMode = ref<'list' | 'draw'>('list')
 
 // "Выделить" — активный инструмент по умолчанию, пока не включён режим
 // рисования помещения или ожидания клика для двери/окна (см. RoomTool.vue/
@@ -123,7 +126,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 <template>
   <div class="builder">
     <div v-if="!hasBuilding" class="builder__setup">
-      <div class="card builder__setup-card">
+      <BuilderRoomListSetup v-if="setupMode === 'list'" @draw="setupMode = 'draw'" />
+      <div v-else class="card builder__setup-card">
         <h2 class="text-h2">
           {{ t('builder.setupTitle') }}
         </h2>
@@ -143,6 +147,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             {{ t('builder.createBuilding') }}
           </button>
         </form>
+        <button type="button" class="btn btn-ghost btn-sm builder__setup-back" @click="setupMode = 'list'">
+          {{ t('builder.roomList.backToList') }}
+        </button>
       </div>
     </div>
 
@@ -341,6 +348,21 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.builder__setup-back {
+  margin-top: var(--space-4);
+  width: 100%;
+}
+
+@media (max-width: 560px) {
+  .builder {
+    padding: var(--space-4);
+  }
+
+  .builder__setup {
+    padding-top: var(--space-4);
+  }
 }
 
 /* grid-template-rows: 2 строки — canvas/toolbar/statusbar сверху, CTA сразу

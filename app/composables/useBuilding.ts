@@ -4,6 +4,7 @@ import type { RectBounds } from '~/geometry/validation'
 import { isRectanglesIntersecting, rectBoundsOfGeometry } from '~/geometry/validation'
 import { DEFAULT_FLOOR_HEIGHT, generateWallsFromRooms, wallLength } from '~/geometry/walls'
 import { calculateBuildingStatistics } from '~/geometry/calculations'
+import { layoutRoomList } from '~/utils/roomList'
 import {
   clampOpeningHeight,
   clampOpeningPosition,
@@ -417,6 +418,48 @@ export function useBuilding() {
     touch()
   }
 
+  // План из списка комнат (RoomListSetup.vue): размеры здания = габарит
+  // раскладки layoutRoomList, все комнаты создаются сразу — одна мутация и
+  // одна запись истории (Undo возвращает пустой экран, а не по комнате).
+  function createFromRoomList(params: {
+    rooms: { name: string, type: RoomType, width: number, length: number }[]
+    ceilingHeight: number
+  }) {
+    if (params.rooms.length === 0) return
+    const layout = layoutRoomList(params.rooms)
+    const building = document.value.building
+    building.dimensions.width = layout.width
+    building.dimensions.length = layout.length
+    if (building.floors.length === 0) {
+      building.floors.push({ id: nextId('floor', []), number: 1, elevation: 0, height: DEFAULT_FLOOR_HEIGHT })
+    }
+    const floor = building.floors[0]!
+    floor.height = Math.max(GRID_SIZE, snapToGrid(params.ceilingHeight))
+
+    const ids: string[] = building.rooms.map(r => r.id)
+    for (const placement of layout.placements) {
+      const source = params.rooms[placement.index]!
+      const id = nextId('room', ids)
+      ids.push(id)
+      building.rooms.push({
+        id,
+        floor_id: floor.id,
+        name: source.name,
+        type: source.type,
+        geometry: {
+          type: 'rectangle',
+          width: snapRoomSize(placement.width),
+          length: snapRoomSize(placement.length),
+          position: { x: snapToGrid(placement.x), z: snapToGrid(placement.z) },
+          rotation: 0,
+        },
+      })
+    }
+    selectedRoomId.value = null
+    syncWalls()
+    touch()
+  }
+
   // position — опционально (по умолчанию угол здания {0,0}, как и раньше):
   // используется при создании комнаты протяжкой на плане (Plan2D), где
   // пользователь указывает и размер, и место одним движением. Клампится в
@@ -676,6 +719,7 @@ export function useBuilding() {
     selectedObject,
     pendingOpeningType,
     createBuilding: withHistory(createBuilding),
+    createFromRoomList: withHistory(createFromRoomList),
     addRoom: withHistory(addRoom),
     moveRoom: withHistory(moveRoom),
     resizeRoom: withHistory(resizeRoom),

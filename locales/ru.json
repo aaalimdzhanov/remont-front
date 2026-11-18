@@ -420,6 +420,30 @@
       "requestPublishedSuccess": "Заявка опубликована на бирже.",
       "viewRequest": "Посмотреть заявку",
       "loadPlanError": "Не удалось загрузить план работ."
+    },
+    "roomList": {
+      "title": "Из каких комнат состоит квартира?",
+      "hint": "Введите примерные размеры — план построим сами. Цифры можно поправить потом, двери и окна добавить на плане.",
+      "templateLabel": "Начать с типовой",
+      "templateRooms": "{count} комн.",
+      "typeAriaLabel": "Тип комнаты {n}",
+      "widthAriaLabel": "Ширина комнаты {n}, м",
+      "lengthAriaLabel": "Длина комнаты {n}, м",
+      "removeAriaLabel": "Удалить комнату {n}",
+      "areaValue": "{area} м²",
+      "sideError": {
+        "required": "Укажите оба размера",
+        "tooSmall": "Размер — не меньше {min} м",
+        "tooLarge": "Размер — не больше {max} м"
+      },
+      "addRoom": "Добавить комнату",
+      "ceilingLabel": "Высота потолков",
+      "ceilingError": "От {min} до {max} м",
+      "total": "Итого {area} м²",
+      "build": "Построить план",
+      "drawPrompt": "Сложная планировка?",
+      "drawAction": "Нарисовать план вручную",
+      "backToList": "Ввести комнаты списком"
     }
   },
   "marketplace": {

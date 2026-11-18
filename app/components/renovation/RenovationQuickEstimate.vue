@@ -309,7 +309,10 @@ const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: 
           {{ t('quickEstimate.findMaster') }}
         </NuxtLink>
 
-        <NuxtLink to="/projects/draft" class="quick-estimate__refine">
+        <!-- ?rooms — конструктор начнёт список комнат с того же шаблона
+             ("2 комнаты"), что выбран здесь. При сохранённом черновике не
+             нужен: человек продолжает свой план. -->
+        <NuxtLink :to="draftSummary ? '/projects/draft' : { path: '/projects/draft', query: { rooms } }" class="quick-estimate__refine">
           <UiIcon name="grid-2d" :size="16" />
           <span>
             <strong>{{ draftSummary ? t('quickEstimate.continuePlan', { rooms: t('quickEstimate.roomsCount', { count: draftSummary.roomCount }, draftSummary.roomCount) }) : t('quickEstimate.refineInBuilder') }}</strong>

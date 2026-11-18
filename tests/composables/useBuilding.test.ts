@@ -41,3 +41,54 @@ describe('useBuilding — pendingOpeningType (door/window placement mode, reset 
     expect(pendingOpeningType.value).toBeNull()
   })
 })
+
+describe('useBuilding — createFromRoomList (rooms entered as a list)', () => {
+  const rooms = [
+    { name: 'Гостиная', type: 'living_room' as const, width: 4, length: 5 },
+    { name: 'Кухня', type: 'kitchen' as const, width: 3, length: 3.5 },
+    { name: 'Ванная', type: 'bathroom' as const, width: 2, length: 2.5 },
+  ]
+
+  it('creates the building, floor with the given ceiling height, and all rooms at once', () => {
+    const { createFromRoomList, document, hasBuilding } = useBuilding()
+    createFromRoomList({ rooms, ceilingHeight: 2.7 })
+    const b = document.value.building
+    expect(hasBuilding.value).toBe(true)
+    expect(b.floors).toHaveLength(1)
+    expect(b.floors[0]!.height).toBeCloseTo(2.7)
+    expect(b.rooms.map(r => r.name)).toEqual(['Гостиная', 'Кухня', 'Ванная'])
+    expect(b.rooms.map(r => r.type)).toEqual(['living_room', 'kitchen', 'bathroom'])
+    expect(new Set(b.rooms.map(r => r.id)).size).toBe(3)
+    expect(b.walls.length).toBeGreaterThan(0)
+    expect(document.value.calculated.areas.floor).toBeCloseTo(20 + 10.5 + 5, 1)
+  })
+
+  it('rooms fit inside the building and do not intersect', () => {
+    const { createFromRoomList, document, isRoomIntersecting } = useBuilding()
+    createFromRoomList({ rooms, ceilingHeight: 2.7 })
+    const b = document.value.building
+    for (const room of b.rooms) {
+      if (room.geometry.type !== 'rectangle') throw new Error('expected rectangle')
+      expect(room.geometry.position.x + room.geometry.width).toBeLessThanOrEqual(b.dimensions.width + 1e-9)
+      expect(room.geometry.position.z + room.geometry.length).toBeLessThanOrEqual(b.dimensions.length + 1e-9)
+      expect(isRoomIntersecting(room.id)).toBe(false)
+    }
+  })
+
+  it('is a single undo step back to the empty setup screen', () => {
+    const { createFromRoomList, undo, hasBuilding, document, canUndo } = useBuilding()
+    createFromRoomList({ rooms, ceilingHeight: 2.7 })
+    expect(canUndo.value).toBe(true)
+    undo()
+    expect(hasBuilding.value).toBe(false)
+    expect(document.value.building.rooms).toHaveLength(0)
+    expect(canUndo.value).toBe(false)
+  })
+
+  it('empty list is a no-op (no history entry)', () => {
+    const { createFromRoomList, hasBuilding, canUndo } = useBuilding()
+    createFromRoomList({ rooms: [], ceilingHeight: 2.7 })
+    expect(hasBuilding.value).toBe(false)
+    expect(canUndo.value).toBe(false)
+  })
+})
