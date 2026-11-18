@@ -1,11 +1,14 @@
 <script setup lang="ts">
-// Шаг 3 регистрации: придумать пароль. Валидация — utils/password.ts
+// Последний шаг регистрации (mode 'register') и восстановления пароля
+// (mode 'reset'): придумать пароль. Валидация — utils/password.ts
 // (зеркало backend-политики); здесь только презентация и показ ошибки.
-// Поле подтверждения — защита от опечатки: восстановления пароля на
-// фронте пока нет, а ошибка в невидимом поле иначе стоила бы аккаунта.
+// Поле подтверждения — защита от опечатки в невидимом поле.
 import { PASSWORD_MIN_LENGTH, validatePassword } from '~/utils/password'
 
-defineProps<{ isLoading: boolean }>()
+const props = withDefaults(defineProps<{ isLoading: boolean, mode?: 'register' | 'reset' }>(), { mode: 'register' })
+const labels = computed(() => props.mode === 'reset'
+  ? { title: 'auth.resetPasswordTitle', subtitle: 'auth.resetPasswordSubtitle', submit: 'auth.resetSubmit', loading: 'auth.resetting' }
+  : { title: 'auth.passwordTitle', subtitle: 'auth.passwordSubtitle', submit: 'auth.registerSubmit', loading: 'auth.registering' })
 const emit = defineEmits<{ submit: [password: string], back: [] }>()
 
 const { t } = useI18n()
@@ -45,10 +48,10 @@ function handleSubmit() {
   <form class="password-form" novalidate @submit.prevent="handleSubmit">
     <div class="password-form__hint">
       <p class="text-h3">
-        {{ t('auth.passwordTitle') }}
+        {{ t(labels.title) }}
       </p>
       <p class="text-small text-secondary">
-        {{ t('auth.passwordSubtitle', { min: PASSWORD_MIN_LENGTH }) }}
+        {{ t(labels.subtitle, { min: PASSWORD_MIN_LENGTH }) }}
       </p>
     </div>
 
@@ -89,7 +92,7 @@ function handleSubmit() {
     </label>
 
     <button type="submit" class="btn btn-primary password-form__submit" :disabled="isLoading">
-      {{ isLoading ? t('auth.registering') : t('auth.registerSubmit') }}
+      {{ isLoading ? t(labels.loading) : t(labels.submit) }}
     </button>
 
     <button type="button" class="btn btn-ghost password-form__back" :disabled="isLoading" @click="emit('back')">

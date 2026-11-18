@@ -36,6 +36,9 @@ const KNOWN_ERROR_KEYS: Record<string, string> = {
   user_already_exists: 'errors.user_already_exists',
   user_not_found: 'errors.user_not_found',
   invalid_phone: 'errors.invalid_phone',
+  // Вход по паролю (POST /auth/login).
+  invalid_credentials: 'errors.invalid_credentials',
+  login_temporarily_locked: 'errors.login_temporarily_locked',
   // Contractor / ContractorService (см. contractor_handler.go,
   // contractor_service_handler.go) — коды один-в-один из writeContractorError/
   // writeContractorServiceError на backend.
@@ -147,7 +150,11 @@ export function toApiError(error: unknown, requestUrl?: string): ApiError {
     // (unauthorized/refresh_token_expired/...) — apiFetch() уже попытался
     // refresh+retry ДО того, как эта ошибка вообще возникла здесь, так что
     // если мы всё равно здесь — сессию восстановить не удалось.
-    if (status === 401) {
+    // Исключение — 401 с кодом из KNOWN_ERROR_KEYS: неверный пароль при
+    // входе (invalid_credentials) — это не "сессия истекла".
+    const body = error.response._data as BackendErrorBody | undefined
+    const knownKey = body?.error?.code ? KNOWN_ERROR_KEYS[body.error.code] : undefined
+    if (status === 401 && !knownKey) {
       return {
         status,
         code: 'session_expired',
@@ -155,8 +162,6 @@ export function toApiError(error: unknown, requestUrl?: string): ApiError {
         details: error.response._data,
       }
     }
-    const body = error.response._data as BackendErrorBody | undefined
-    const knownKey = body?.error?.code ? KNOWN_ERROR_KEYS[body.error.code] : undefined
     if (knownKey) {
       return { status, code: body!.error!.code!, message: t(knownKey), details: body }
     }

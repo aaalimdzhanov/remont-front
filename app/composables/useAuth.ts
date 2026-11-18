@@ -4,14 +4,14 @@
 // использует для Authorization-заголовка (не вторая копия): useAuth просто
 // переиспользует его как одно из своих полей и решает, когда его менять.
 import { accessToken as sharedAccessToken, isApiError, setAuthFailureListener, toApiError } from '~/api/client'
-import { loginVerify, logout as apiLogout, me as apiMe, refresh as apiRefresh, registerVerify, sendSMS as apiSendSMS } from '~/api/auth'
+import { loginWithPassword, logout as apiLogout, me as apiMe, refresh as apiRefresh, registerVerify, resetPassword as apiResetPassword, sendSMS as apiSendSMS } from '~/api/auth'
 // Явный импорт (а не полагаться на Nuxt auto-import, как обычно в этом
 // проекте) — единственный случай, где один composable вызывает другой:
 // auto-import работает в реальном Nuxt-сборке, но не в чистом Vitest (см.
 // tests/setup.ts — там стабятся только известные глобалы), поэтому явный
 // import нужен, чтобы logout() ниже резолвился и в тестах тоже.
 import { useUserMode } from '~/composables/useUserMode'
-import type { ApiError, AuthPurpose, AuthUser } from '~/api/types'
+import type { ApiError, AuthPurpose, AuthSession, AuthUser } from '~/api/types'
 
 // Регистрируем listener один раз на весь модуль (не при каждом вызове
 // useAuth()) — иначе каждый компонент, вызвавший useAuth(), поставил бы
@@ -96,11 +96,12 @@ export function useAuth() {
     }
   }
 
-  async function register(phone: string, code: string, password: string): Promise<boolean> {
+  // Общий путь для всего, что выдаёт сессию: токен → /me → состояние.
+  async function startSession(request: () => Promise<AuthSession>): Promise<boolean> {
     isLoading.value = true
     error.value = null
     try {
-      const session = await registerVerify(phone, code, password)
+      const session = await request()
       sharedAccessToken.value = session.accessToken
       user.value = await apiMe()
       isInitialized.value = true
@@ -114,22 +115,17 @@ export function useAuth() {
     }
   }
 
-  async function login(phone: string, code: string): Promise<boolean> {
-    isLoading.value = true
-    error.value = null
-    try {
-      const session = await loginVerify(phone, code)
-      sharedAccessToken.value = session.accessToken
-      user.value = await apiMe()
-      isInitialized.value = true
-      isLoggingOut.value = false
-      return true
-    } catch (err) {
-      setError(err)
-      return false
-    } finally {
-      isLoading.value = false
-    }
+  function register(phone: string, code: string, password: string): Promise<boolean> {
+    return startSession(() => registerVerify(phone, code, password))
+  }
+
+  function login(phone: string, password: string): Promise<boolean> {
+    return startSession(() => loginWithPassword(phone, password))
+  }
+
+  // Новый (или первый) пароль по SMS-коду — и сразу вход.
+  function resetPassword(phone: string, code: string, password: string): Promise<boolean> {
+    return startSession(() => apiResetPassword(phone, code, password))
   }
 
   // Logout идемпотентен на backend (см. auth service.go) — даже если
@@ -167,6 +163,7 @@ export function useAuth() {
     sendSMS,
     register,
     login,
+    resetPassword,
     logout,
   }
 }

@@ -76,7 +76,9 @@ export interface ProjectSummary {
 // (snake_case). The refresh token itself never appears here — it only ever
 // travels as an HttpOnly cookie, never JSON reachable from JavaScript.
 
-export type AuthPurpose = 'register' | 'login'
+// SMS-код нужен только для регистрации и восстановления пароля; вход —
+// по паролю (backend 'login' — устаревший вход по коду, не используем).
+export type AuthPurpose = 'register' | 'password_reset'
 
 export interface AuthResponseDto {
   access_token: string

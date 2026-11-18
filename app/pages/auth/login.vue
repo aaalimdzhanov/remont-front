@@ -4,66 +4,38 @@ definePageMeta({ middleware: 'guest', layout: 'auth' })
 const { t } = useI18n()
 useHead({ title: computed(() => t('auth.loginTitle')) })
 
-const RESEND_COOLDOWN_SECONDS = 60
-
-const { sendSMS, login, isLoading, error, clearError } = useAuth()
+// Вход — телефон + пароль, без SMS. Код приходит только при регистрации
+// и восстановлении пароля (/auth/reset-password — туда же идут аккаунты,
+// созданные до появления паролей: backend отвечает им invalid_credentials).
+const { login, isLoading, error, clearError } = useAuth()
 const route = useRoute()
-
-const step = ref<'phone' | 'code'>('phone')
-const phone = ref('')
 
 function normalizePhone(raw: string): string {
   return raw.trim().replace(/[\s\-().]/g, '')
 }
 
-async function handlePhoneSubmit(rawPhone: string) {
-  const normalized = normalizePhone(rawPhone)
-  const ok = await sendSMS(normalized, 'login')
-  if (ok) {
-    phone.value = normalized
-    step.value = 'code'
-  }
-}
-
-async function handleResend() {
-  await sendSMS(phone.value, 'login')
-}
-
-async function handleCodeSubmit(code: string) {
-  const ok = await login(phone.value, code)
+async function handleSubmit(rawPhone: string, password: string) {
+  const ok = await login(normalizePhone(rawPhone), password)
   // ?redirect= — см. задание "Public Marketplace v1", секция AUTH GATE:
   // гость, попавший сюда с /marketplace/requests/{id} через MarketplaceAuthGate,
   // должен после входа вернуться туда же, а не всегда на /projects.
   if (ok) await navigateTo(resolveAuthRedirect(route.query.redirect))
 }
-
-function handleBack() {
-  clearError()
-  step.value = 'phone'
-}
 </script>
 
 <template>
   <div class="auth-card">
-    <template v-if="step === 'phone'">
-      <h1 class="text-h1">
-        {{ t('auth.loginHeading') }}
-      </h1>
-      <p class="auth-card__subtitle text-secondary">
-        {{ t('auth.loginSubtitle') }}
-      </p>
+    <h1 class="text-h1">
+      {{ t('auth.loginHeading') }}
+    </h1>
+    <p class="auth-card__subtitle text-secondary">
+      {{ t('auth.loginSubtitle') }}
+    </p>
 
-      <AuthPhoneForm :is-loading="isLoading" @submit="handlePhoneSubmit" />
-    </template>
-
-    <AuthSmsCodeForm
-      v-else
-      :phone="phone"
+    <AuthLoginForm
       :is-loading="isLoading"
-      :cooldown-seconds="RESEND_COOLDOWN_SECONDS"
-      @submit="handleCodeSubmit"
-      @resend="handleResend"
-      @back="handleBack"
+      :forgot-to="{ path: '/auth/reset-password', query: route.query }"
+      @submit="handleSubmit"
     />
 
     <p v-if="error" class="auth-card__error">
@@ -73,11 +45,11 @@ function handleBack() {
       </button>
     </p>
 
-    <div v-if="step === 'phone'" class="auth-card__divider">
+    <div class="auth-card__divider">
       <span>{{ t('auth.or') }}</span>
     </div>
 
-    <p v-if="step === 'phone'" class="auth-card__switch text-small">
+    <p class="auth-card__switch text-small">
       {{ t('auth.noAccount') }} <NuxtLink :to="{ path: '/auth/register', query: route.query }" class="auth-card__link">
         {{ t('auth.registerLink') }}
       </NuxtLink>

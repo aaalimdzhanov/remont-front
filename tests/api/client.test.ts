@@ -33,6 +33,14 @@ describe('toApiError', () => {
     expect(result.message).toBe('Сессия истекла. Войдите заново.')
   })
 
+  it('a wrong password on login (401 invalid_credentials) is not "session expired"', () => {
+    const err = { response: { status: 401, _data: { error: { code: 'invalid_credentials', message: 'Invalid phone or password' } } } }
+    const result = toApiError(err)
+    expect(result.status).toBe(401)
+    expect(result.code).toBe('invalid_credentials')
+    expect(result.message).toMatch(/^Неверный номер или пароль/)
+  })
+
   it.each([
     ['invalid_verification_code', 'Неверный код.'],
     ['verification_expired', 'Срок действия кода истёк.'],

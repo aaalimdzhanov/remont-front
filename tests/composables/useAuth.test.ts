@@ -4,7 +4,8 @@ import { resetShimState } from '../setup'
 const authApi = {
   sendSMS: vi.fn(),
   registerVerify: vi.fn(),
-  loginVerify: vi.fn(),
+  loginWithPassword: vi.fn(),
+  resetPassword: vi.fn(),
   refresh: vi.fn(),
   logout: vi.fn(),
   me: vi.fn(),
@@ -81,13 +82,14 @@ describe('useAuth', () => {
   })
 
   it('4. successful login sets user/token/isInitialized', async () => {
-    authApi.loginVerify.mockResolvedValueOnce(session('tok2'))
+    authApi.loginWithPassword.mockResolvedValueOnce(session('tok2'))
     authApi.me.mockResolvedValueOnce(makeUser())
     const { login, isAuthenticated, isInitialized, accessToken } = useAuth()
 
-    const ok = await login('+998901234567', '123456')
+    const ok = await login('+998901234567', 'secret-pass')
 
     expect(ok).toBe(true)
+    expect(authApi.loginWithPassword).toHaveBeenCalledWith('+998901234567', 'secret-pass')
     expect(isAuthenticated.value).toBe(true)
     expect(isInitialized.value).toBe(true)
     expect(accessToken.value).toBe('tok2')
@@ -106,13 +108,35 @@ describe('useAuth', () => {
     expect(isInitialized.value).toBe(true)
   })
 
-  it('login failure (invalid code) surfaces the ApiError and stays unauthenticated', async () => {
-    authApi.loginVerify.mockRejectedValueOnce({ status: 400, code: 'invalid_verification_code', message: 'Invalid verification code' })
+  it('login failure (wrong password) surfaces the ApiError and stays unauthenticated', async () => {
+    authApi.loginWithPassword.mockRejectedValueOnce({ status: 401, code: 'invalid_credentials', message: 'Invalid phone or password' })
     const { login, isAuthenticated, error } = useAuth()
 
-    const ok = await login('+998901234567', '000000')
+    const ok = await login('+998901234567', 'wrong-pass')
 
     expect(ok).toBe(false)
+    expect(isAuthenticated.value).toBe(false)
+    expect(error.value?.code).toBe('invalid_credentials')
+  })
+
+  it('resetPassword sets a new password and logs in', async () => {
+    authApi.resetPassword.mockResolvedValueOnce(session('tok-reset'))
+    authApi.me.mockResolvedValueOnce(makeUser())
+    const { resetPassword, isAuthenticated, accessToken } = useAuth()
+
+    const ok = await resetPassword('+998901234567', '123456', 'new-secret')
+
+    expect(ok).toBe(true)
+    expect(authApi.resetPassword).toHaveBeenCalledWith('+998901234567', '123456', 'new-secret')
+    expect(isAuthenticated.value).toBe(true)
+    expect(accessToken.value).toBe('tok-reset')
+  })
+
+  it('resetPassword failure (bad code) stays unauthenticated', async () => {
+    authApi.resetPassword.mockRejectedValueOnce({ status: 400, code: 'invalid_verification_code', message: 'Invalid verification code' })
+    const { resetPassword, isAuthenticated, error } = useAuth()
+
+    expect(await resetPassword('+998901234567', '000000', 'new-secret')).toBe(false)
     expect(isAuthenticated.value).toBe(false)
     expect(error.value?.code).toBe('invalid_verification_code')
   })
@@ -128,7 +152,7 @@ describe('useAuth', () => {
   })
 
   it('6. logout clears user/token/error even if the backend call fails', async () => {
-    authApi.loginVerify.mockResolvedValueOnce(session('tok4'))
+    authApi.loginWithPassword.mockResolvedValueOnce(session('tok4'))
     authApi.me.mockResolvedValueOnce(makeUser())
     const { login, logout, isAuthenticated, accessToken } = useAuth()
     await login('+998901234567', '123456')
@@ -141,7 +165,7 @@ describe('useAuth', () => {
   })
 
   it('9. logout resets User Mode back to "client" (см. useUserMode.ts) — a UI preference, not carried across sessions', async () => {
-    authApi.loginVerify.mockResolvedValueOnce(session('tok-mode'))
+    authApi.loginWithPassword.mockResolvedValueOnce(session('tok-mode'))
     authApi.me.mockResolvedValueOnce(makeUser())
     const { login, logout } = useAuth()
     const { mode, setMode } = useUserMode()

@@ -13,7 +13,7 @@ function toAuthUser(dto: MeResponseDto): AuthUser {
 }
 
 // Ни один из этих запросов не несёт Authorization — либо токена ещё нет
-// (sms/send, verify), либо это и есть его выдача (refresh). Сам refresh
+// (sms/send, login, verify, reset), либо это и есть его выдача (refresh). Сам refresh
 // token нигде здесь не фигурирует — он живёт только в HttpOnly cookie,
 // которую браузер прикладывает сам ($fetch credentials:'include' в client.ts).
 export async function sendSMS(phone: string, purpose: AuthPurpose): Promise<void> {
@@ -32,11 +32,26 @@ export async function registerVerify(phone: string, code: string, password: stri
   return toAuthSession(dto)
 }
 
-export async function loginVerify(phone: string, code: string): Promise<AuthSession> {
-  const dto = await apiFetch<AuthResponseDto>('/api/v1/auth/login/verify', {
+// Вход — только телефон + пароль. Неизвестный номер, неверный пароль и
+// аккаунт без пароля backend намеренно не различает: всегда 401
+// invalid_credentials (аккаунт без пароля задаёт его через resetPassword).
+// После серии неудач — 429 login_temporarily_locked.
+export async function loginWithPassword(phone: string, password: string): Promise<AuthSession> {
+  const dto = await apiFetch<AuthResponseDto>('/api/v1/auth/login', {
     method: 'POST',
     auth: false,
-    body: { phone, code },
+    body: { phone, password },
+  })
+  return toAuthSession(dto)
+}
+
+// "Забыли пароль": код из sendSMS(phone, 'password_reset') + новый пароль.
+// Backend отзывает все прежние сессии аккаунта и сразу выдаёт новую.
+export async function resetPassword(phone: string, code: string, password: string): Promise<AuthSession> {
+  const dto = await apiFetch<AuthResponseDto>('/api/v1/auth/password/reset', {
+    method: 'POST',
+    auth: false,
+    body: { phone, code, password },
   })
   return toAuthSession(dto)
 }

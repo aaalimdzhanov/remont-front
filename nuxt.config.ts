@@ -61,6 +61,7 @@ export default defineNuxtConfig({
     '/': { ssr: false },
     '/auth/login': { ssr: false },
     '/auth/register': { ssr: false },
+    '/auth/reset-password': { ssr: false },
     '/projects': { ssr: false },
     '/projects/**': { ssr: false },
     '/marketplace': { ssr: false },
