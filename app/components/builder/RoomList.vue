@@ -16,6 +16,8 @@ const {
   addRoomToPlan,
   removeRoom,
   isRoomIntersecting,
+  addAutoOpenings,
+  missingAutoOpeningsCount,
 } = useBuilding()
 const { t } = useI18n()
 
@@ -150,6 +152,18 @@ function addRoom(event: Event) {
         </option>
       </select>
     </label>
+
+    <!-- Двери/окна, которых не хватает (новая комната, ручной план): та же
+         расстановка, что при построении из списка (geometry/autoOpenings). -->
+    <button
+      v-if="missingAutoOpeningsCount > 0"
+      type="button"
+      class="room-panel__add room-panel__auto"
+      @click="addAutoOpenings()"
+    >
+      <UiIcon name="door" :size="14" />
+      <span>{{ t('builder.roomPanel.autoOpenings', { count: missingAutoOpeningsCount }) }}</span>
+    </button>
 
     <p class="text-small room-panel__hint">
       {{ t('builder.roomPanel.hint') }}
@@ -330,6 +344,14 @@ function addRoom(event: Event) {
   color: var(--color-primary);
   font-weight: 500;
   cursor: pointer;
+}
+
+.room-panel__auto {
+  border: none;
+  background: none;
+  font-family: var(--font-family);
+  font-size: inherit;
+  text-align: left;
 }
 
 .room-panel__add:hover {

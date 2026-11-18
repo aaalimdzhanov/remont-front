@@ -85,6 +85,43 @@ describe('useBuilding — createFromRoomList (rooms entered as a list)', () => {
     expect(canUndo.value).toBe(false)
   })
 
+  it('the plan comes with doors and windows (same undo step)', () => {
+    const { createFromRoomList, document, undo, missingAutoOpeningsCount } = useBuilding()
+    createFromRoomList({ rooms, ceilingHeight: 2.7 })
+    const openings = document.value.building.openings
+    expect(openings.some(o => o.type === 'door')).toBe(true)
+    expect(openings.some(o => o.type === 'window')).toBe(true)
+    expect(new Set(openings.map(o => o.id)).size).toBe(openings.length)
+    expect(document.value.calculated.statistics.doorCount + document.value.calculated.statistics.windowCount).toBe(openings.length)
+    expect(missingAutoOpeningsCount.value).toBe(0)
+    undo()
+    expect(document.value.building.openings).toHaveLength(0)
+  })
+
+  it('history keeps working after deleting an opening (no DataCloneError on the next action)', () => {
+    const { createFromRoomList, document, removeOpening, renameProject, undo } = useBuilding()
+    createFromRoomList({ rooms, ceilingHeight: 2.7 })
+    const [first] = document.value.building.openings
+    removeOpening(first!.id)
+    expect(() => removeOpening(document.value.building.openings[0]!.id)).not.toThrow()
+    undo()
+    expect(document.value.building.openings.some(o => o.id === first!.id)).toBe(false)
+    expect(() => renameProject('x')).not.toThrow()
+  })
+
+  it('addAutoOpenings fills in what was removed, as one undo step', () => {
+    const { createFromRoomList, document, addAutoOpenings, removeOpening, undo, missingAutoOpeningsCount } = useBuilding()
+    createFromRoomList({ rooms, ceilingHeight: 2.7 })
+    const total = document.value.building.openings.length
+    for (const o of [...document.value.building.openings]) removeOpening(o.id)
+    expect(missingAutoOpeningsCount.value).toBe(total)
+    addAutoOpenings()
+    expect(document.value.building.openings).toHaveLength(total)
+    expect(missingAutoOpeningsCount.value).toBe(0)
+    undo()
+    expect(document.value.building.openings).toHaveLength(0)
+  })
+
   it('empty list is a no-op (no history entry)', () => {
     const { createFromRoomList, hasBuilding, canUndo } = useBuilding()
     createFromRoomList({ rooms: [], ceilingHeight: 2.7 })

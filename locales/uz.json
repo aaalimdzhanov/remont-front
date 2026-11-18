@@ -467,6 +467,7 @@
       "lengthAriaLabel": "«{name}» bo'yi, m",
       "overlap": "Boshqa xona ustiga chiqib turibdi — rejada suring.",
       "addPlaceholder": "Xona turi",
+      "autoOpenings": "Eshik va derazalarni joylashtirish ({count})",
       "hint": "O'lcham chap yuqori burchakdan o'zgaradi, qo'shni xonalar ham suriladi."
     },
     "planEstimate": {

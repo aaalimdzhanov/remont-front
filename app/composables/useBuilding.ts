@@ -6,6 +6,7 @@ import { DEFAULT_FLOOR_HEIGHT, generateWallsFromRooms, wallLength } from '~/geom
 import { calculateBuildingStatistics } from '~/geometry/calculations'
 import { layoutRoomList } from '~/utils/roomList'
 import { appendPosition, grownBuildingSize, pushResize } from '~/geometry/pushResize'
+import { planAutoOpenings } from '~/geometry/autoOpenings'
 import {
   clampOpeningHeight,
   clampOpeningPosition,
@@ -42,16 +43,26 @@ let historyBatchDepth = 0
 let historyBatchSnapshot: BuildingDocument | null = null
 let historyBatchRevisionBefore = 0
 
-// structuredClone — встроенный structured-clone (не JSON.stringify/parse):
-// BuildingDocument — только plain-данные (числа/строки/массивы/вложенные
-// объекты, без Date/Map/Set/функций, см. app/types/building.ts), поэтому
-// это безопасно и дешевле ручной рекурсии. toRaw() обязателен: document —
-// Vue ref, document.value отдаёт reactive Proxy, а structuredClone не умеет
-// клонировать Proxy напрямую (падает с DataCloneError) — toRaw() снимает
-// обёртку до исходного plain-объекта (вложенные поля и так всегда были
-// plain-данными в самом target, Proxy — только у обёртки доступа).
+// Клон документа для истории undo/redo. Не structuredClone(toRaw(doc)):
+// toRaw снимает Proxy только сверху, а присваивание результата filter/map
+// по реактивному массиву (removeOpening, syncWalls) кладёт в target массив
+// из Proxy — structuredClone падал на них с DataCloneError на следующем
+// действии после удаления двери/окна. Поэтому Proxy снимается на каждом
+// уровне. BuildingDocument — только plain-данные (объекты/массивы/примитивы,
+// см. app/types/building.ts).
+function deepRawClone<T>(value: T): T {
+  const raw = toRaw(value)
+  if (Array.isArray(raw)) return raw.map(item => deepRawClone(item)) as T
+  if (raw !== null && typeof raw === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [key, item] of Object.entries(raw)) out[key] = deepRawClone(item)
+    return out as T
+  }
+  return raw
+}
+
 function cloneBuildingDocument(doc: BuildingDocument): BuildingDocument {
-  return structuredClone(toRaw(doc))
+  return deepRawClone(doc)
 }
 
 // Экспортируется отдельно (не только как приватный дефолт useState) —
@@ -458,7 +469,29 @@ export function useBuilding() {
     }
     selectedRoomId.value = null
     syncWalls()
+    // План из списка сразу с дверями и окнами — см. geometry/autoOpenings.ts.
+    applyAutoOpenings()
     touch()
+  }
+
+  // Сколько проёмов добавила бы addAutoOpenings() — кнопка в панели
+  // "Комнаты" видна, только если есть что добавить.
+  const missingAutoOpeningsCount = computed(() => planAutoOpenings(document.value.building).length)
+
+  function applyAutoOpenings(): number {
+    const planned = planAutoOpenings(document.value.building)
+    const openings = document.value.building.openings
+    for (const opening of planned) {
+      openings.push({ id: nextId(opening.type, openings.map(o => o.id)), ...opening })
+    }
+    if (planned.length > 0) syncCalculated()
+    return planned.length
+  }
+
+  // Дорасставить недостающие двери/окна на готовом плане (одно undo).
+  function addAutoOpenings() {
+    clearSelection()
+    if (applyAutoOpenings() > 0) touch()
   }
 
   // position — опционально (по умолчанию угол здания {0,0}, как и раньше):
@@ -785,6 +818,8 @@ export function useBuilding() {
     resizeRoom: withHistory(resizeRoom),
     resizeRoomInPlan: withHistory(resizeRoomInPlan),
     addRoomToPlan: withHistory(addRoomToPlan),
+    addAutoOpenings: withHistory(addAutoOpenings),
+    missingAutoOpeningsCount,
     renameRoom: withHistory(renameRoom),
     setRoomType: withHistory(setRoomType),
     setFloorHeight: withHistory(setFloorHeight),
