@@ -22,6 +22,9 @@
 // 5-шаговый wizard (оба удалены): конструктор теперь — необязательный шаг
 // "уточнить смету" внутри калькулятора, а не входная дверь. Мастерам
 // (contractor mode) калькулятор не показывается — им нужна лента заявок.
+// Под калькулятором — компактный промо-слайдер (PromoSlider.vue): гостю и
+// клиенту — конструктор, гостю ещё "Вы мастер?", мастеру — акции для
+// мастеров.
 //
 // Что НЕ изменилось: сами composables/API/маршруты/бизнес-логика заявок,
 // офферов, фильтров (только один новый client-side фильтр — city, см.
@@ -51,6 +54,7 @@ const {
   loadOpenRequests, loadFilterCatalog, setRequestFilter, resetRequestFilters,
 } = useMarketplace()
 const { mode, isContractor } = useUserMode()
+const promoAudienceValue = computed(() => promoAudience({ isAuthenticated: isAuthenticated.value, isContractor: isContractor.value }))
 const { isAuthenticated, isInitialized, initialize } = useAuth()
 // Публичный список мастеров (public GET /api/v1/contractors, см.
 // usePublicContractor.ts) — независим от auth. НЕ путать с `contractor`
@@ -145,6 +149,11 @@ onMounted(async () => {
 
     <!-- Калькулятор — см. doc comment в script. -->
     <RenovationQuickEstimate v-if="!isContractor" />
+
+    <!-- Промо-слайдер — после калькулятора и компактнее его; содержимое по
+         роли (см. PromoSlider.vue / utils/promoSlides.ts). У мастера
+         калькулятора нет, так что слайдер у него первый. -->
+    <PromoSlider :audience="promoAudienceValue" />
 
     <!-- Tabs — см. задание, секция 1/10: "визуально понятные переключатели",
          "НЕ две огромные кнопки", "именно tabs/navigation". -->
