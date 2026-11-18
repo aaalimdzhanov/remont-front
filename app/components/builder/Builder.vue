@@ -293,6 +293,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       <BuilderWorksCta class="builder__works-cta-slot" />
 
       <div class="builder__sidebar">
+        <BuilderRoomList />
         <!-- На мобильном (см. @media 640px ниже) эта же панель становится
              bottom sheet, а не просто блоком под канвасом: открывается по
              выделению объекта, закрывается кнопкой/тапом по фону — на

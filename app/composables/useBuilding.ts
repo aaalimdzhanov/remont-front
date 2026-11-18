@@ -5,6 +5,7 @@ import { isRectanglesIntersecting, rectBoundsOfGeometry } from '~/geometry/valid
 import { DEFAULT_FLOOR_HEIGHT, generateWallsFromRooms, wallLength } from '~/geometry/walls'
 import { calculateBuildingStatistics } from '~/geometry/calculations'
 import { layoutRoomList } from '~/utils/roomList'
+import { appendPosition, grownBuildingSize, pushResize } from '~/geometry/pushResize'
 import {
   clampOpeningHeight,
   clampOpeningPosition,
@@ -529,6 +530,65 @@ export function useBuilding() {
     touch()
   }
 
+  // Прямоугольные комнаты этажа как плоские прямоугольники для pushResize/
+  // appendPosition (geometry/pushResize.ts).
+  function rectRooms() {
+    return document.value.building.rooms.flatMap(r => (r.geometry.type === 'rectangle'
+      ? [{ id: r.id, ...rectBoundsOfGeometry(r.geometry) }]
+      : []))
+  }
+
+  function growBuildingTo(rects: RectBounds[]) {
+    const size = grownBuildingSize(rects, document.value.building.dimensions)
+    document.value.building.dimensions.width = size.width
+    document.value.building.dimensions.length = size.length
+  }
+
+  // Правка размера из панели "Комнаты": соседи справа/снизу сдвигаются на
+  // разницу (см. pushResize), здание растёт, если план вышел за его край.
+  // Одна мутация — одна запись истории.
+  function resizeRoomInPlan(id: string, width: number, length: number) {
+    const room = document.value.building.rooms.find(r => r.id === id)
+    if (!room || room.geometry.type !== 'rectangle') return
+    const w = snapRoomSize(width)
+    const l = snapRoomSize(length)
+    if (Math.abs(w - room.geometry.width) < 1e-6 && Math.abs(l - room.geometry.length) < 1e-6) return
+    const next = pushResize(rectRooms(), id, w, l)
+    for (const rect of next) {
+      const r = document.value.building.rooms.find(item => item.id === rect.id)
+      if (!r || r.geometry.type !== 'rectangle') continue
+      r.geometry.position.x = rect.x
+      r.geometry.position.z = rect.z
+      r.geometry.width = rect.width
+      r.geometry.length = rect.length
+    }
+    growBuildingTo(next)
+    syncWalls()
+    touch()
+  }
+
+  // "Добавить комнату" из панели "Комнаты": справа от плана (без пересечений),
+  // здание расширяется под неё. Не выделяет комнату — иначе на телефоне сразу
+  // открылся бы bottom sheet свойств поверх списка, который человек правит.
+  function addRoomToPlan(params: { name: string, type: RoomType, width: number, length: number }) {
+    const floor = document.value.building.floors[0]
+    if (!floor) return
+    const width = snapRoomSize(params.width)
+    const length = snapRoomSize(params.length)
+    const position = appendPosition(rectRooms())
+    const room: Room = {
+      id: nextId('room', document.value.building.rooms.map(r => r.id)),
+      floor_id: floor.id,
+      name: params.name,
+      type: params.type,
+      geometry: { type: 'rectangle', width, length, position, rotation: 0 },
+    }
+    document.value.building.rooms.push(room)
+    growBuildingTo([{ ...position, width, length }])
+    syncWalls()
+    touch()
+  }
+
   function renameRoom(id: string, name: string) {
     const room = document.value.building.rooms.find(r => r.id === id)
     if (!room) return
@@ -723,6 +783,8 @@ export function useBuilding() {
     addRoom: withHistory(addRoom),
     moveRoom: withHistory(moveRoom),
     resizeRoom: withHistory(resizeRoom),
+    resizeRoomInPlan: withHistory(resizeRoomInPlan),
+    addRoomToPlan: withHistory(addRoomToPlan),
     renameRoom: withHistory(renameRoom),
     setRoomType: withHistory(setRoomType),
     setFloorHeight: withHistory(setFloorHeight),

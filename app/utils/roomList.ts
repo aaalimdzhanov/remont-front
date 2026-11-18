@@ -200,3 +200,14 @@ function raiseSkyline(sky: SkySegment[], x: number, width: number, top: number):
   }
   return merged
 }
+
+// Имя комнаты, добавляемой в уже существующий план: "Спальня", а если такая
+// (или пронумерованная "Спальня N") уже есть — первый свободный номер ≥ 2.
+export function nextRoomName(existing: readonly string[], label: string): string {
+  const names = new Set(existing.map(n => n.trim()))
+  const numbered = [...names].some(n => n.startsWith(`${label} `) && /^\d+$/.test(n.slice(label.length + 1)))
+  if (!names.has(label) && !numbered) return label
+  for (let k = 2; ; k++) {
+    if (!names.has(`${label} ${k}`)) return `${label} ${k}`
+  }
+}

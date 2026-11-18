@@ -444,6 +444,17 @@
       "drawPrompt": "Murakkab reja?",
       "drawAction": "Rejani qo'lda chizish",
       "backToList": "Xonalarni ro'yxat bilan kiritish"
+    },
+    "roomPanel": {
+      "title": "Xonalar",
+      "empty": "Hozircha xonalar yo'q — rejada chizing yoki quyida qo'shing.",
+      "selectAriaLabel": "«{name}»ni rejada ko'rsatish",
+      "removeAriaLabel": "«{name}»ni o'chirish",
+      "widthAriaLabel": "«{name}» eni, m",
+      "lengthAriaLabel": "«{name}» bo'yi, m",
+      "overlap": "Boshqa xona ustiga chiqib turibdi — rejada suring.",
+      "addPlaceholder": "Xona turi",
+      "hint": "O'lcham chap yuqori burchakdan o'zgaradi, qo'shni xonalar ham suriladi."
     }
   },
   "marketplace": {

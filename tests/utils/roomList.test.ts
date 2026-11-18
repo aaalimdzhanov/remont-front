@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isRoomListValid,
   layoutRoomList,
+  nextRoomName,
   roomListArea,
   roomListNames,
   roomListTemplate,
@@ -11,7 +12,7 @@ import {
 import { isRectanglesIntersecting } from '~/geometry/validation'
 
 function bounds(p: { x: number, z: number, width: number, length: number }) {
-  return { minX: p.x, maxX: p.x + p.width, minZ: p.z, maxZ: p.z + p.length }
+  return { x: p.x, z: p.z, width: p.width, length: p.length }
 }
 
 describe('validateRoomSide', () => {
@@ -74,6 +75,11 @@ describe('roomListArea', () => {
 })
 
 describe('layoutRoomList', () => {
+  it('(sanity) the overlap helper used below does detect overlaps', () => {
+    expect(isRectanglesIntersecting(bounds({ x: 0, z: 0, width: 2, length: 2 }), bounds({ x: 1, z: 1, width: 2, length: 2 }))).toBe(true)
+    expect(isRectanglesIntersecting(bounds({ x: 0, z: 0, width: 2, length: 2 }), bounds({ x: 2, z: 0, width: 2, length: 2 }))).toBe(false)
+  })
+
   it('empty list → empty layout', () => {
     expect(layoutRoomList([])).toEqual({ width: 0, length: 0, placements: [] })
   })
@@ -127,5 +133,17 @@ describe('layoutRoomList', () => {
       expect(Math.round(p.x * 10) / 10).toBe(p.x)
       expect(Math.round(p.z * 10) / 10).toBe(p.z)
     }
+  })
+})
+
+describe('nextRoomName', () => {
+  it('plain label when free, first free number ≥ 2 otherwise', () => {
+    expect(nextRoomName(['Кухня'], 'Спальня')).toBe('Спальня')
+    expect(nextRoomName(['Спальня'], 'Спальня')).toBe('Спальня 2')
+    expect(nextRoomName(['Спальня 1', 'Спальня 2'], 'Спальня')).toBe('Спальня 3')
+    expect(nextRoomName(['Спальня', 'Спальня 2'], 'Спальня')).toBe('Спальня 3')
+  })
+  it('does not treat a different name with the same prefix as numbered', () => {
+    expect(nextRoomName(['Спальня детская'], 'Спальня')).toBe('Спальня')
   })
 })

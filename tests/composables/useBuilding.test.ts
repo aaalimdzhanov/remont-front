@@ -92,3 +92,56 @@ describe('useBuilding — createFromRoomList (rooms entered as a list)', () => {
     expect(canUndo.value).toBe(false)
   })
 })
+
+describe('useBuilding — room list panel (resizeRoomInPlan / addRoomToPlan)', () => {
+  const rooms = [
+    { name: 'Гостиная', type: 'living_room' as const, width: 4, length: 5 },
+    { name: 'Кухня', type: 'kitchen' as const, width: 3, length: 3.5 },
+    { name: 'Ванная', type: 'bathroom' as const, width: 2, length: 2.5 },
+  ]
+
+  it('resizeRoomInPlan grows a room without overlapping neighbours, building grows with it', () => {
+    const b = useBuilding()
+    b.createFromRoomList({ rooms, ceilingHeight: 2.7 })
+    const before = { ...b.document.value.building.dimensions }
+    const living = b.document.value.building.rooms[0]!
+    b.resizeRoomInPlan(living.id, 6, 7)
+    const g = b.document.value.building.rooms[0]!.geometry
+    expect(g.type === 'rectangle' && [g.width, g.length]).toEqual([6, 7])
+    for (const room of b.document.value.building.rooms) expect(b.isRoomIntersecting(room.id), room.name).toBe(false)
+    const after = b.document.value.building.dimensions
+    expect(after.width * after.length).toBeGreaterThan(before.width * before.length)
+    for (const room of b.document.value.building.rooms) {
+      if (room.geometry.type !== 'rectangle') continue
+      expect(room.geometry.position.x + room.geometry.width).toBeLessThanOrEqual(after.width + 1e-9)
+      expect(room.geometry.position.z + room.geometry.length).toBeLessThanOrEqual(after.length + 1e-9)
+    }
+  })
+
+  it('resizeRoomInPlan is one undo step; same size is a no-op', () => {
+    const b = useBuilding()
+    b.createFromRoomList({ rooms, ceilingHeight: 2.7 })
+    const snapshot = JSON.parse(JSON.stringify(b.document.value.building.rooms)) as typeof b.document.value.building.rooms
+    const first = snapshot[0]!
+    if (first.geometry.type !== 'rectangle') throw new Error('expected rectangle')
+    b.resizeRoomInPlan(first.id, first.geometry.width, first.geometry.length) // тот же размер
+    expect(b.canUndo.value).toBe(true) // только createFromRoomList
+    b.resizeRoomInPlan(first.id, 6, 6)
+    b.undo()
+    expect(b.document.value.building.rooms).toEqual(snapshot)
+    expect(b.hasBuilding.value).toBe(true)
+  })
+
+  it('addRoomToPlan appends a room to the right without overlaps and grows the building', () => {
+    const b = useBuilding()
+    b.createFromRoomList({ rooms, ceilingHeight: 2.7 })
+    const width = b.document.value.building.dimensions.width
+    b.addRoomToPlan({ name: 'Спальня', type: 'bedroom', width: 3, length: 3 })
+    const added = b.document.value.building.rooms.at(-1)!
+    expect(added).toMatchObject({ name: 'Спальня', type: 'bedroom' })
+    expect(added.geometry.type === 'rectangle' && added.geometry.position).toEqual({ x: width, z: 0 })
+    expect(b.document.value.building.dimensions.width).toBeCloseTo(width + 3)
+    expect(b.isRoomIntersecting(added.id)).toBe(false)
+    expect(b.selectedRoomId.value).toBeNull()
+  })
+})

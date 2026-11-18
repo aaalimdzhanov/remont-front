@@ -49,9 +49,9 @@ describe('builder room list i18n — RU/UZ', () => {
     return out
   }
 
-  it('ru and uz have the same non-empty roomList keys and placeholders', () => {
-    const r = flatten(ru.builder.roomList)
-    const u = flatten(uz.builder.roomList)
+  it.each(['roomList', 'roomPanel'] as const)('ru and uz have the same non-empty builder.%s keys and placeholders', (section) => {
+    const r = flatten(ru.builder[section])
+    const u = flatten(uz.builder[section])
     expect(Object.keys(u).sort()).toEqual(Object.keys(r).sort())
     for (const [key, value] of Object.entries(r)) {
       expect(value.length, key).toBeGreaterThan(0)
