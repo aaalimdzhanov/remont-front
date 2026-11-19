@@ -13,7 +13,6 @@ const {
   deleteContractorPhoto,
   deleteContractorService,
   deletePortfolioItem,
-  getContractor,
   getContractorOrNull,
   getPublicContractor,
   getPublicContractors,
@@ -40,19 +39,24 @@ beforeEach(() => {
 })
 
 describe('contractor api methods', () => {
-  it('getContractor GETs /api/v1/contractor and maps to camelCase', async () => {
+  it('getContractorOrNull GETs /api/v1/contractor and maps to camelCase', async () => {
     apiFetchMock.mockResolvedValueOnce(dto)
-    const result = await getContractor()
+    const result = await getContractorOrNull()
     expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/contractor')
     expect(result).toEqual({
       id: 'c1', name: 'Азиз', description: 'Плитка', phone: '+998901234567', status: 'active', profilePhotoUrl: null, createdAt: 'c1', updatedAt: 'u1',
     })
   })
 
-  it('getContractor maps a real profile_photo_url through as-is (backend-generated URL, never rebuilt on frontend)', async () => {
+  it('getContractorOrNull maps a real profile_photo_url through as-is (backend-generated URL, never rebuilt on frontend)', async () => {
     apiFetchMock.mockResolvedValueOnce({ ...dto, profile_photo_url: '/uploads/contractors/c1/abc.jpg' })
-    const result = await getContractor()
-    expect(result.profilePhotoUrl).toBe('/uploads/contractors/c1/abc.jpg')
+    const result = await getContractorOrNull()
+    expect(result?.profilePhotoUrl).toBe('/uploads/contractors/c1/abc.jpg')
+  })
+
+  it('getContractorOrNull returns null for a 200 null body (no contractor profile — current backend)', async () => {
+    apiFetchMock.mockResolvedValueOnce(null)
+    expect(await getContractorOrNull()).toBeNull()
   })
 
   it('getContractorOrNull returns null on 404 (no contractor profile yet) instead of throwing', async () => {
@@ -101,7 +105,7 @@ describe('contractor profile photo api methods (/api/v1/contractor/photo, см. 
     // паттерн, что и uploadPortfolioItem выше.
     expect(options.body).toBeInstanceOf(FormData)
     expect(options.body.get('file')).toBe(file)
-    expect(result.profilePhotoUrl).toBe('/uploads/contractors/c1/new.jpg')
+    expect(result?.profilePhotoUrl).toBe('/uploads/contractors/c1/new.jpg')
   })
 
   it('deleteContractorPhoto DELETEs /api/v1/contractor/photo (204 No Content — apiFetch<void>, no body to map)', async () => {
@@ -228,13 +232,13 @@ describe('Public Contractor Profile v1 — GET /api/v1/contractors/{id} (public_
       { workTypeId: 'wt3', workType: 'Демонтаж', priceFrom: null, priceTo: 200000 },
       { workTypeId: 'wt4', workType: 'Сборка мебели', priceFrom: null, priceTo: null },
     ])
-    expect(result.profilePhotoUrl).toBe('/uploads/contractors/c1/photo.jpg')
+    expect(result?.profilePhotoUrl).toBe('/uploads/contractors/c1/photo.jpg')
   })
 
   it('profilePhotoUrl is null when the contractor has no photo', async () => {
     apiFetchMock.mockResolvedValueOnce({ id: 'c1', name: 'Азиз', description: '', services: [], reviews_count: 0, location: null, profile_photo_url: null })
     const result = await getPublicContractor('c1')
-    expect(result.profilePhotoUrl).toBeNull()
+    expect(result?.profilePhotoUrl).toBeNull()
   })
 
   it('nullable rating: reviews_count 0 with rating omitted (omitempty on backend) normalizes to rating: null', async () => {

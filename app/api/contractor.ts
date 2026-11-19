@@ -50,17 +50,14 @@ function toContractorService(dto: ContractorServiceDto): ContractorService {
   }
 }
 
-export async function getContractor(): Promise<Contractor> {
-  const dto = await apiFetch<ContractorDto>('/api/v1/contractor')
-  return toContractor(dto)
-}
-
-// null означает "у пользователя ещё нет Contractor-профиля" (404
-// contractor_not_found) — не ошибка приложения, ожидаемое состояние для
-// большинства клиентов, поэтому не пробрасывается как исключение.
+// GET /api/v1/contractor: профиль мастера текущего пользователя. Нет профиля
+// (обычный клиент — ожидаемое состояние, а не ошибка) → null: backend
+// отвечает 200 с телом null. Старый backend отвечал 404 contractor_not_found
+// — он тоже даёт null, чтобы фронт работал с обеими версиями.
 export async function getContractorOrNull(): Promise<Contractor | null> {
   try {
-    return await getContractor()
+    const dto = await apiFetch<ContractorDto | null>('/api/v1/contractor')
+    return dto ? toContractor(dto) : null
   } catch (err) {
     if (isApiError(err) && err.status === 404) return null
     throw err
@@ -80,7 +77,7 @@ export async function updateContractor(payload: CreateContractorPayload): Promis
 // ---- Contractor Profile Photo — PUT/DELETE /api/v1/contractor/photo (см.
 // contractor_photo_handler.go). Как и /services и /portfolio выше, нет
 // {contractor_id} в пути — backend сам резолвит "чей" профиль из JWT.
-// Ответ PUT — полный профиль (та же форма, что и getContractor()), поэтому
+// Ответ PUT — полный профиль (та же форма, что и getContractorOrNull()), поэтому
 // используется тот же toContractor()/ContractorDto — второй тип не заводится.
 export async function uploadContractorPhoto(file: File): Promise<Contractor> {
   const formData = new FormData()
