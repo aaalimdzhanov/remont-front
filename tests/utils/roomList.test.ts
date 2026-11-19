@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  isRoomListValid,
-  layoutRoomList,
-  nextRoomName,
-  roomListArea,
-  roomListNames,
-  roomListTemplate,
-  ROOM_LIST_MAX,
-  validateRoomSide,
-} from '~/utils/roomList'
+import { isRoomListValid, layoutRoomList, nextRoomName, roomListArea, roomListNames, roomListTemplate, ROOM_LIST_MAX, validateRoomSide, layoutGaps, layoutWalkThroughs } from '~/utils/roomList'
 import { isRectanglesIntersecting } from '~/geometry/validation'
 
 function bounds(p: { x: number, z: number, width: number, length: number }) {
@@ -154,5 +145,100 @@ describe('nextRoomName', () => {
   })
   it('does not treat a different name with the same prefix as numbered', () => {
     expect(nextRoomName(['Спальня детская'], 'Спальня')).toBe('Спальня')
+  })
+})
+
+describe('layoutGaps', () => {
+  const layout = (placements: { x: number, z: number, width: number, length: number }[]) => ({
+    width: Math.max(...placements.map(p => p.x + p.width)),
+    length: Math.max(...placements.map(p => p.z + p.length)),
+    placements: placements.map((p, index) => ({ index, ...p })),
+  })
+
+  it('a tight rectangle has no gaps and its outline is the perimeter', () => {
+    expect(layoutGaps(layout([{ x: 0, z: 0, width: 4, length: 5 }, { x: 4, z: 0, width: 3, length: 5 }])))
+      .toEqual({ emptyArea: 0, enclosedArea: 0, channelArea: 0, outlineLength: 24 })
+  })
+
+  it('a narrow strip between two rooms is a channel', () => {
+    // 0,5 м между комнатами по всей высоте.
+    const g = layoutGaps(layout([{ x: 0, z: 0, width: 3, length: 4 }, { x: 3.5, z: 0, width: 3, length: 4 }]))
+    expect(g.channelArea).toBe(2)
+  })
+
+  it('an edge notch (L-shaped plan) is neither a channel nor enclosed', () => {
+    const g = layoutGaps(layout([{ x: 0, z: 0, width: 4, length: 5 }, { x: 4, z: 0, width: 3, length: 3 }]))
+    expect(g).toMatchObject({ emptyArea: 6, enclosedArea: 0, channelArea: 0 })
+  })
+
+  it('a hole surrounded by rooms is enclosed', () => {
+    const g = layoutGaps(layout([
+      { x: 0, z: 0, width: 6, length: 2 },
+      { x: 0, z: 2, width: 2, length: 2 },
+      { x: 4, z: 2, width: 2, length: 2 },
+      { x: 0, z: 4, width: 6, length: 2 },
+    ]))
+    expect(g.enclosedArea).toBe(4)
+  })
+})
+
+describe('layoutRoomList — no slits or courtyards', () => {
+  it.each([
+    ['template 1', roomListTemplate(1)],
+    ['template 2', roomListTemplate(2)],
+    ['template 3', roomListTemplate(3)],
+    ['template 4', roomListTemplate(4)],
+    ['odd sizes', [{ width: 4.2, length: 5.3 }, { width: 3.1, length: 3.7 }, { width: 2.4, length: 3.3 }, { width: 1.8, length: 2.1 }, { width: 1.2, length: 5 }]],
+    ['8 rooms', [{ width: 6, length: 5 }, { width: 4, length: 4 }, { width: 3.5, length: 4 }, { width: 3, length: 3 }, { width: 3, length: 4 }, { width: 2, length: 3 }, { width: 1.5, length: 2 }, { width: 2, length: 6 }]],
+  ])('%s', (_name, entries) => {
+    const gaps = layoutGaps(layoutRoomList(entries))
+    expect(gaps.channelArea).toBe(0)
+    expect(gaps.enclosedArea).toBe(0)
+  })
+
+  it('stays fast for the maximum list (20 rooms)', () => {
+    const entries = Array.from({ length: 20 }, (_, i) => ({ width: 2 + (i % 4), length: 2.5 + (i % 3) }))
+    const started = performance.now()
+    layoutRoomList(entries)
+    expect(performance.now() - started).toBeLessThan(1500)
+  })
+})
+
+describe('layoutRoomList — no walk-through bedrooms/bathrooms', () => {
+  it.each([1, 2, 3] as const)('template %i: every room is reachable without passing through a bedroom or bathroom', (count) => {
+    const entries = roomListTemplate(count)
+    expect(layoutWalkThroughs(layoutRoomList(entries), entries.map(e => e.type))).toBe(0)
+  })
+
+  it('works without a hallway (living room is the hub)', () => {
+    const entries = [
+      { type: 'living_room' as const, width: 5, length: 4 },
+      { type: 'bedroom' as const, width: 3, length: 4 },
+      { type: 'kitchen' as const, width: 3, length: 3 },
+      { type: 'bathroom' as const, width: 2, length: 2 },
+    ]
+    expect(layoutWalkThroughs(layoutRoomList(entries), entries.map(e => e.type))).toBe(0)
+  })
+})
+
+describe('layoutWalkThroughs', () => {
+  const at = (index: number, x: number, z: number, width: number, length: number) => ({ index, x, z, width, length })
+
+  it('counts a kitchen reachable only through a bedroom', () => {
+    // коридор | спальня | кухня — в ряд.
+    const layout = { width: 8, length: 4, placements: [at(0, 0, 0, 2, 4), at(1, 2, 0, 3, 4), at(2, 5, 0, 3, 4)] }
+    expect(layoutWalkThroughs(layout, ['hallway', 'bedroom', 'kitchen'])).toBe(1)
+    // То же через гостиную — норма.
+    expect(layoutWalkThroughs(layout, ['hallway', 'living_room', 'kitchen'])).toBe(0)
+  })
+
+  it('counts an unreachable room (shared wall shorter than a door)', () => {
+    const layout = { width: 5, length: 5.5, placements: [at(0, 0, 0, 2, 3), at(1, 2, 2.5, 3, 3)] }
+    expect(layoutWalkThroughs(layout, ['hallway', 'bedroom'])).toBe(1)
+  })
+
+  it('is 0 without types', () => {
+    const layout = { width: 8, length: 4, placements: [at(0, 0, 0, 2, 4), at(1, 2, 0, 3, 4), at(2, 5, 0, 3, 4)] }
+    expect(layoutWalkThroughs(layout, [])).toBe(0)
   })
 })

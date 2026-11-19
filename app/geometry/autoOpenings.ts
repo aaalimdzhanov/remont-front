@@ -16,7 +16,9 @@
 // - Входная дверь — если ни на одной внешней стене двери нет: на внешней
 //   стене центра.
 // - Окна — в гостиной, спальнях и на кухне без окна: по одному, на самой
-//   длинной внешней стене, лучше на внешнем контуре квартиры.
+//   длинной внешней стене, лучше на внешнем контуре квартиры. Только на
+//   стену, из которой "видно улицу": перед ней до края габарита нет других
+//   комнат (а не щель или дворик между комнатами).
 // На одну стену (сегмент) ставится не больше одного проёма.
 
 import type { Opening, Room, RoomRectangleGeometry, RoomType, Wall } from '~/types/building'
@@ -45,8 +47,9 @@ const WINDOW_MARGIN = 0.2
 
 const WINDOW_ROOM_TYPES: ReadonlySet<RoomType> = new Set(['living_room', 'bedroom', 'kitchen'])
 
-// "Цена" прохода ЧЕРЕЗ комнату такого типа в дереве дверей.
-const PASS_COST: Record<RoomType, number> = {
+// "Цена" прохода ЧЕРЕЗ комнату такого типа в дереве дверей. Та же шкала —
+// в оценке раскладки (utils/roomList.ts layoutWalkThroughs).
+export const PASS_COST: Record<RoomType, number> = {
   hallway: 0,
   living_room: 1,
   kitchen: 2,
@@ -91,6 +94,31 @@ function isOnPerimeter(wall: Wall, b: Bounds): boolean {
     return Math.abs(wall.start.x - b.minX) < EPSILON || Math.abs(wall.start.x - b.maxX) < EPSILON
   }
   return Math.abs(wall.start.z - b.minZ) < EPSILON || Math.abs(wall.start.z - b.maxZ) < EPSILON
+}
+
+// Перед внешней стеной комнаты (от стены наружу до края габарита, по всей
+// длине стены) нет других комнат — окно смотрит на улицу.
+function seesOutside(wall: Wall, room: RectRoom, rooms: RectRoom[], b: Bounds): boolean {
+  const g = room.geometry
+  const vertical = Math.abs(wall.start.x - wall.end.x) < EPSILON
+  let area: { x1: number, x2: number, z1: number, z2: number }
+  if (vertical) {
+    const x = wall.start.x
+    const outward = x > g.position.x + g.width / 2 - EPSILON ? 1 : -1
+    const [z1, z2] = [Math.min(wall.start.z, wall.end.z), Math.max(wall.start.z, wall.end.z)]
+    area = outward > 0 ? { x1: x, x2: b.maxX, z1, z2 } : { x1: b.minX, x2: x, z1, z2 }
+  } else {
+    const z = wall.start.z
+    const outward = z > g.position.z + g.length / 2 - EPSILON ? 1 : -1
+    const [x1, x2] = [Math.min(wall.start.x, wall.end.x), Math.max(wall.start.x, wall.end.x)]
+    area = outward > 0 ? { x1, x2, z1: z, z2: b.maxZ } : { x1, x2, z1: b.minZ, z2: z }
+  }
+  return !rooms.some((r) => {
+    if (r.id === room.id) return false
+    const p = r.geometry.position
+    return p.x < area.x2 - EPSILON && p.x + r.geometry.width > area.x1 + EPSILON
+      && p.z < area.z2 - EPSILON && p.z + r.geometry.length > area.z1 + EPSILON
+  })
 }
 
 function door(wall: Wall): PlannedOpening {
@@ -226,7 +254,7 @@ export function planAutoOpenings(input: { rooms: Room[], walls: Wall[], openings
   }
   for (const room of rooms) {
     if (!WINDOW_ROOM_TYPES.has(room.type) || withWindow.has(room.id)) continue
-    const wall = exteriorWallsOf(room.id, AUTO_WINDOW_MIN_WALL)[0]
+    const wall = exteriorWallsOf(room.id, AUTO_WINDOW_MIN_WALL).find(w => seesOutside(w, room, rooms, bounds))
     if (wall) take(windowOn(wall))
   }
 

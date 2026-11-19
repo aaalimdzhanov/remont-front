@@ -74,6 +74,21 @@ describe('planAutoOpenings', () => {
     expect(wall.end.z).toBe(0)
   })
 
+  it('never puts a window into a slit between rooms', () => {
+    // Спальня зажата: сверху коридор, снизу ванная, слева и справа — щели
+    // 0,5 м до кухни и другой комнаты. Наружу не смотрит ни одна стена.
+    const input = plan([
+      rect('hall', 'hallway', 0, 0, 10, 2),
+      rect('k', 'kitchen', 0, 2, 3, 4),
+      rect('b', 'bedroom', 3.5, 2, 3, 4),
+      rect('o', 'other', 7, 2, 3, 4),
+      rect('bath', 'bathroom', 0, 6, 10, 2),
+    ])
+    const windows = planAutoOpenings(input).filter(o => o.type === 'window').map(o => wallOf(input, o).room_ids[0])
+    expect(windows).not.toContain('b')
+    expect(windows).toContain('k')
+  })
+
   it('does not add doors where an existing door already connects the room', () => {
     const rooms = [
       rect('hall', 'hallway', 0, 0, 2, 6),
