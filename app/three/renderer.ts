@@ -25,11 +25,13 @@ export function createRenderer(container: HTMLElement): THREE.WebGLRenderer {
       const renderer = new THREE.WebGLRenderer(options)
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
       renderer.setSize(container.clientWidth, container.clientHeight)
-      // Базовые мягкие тени — сцена простая (десятки объектов), стоимость
-      // на прототипном масштабе незначительная. Если это когда-нибудь
-      // ощутимо просядет по производительности — отключить здесь одной строкой.
+      // Базовые тени — сцена простая (десятки объектов), стоимость на
+      // прототипном масштабе незначительная. Если это когда-нибудь ощутимо
+      // просядет по производительности — отключить здесь одной строкой.
+      // PCFShadowMap, а не PCFSoftShadowMap: в three 0.186 Soft убран, и
+      // библиотека сама подменяла его на PCF с предупреждением в консоли.
       renderer.shadowMap.enabled = true
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap
+      renderer.shadowMap.type = THREE.PCFShadowMap
       container.appendChild(renderer.domElement)
       return renderer
     } catch (error) {

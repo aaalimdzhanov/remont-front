@@ -354,6 +354,17 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
+/* На телефоне две плашки сверху не помещаются рядом (наезжали друг на
+   друга) — легенда уходит в левый нижний угол, кнопки остаются сверху. */
+@media (max-width: 640px) {
+  .viewer3d__legend {
+    top: auto;
+    right: auto;
+    bottom: var(--space-2);
+    left: var(--space-2);
+  }
+}
+
 .viewer3d__legend-item {
   display: flex;
   align-items: center;
