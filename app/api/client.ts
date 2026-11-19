@@ -39,6 +39,10 @@ const KNOWN_ERROR_KEYS: Record<string, string> = {
   // Вход по паролю (POST /auth/login).
   invalid_credentials: 'errors.invalid_credentials',
   login_temporarily_locked: 'errors.login_temporarily_locked',
+  // Смена пароля (POST /auth/password/change) и admin API до неё (403).
+  invalid_current_password: 'errors.invalid_current_password',
+  password_unchanged: 'errors.password_unchanged',
+  password_change_required: 'errors.password_change_required',
   // Contractor / ContractorService (см. contractor_handler.go,
   // contractor_service_handler.go) — коды один-в-один из writeContractorError/
   // writeContractorServiceError на backend.

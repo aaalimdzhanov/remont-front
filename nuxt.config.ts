@@ -62,6 +62,7 @@ export default defineNuxtConfig({
     '/auth/login': { ssr: false },
     '/auth/register': { ssr: false },
     '/auth/reset-password': { ssr: false },
+    '/auth/change-password': { ssr: false },
     '/projects': { ssr: false },
     '/projects/**': { ssr: false },
     '/marketplace': { ssr: false },
@@ -72,5 +73,7 @@ export default defineNuxtConfig({
     '/reviews/**': { ssr: false },
     '/my-requests': { ssr: false },
     '/renovation-estimate': { ssr: false },
+    '/admin': { ssr: false },
+    '/admin/**': { ssr: false },
   },
 })

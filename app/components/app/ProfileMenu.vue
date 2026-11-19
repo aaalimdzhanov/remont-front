@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{ onBeforeLogout?: () => boolean | Promis
   onBeforeLogout: () => true,
 })
 
-const { user, isAuthenticated, logout } = useAuth()
+const { user, isAuthenticated, isAdmin, logout } = useAuth()
 const { isClient, isContractor, setMode } = useUserMode()
 const route = useRoute()
 const { t } = useI18n()
@@ -156,6 +156,17 @@ async function handleLogout() {
         {{ t('navigation.myWorks') }}
       </NuxtLink>
 
+      <NuxtLink
+        v-if="isAdmin"
+        to="/admin"
+        class="profile-menu__link"
+        role="menuitem"
+        @click="close"
+      >
+        <UiIcon name="coins" :size="16" />
+        {{ t('navigation.admin') }}
+      </NuxtLink>
+
       <div class="profile-menu__section" role="group" :aria-label="t('navigation.mode')">
         <p class="profile-menu__section-label text-caption text-muted">
           {{ t('navigation.mode') }}
@@ -193,6 +204,16 @@ async function handleLogout() {
           <UiIcon v-if="isContractor" name="check" :size="16" class="profile-menu__mode-check" />
         </button>
       </div>
+
+      <NuxtLink
+        :to="{ path: '/auth/change-password', query: { redirect: route.fullPath } }"
+        class="profile-menu__link"
+        role="menuitem"
+        @click="close"
+      >
+        <UiIcon name="lock" :size="16" />
+        {{ t('navigation.changePassword') }}
+      </NuxtLink>
 
       <button type="button" class="profile-menu__logout" role="menuitem" @click="handleLogout">
         <UiIcon name="logout" :size="16" />

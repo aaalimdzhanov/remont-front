@@ -76,7 +76,10 @@
     "duplicate_work_type": "Ish turlaridan biri ikki marta tanlangan.",
     "request_too_large": "So'rov hajmi juda katta.",
     "renovation_pricing_unavailable": "Hozir narxni hisoblab bo'lmadi. Birozdan keyin qayta urinib ko'ring.",
-    "serviceUnavailable": "Xizmat vaqtincha mavjud emas. Birozdan keyin qayta urinib ko'ring."
+    "serviceUnavailable": "Xizmat vaqtincha mavjud emas. Birozdan keyin qayta urinib ko'ring.",
+    "invalid_current_password": "Joriy parol noto‘g‘ri kiritildi.",
+    "password_unchanged": "Yangi parol joriy paroldan farq qilishi kerak.",
+    "password_change_required": "Avval vaqtinchalik parolni o‘zgartiring."
   },
   "dialogs": {
     "deleteProject": {
@@ -135,7 +138,9 @@
     "services": "Xizmatlar",
     "reviews": "Sharhlar",
     "backToProjects": "Loyihalar",
-    "backToMarketplace": "Arizalar birjasi"
+    "backToMarketplace": "Arizalar birjasi",
+    "admin": "Katalog va tariflar",
+    "changePassword": "Parolni o‘zgartirish"
   },
   "footer": {
     "publicTitle": "Navigatsiya",
@@ -199,6 +204,17 @@
       "tooLong": "Parol juda uzun (ko'pi bilan 128 ta belgi)",
       "invalid": "Parol faqat bo'shliqlardan iborat bo'lmasligi va maxsus belgilarni o'z ichiga olmasligi kerak",
       "mismatch": "Parollar mos kelmadi"
+    },
+    "changePassword": {
+      "title": "Parolni o‘zgartirish",
+      "subtitle": "Joriy parolni kiriting va yangisini o‘ylab toping. Boshqa qurilmalarda qaytadan kirish kerak bo‘ladi.",
+      "requiredSubtitle": "Bu akkaunt vaqtinchalik parol bilan yaratilgan. Davom etish uchun o‘z parolingizni o‘rnating.",
+      "currentLabel": "Joriy parol",
+      "currentRequired": "Joriy parolni kiriting",
+      "newLabel": "Yangi parol",
+      "newHint": "Kamida {min} ta belgi",
+      "submit": "Parolni o‘zgartirish",
+      "logout": "Akkauntdan chiqish"
     }
   },
   "projects": {
@@ -845,7 +861,9 @@
     "roomHallway": "Dahliz",
     "roomBathroom": "Hammom",
     "masterWorkwearAlt": "Ish kiyimidagi usta kafel yotqizmoqda",
-    "masterToolsAlt": "Asboblar to'plami bilan ishlayotgan usta"
+    "masterToolsAlt": "Asboblar to'plami bilan ishlayotgan usta",
+    "remoteCta": "Batafsil",
+    "remoteSlide": "Aksiya"
   },
   "validation": {},
   "status": {
@@ -875,6 +893,294 @@
       "planned": "Rejalashtirilgan",
       "in_progress": "Bajarilmoqda",
       "completed": "Bajarildi"
+    }
+  },
+  "admin": {
+    "nav": {
+      "ariaLabel": "Admin bo‘limlari",
+      "title": "Katalog va tariflar",
+      "overview": "Umumiy ko‘rinish",
+      "workTypes": "Ish turlari",
+      "materials": "Materiallar",
+      "norms": "Sarf me’yorlari",
+      "estimateWorks": "Smeta tarkibi",
+      "parameters": "Koeffitsiyentlar",
+      "categories": "Kategoriyalar",
+      "history": "Jurnal",
+      "slides": "Slayder"
+    },
+    "status": {
+      "okTitle": "Smeta ishlayapti",
+      "okText": "Narxlar katalogi to‘liq: reja bo‘yicha hisob va tezkor smeta foydalanuvchilarga ochiq.",
+      "brokenTitle": "Smeta hozir foydalanuvchilarga ochiq emas",
+      "brokenText": "Katalog tuzatilmaguncha hisob xato qaytaradi. Muammo:"
+    },
+    "overview": {
+      "title": "Katalog va tariflar",
+      "lead": "Ta’mirlash smetasi hisoblanadigan ish va material narxlari, sarf me’yorlari va koeffitsiyentlar. O‘zgarishlar darhol qo‘llanadi.",
+      "inactive": "yana {count} ta o‘chirilgan",
+      "issuesTitle": "E’tibor talab qiladi",
+      "noIssues": "Hammasi to‘ldirilgan: smetadagi ish turlari va materiallarning narxi bor, anketaning har bir ishi tarkibga ega.",
+      "noPrice": "Narx yo‘q",
+      "noWorkTypes": "Ish turlari yo‘q",
+      "howItWorks": "Server har bir o‘zgarishni tekshiradi: agar undan keyin smeta hisoblanmay qolsa (masalan, ishning narxi bo‘lmasa), o‘zgarish saqlanmaydi. Barcha o‘zgarishlar jurnalga yoziladi."
+    },
+    "common": {
+      "search": "Nomi bo‘yicha qidirish",
+      "allCategories": "Barcha kategoriyalar",
+      "showInactive": "O‘chirilganlarni ko‘rsatish",
+      "empty": "Hech narsa topilmadi.",
+      "active": "Yoqilgan",
+      "inactive": "O‘chirilgan",
+      "price": "Narx",
+      "edit": "O‘zgartirish",
+      "choose": "Tanlang…"
+    },
+    "fields": {
+      "name": "Nomi",
+      "slug": "Slug",
+      "slugHint": "Lotin harflari, raqamlar va chiziqcha: wall-painting",
+      "code": "Kod",
+      "codeHint": "Lotin harflari, raqamlar va _: wall_paint",
+      "sortOrder": "Tartib",
+      "category": "Kategoriya",
+      "materialCategory": "Material guruhi",
+      "description": "Tavsif",
+      "unit": "Birlik",
+      "measurement": "Hajm",
+      "measurementSource": "Hajm qayerdan olinadi",
+      "quantityMode": "Hajm rejimi",
+      "isActive": "Yoqilgan (katalogda ko‘rinadi)",
+      "status": "Holat",
+      "material": "Material",
+      "workType": "Ish turi",
+      "consumption": "Ish birligiga sarf",
+      "wasteFactor": "Chiqindi uchun zaxira",
+      "isRequired": "Hisobga olish",
+      "surveyWork": "Anketa ishi",
+      "quantity": "Smetadagi hajm",
+      "quantityPerM2": "1 m² maydonga hajm",
+      "materials": "Materiallar"
+    },
+    "units": {
+      "m2": "m²",
+      "m": "m",
+      "pcs": "dona"
+    },
+    "materialUnits": {
+      "kg": "kg",
+      "l": "l",
+      "m": "m",
+      "m2": "m²",
+      "pcs": "dona"
+    },
+    "sources": {
+      "floor_area": "Pol maydoni",
+      "ceiling_area": "Shift maydoni",
+      "wall_net_area": "Teshiklarsiz devor maydoni",
+      "door_count": "Eshiklar soni",
+      "window_count": "Derazalar soni",
+      "fixed": "Qo‘lda kiritiladi"
+    },
+    "modes": {
+      "automatic": "Avtomatik",
+      "manual": "Qo‘lda"
+    },
+    "survey": {
+      "walls": "Devorlar",
+      "floor": "Pol",
+      "ceiling": "Shift",
+      "electricity": "Elektr",
+      "plumbing": "Santexnika",
+      "doors": "Eshiklar",
+      "other": "Boshqa"
+    },
+    "price": {
+      "lead": "1 {unit} narxi, so‘mda, har bir pardozlash darajasi uchun.",
+      "unorderedHint": "Odatda ekonom ≤ standart ≤ premium. Darajalar adashtirilmaganini tekshiring."
+    },
+    "workTypes": {
+      "lead": "Katalog ishlari va birlik uchun ish narxi. Ish turini o‘chirib bo‘lmaydi — faqat o‘chirib qo‘yish mumkin.",
+      "add": "Ish turini qo‘shish",
+      "addTitle": "Yangi ish turi",
+      "editTitle": "Ish turi",
+      "priceTitle": "Ish narxi: {name}",
+      "inEstimate": "smetada",
+      "sourceHint": "Maydonlar m²da, eshik va derazalar donada hisoblanadi. «Qo‘lda» — hajm smeta tarkibida beriladi.",
+      "priceAfterCreate": "Narxni yaratgandan keyin ro‘yxatdagi «Narx» tugmasi bilan berish mumkin."
+    },
+    "materials": {
+      "lead": "Materiallar va ularning birlik narxi. Ishga qancha material ketishi sarf me’yorlarida beriladi.",
+      "add": "Material qo‘shish",
+      "addTitle": "Yangi material",
+      "editTitle": "Material",
+      "priceTitle": "Material narxi: {name}",
+      "inNorms": "me’yorlarda: {count}",
+      "priceAfterCreate": "Narxni yaratgandan keyin ro‘yxatdagi «Narx» tugmasi bilan berish mumkin."
+    },
+    "norms": {
+      "lead": "Ish birligiga qancha material ketadi va chiqindi uchun qancha qo‘shiladi. Smetada faqat majburiy me’yorlar hisobga olinadi.",
+      "add": "Me’yor qo‘shish",
+      "addTitle": "Yangi sarf me’yori",
+      "editTitle": "Sarf me’yori",
+      "allWorkTypes": "Barcha ish turlari",
+      "perUnit": "1 {unit} ish uchun",
+      "required": "Majburiy",
+      "optional": "Hisobga olinmaydi",
+      "requiredLabel": "Majburiy — smetada hisobga olish",
+      "consumptionHint": "1 {work} ishga {material}",
+      "wasteHint": "0 dan 1 gacha: 0,1 = +10%",
+      "deleteTitle": "Me’yor o‘chirilsinmi?",
+      "deleteMessage": "«{material}» materiali endi «{work}» ishida hisobga olinmaydi."
+    },
+    "estimateWorks": {
+      "lead": "Anketaning har bir ishi qaysi ish turlaridan iborat. Avtomatik ishlar hajmi reja yoki maydondan olinadi, qo‘lda — maydon × 1 m² ga hajm.",
+      "add": "Qo‘shish",
+      "addTitle": "Smetaga ish turini qo‘shish",
+      "editTitle": "Smetadagi ish turi",
+      "perM2": "1 m² ga {value} {unit}",
+      "fromPlan": "O‘lchovlar bo‘yicha",
+      "normsCount": "me’yorlar: {count}",
+      "laborOnly": "Faqat ish",
+      "requiresMaterials": "Materiallarni sarf me’yorlari bo‘yicha hisoblash",
+      "quantityHint": "Obyektning 1 m² maydoniga necha {unit} ish to‘g‘ri keladi",
+      "automaticHint": "Hajm avtomatik hisoblanadi: {source}.",
+      "deleteTitle": "Smetadan olib tashlansinmi?",
+      "deleteMessage": "«{work}» endi smetaga kirmaydi. Ish turining o‘zi katalogda qoladi."
+    },
+    "parameters": {
+      "lead": "Smeta ko‘paytiriladigan koeffitsiyentlar va yakuniy narx oralig‘ining kengligi. Har bir qiymat alohida saqlanadi.",
+      "saved": "Saqlandi",
+      "groups": {
+        "condition": "Obyekt holati",
+        "property_type": "Obyekt turi",
+        "range": "Narx oralig‘i",
+        "norm": "1 m² ga me’yorlar (reja bo‘lmasa)"
+      },
+      "groupHints": {
+        "condition": "Obyekt holatiga ko‘ra narx ko‘paytuvchisi: 1 — o‘zgarishsiz, 1,2 — 20% qimmatroq.",
+        "property_type": "Kvartira va xususiy uy uchun ko‘paytuvchi.",
+        "range": "Hisoblangan summadan oraliqning quyi va yuqori chegarasi: 0,9 va 1,15 — −10% dan +15% gacha.",
+        "norm": "Faqat maydon bo‘yicha hisoblanganda o‘lchovlar o‘rniga: 1 m² polga devor maydoni, eshik va derazalar soni."
+      },
+      "keys": {
+        "condition_shell": "Pardozsiz (karobka)",
+        "condition_pre_finish": "Qora pardoz",
+        "condition_secondary": "Ikkilamchi uy-joy",
+        "condition_major_repair": "Kapital ta’mir kerak",
+        "property_type_apartment": "Kvartira",
+        "property_type_house": "Xususiy uy",
+        "range_economy_low": "Ekonom — quyi chegara",
+        "range_economy_high": "Ekonom — yuqori chegara",
+        "range_standard_low": "Standart — quyi chegara",
+        "range_standard_high": "Standart — yuqori chegara",
+        "range_premium_low": "Premium — quyi chegara",
+        "range_premium_high": "Premium — yuqori chegara",
+        "norm_wall_area_per_m2": "1 m² polga devor maydoni",
+        "norm_door_count_per_m2": "1 m² polga eshiklar",
+        "norm_window_count_per_m2": "1 m² polga derazalar"
+      }
+    },
+    "categories": {
+      "lead": "Kategoriyalar konstruktor va birjada ish turlarini guruhlaydi. Kategoriyani o‘chirib bo‘lmaydi — faqat o‘chirib qo‘yish mumkin.",
+      "add": "Kategoriya qo‘shish",
+      "addTitle": "Yangi kategoriya",
+      "editTitle": "Kategoriya"
+    },
+    "history": {
+      "lead": "Katalog va tariflardagi barcha o‘zgarishlar: kim, qachon va nimani o‘zgartirgan. Maydonlarni ko‘rish uchun qatorni bosing.",
+      "refresh": "Yangilash",
+      "empty": "Hozircha o‘zgarishlar yo‘q.",
+      "more": "Yana ko‘rsatish",
+      "field": "Maydon",
+      "before": "Edi",
+      "after": "Bo‘ldi",
+      "actions": {
+        "create": "Yaratildi",
+        "update": "O‘zgartirildi",
+        "delete": "O‘chirildi"
+      },
+      "entities": {
+        "work_categories": "Kategoriya",
+        "work_types": "Ish turi",
+        "work_prices": "Ish narxi",
+        "materials": "Material",
+        "material_prices": "Material narxi",
+        "work_materials": "Sarf me’yori",
+        "renovation_estimate_works": "Smeta tarkibi",
+        "renovation_estimate_parameters": "Koeffitsiyent",
+        "slides": "Slayd"
+      }
+    },
+    "validation": {
+      "required": "Maydonni to‘ldiring",
+      "slug": "Faqat kichik lotin harflari, raqamlar va yakka chiziqchalar",
+      "code": "Harf bilan boshlanadi; kichik lotin harflari, raqamlar va _",
+      "sortOrder": "0 dan butun son",
+      "money": "0 dan katta butun so‘m",
+      "decimal": "0 dan son, verguldan keyin 4 tagacha belgi",
+      "positiveDecimal": "0 dan katta son, verguldan keyin 4 tagacha belgi",
+      "wasteFactor": "0 dan 1 gacha son, verguldan keyin 4 tagacha belgi",
+      "unitSource": "Birlik hajm manbasiga mos emas",
+      "fixedManual": "«Qo‘lda kiritiladi» hajmi uchun rejim faqat qo‘lda"
+    },
+    "errors": {
+      "catalogBroken": "Saqlanmadi: bu o‘zgarishdan keyin smeta hisoblanmay qolardi.",
+      "categoryExists": "Bunday slugli kategoriya allaqachon bor.",
+      "workTypeExists": "Bunday slugli ish turi allaqachon bor.",
+      "materialExists": "Bunday kodli material allaqachon bor.",
+      "normExists": "Bu ish turida ushbu material uchun me’yor allaqachon bor.",
+      "estimateWorkExists": "Bu ish turi allaqachon smetaga kiradi.",
+      "notFound": "Yozuv topilmadi — ehtimol, u boshqa oynada o‘zgartirilgan. Sahifani yangilang.",
+      "invalidRequest": "Server ma’lumotlarni qabul qilmadi:",
+      "noAccess": "Admin bo‘limiga ruxsat yo‘q."
+    },
+    "slides": {
+      "lead": "Bosh sahifadagi slayder bannerlari. Yoqilgan va ko‘rsatish davri hozir davom etayotgan slaydlar raqam tartibida ko‘rsatiladi.",
+      "add": "Slayd qo‘shish",
+      "addTitle": "Yangi slayd",
+      "editTitle": "Slayd",
+      "empty": "Hozircha slaydlar yo‘q.",
+      "image": "Rasm",
+      "imageHint": "JPEG, PNG yoki WebP, 10 MB gacha. Keng rasm yaxshiroq, taxminan 1600×700.",
+      "mobileImage": "Telefon uchun rasm",
+      "mobileImageHint": "Ixtiyoriy. Tor ekranlarda asosiy rasm o‘rniga ko‘rsatiladi.",
+      "chooseImage": "Rasm tanlash",
+      "replaceImage": "Almashtirish",
+      "removeImage": "Olib tashlash",
+      "notUploadedYet": "Saqlaganda yuklanadi",
+      "title": "Sarlavha",
+      "subtitle": "Kichik sarlavha",
+      "noTitle": "Sarlavhasiz",
+      "link": "Bosilganda havola",
+      "linkHint": "Sayt sahifasi (/marketplace) yoki to‘liq manzil https://… Bo‘sh — slayd bosilmaydi.",
+      "startsAt": "Ko‘rsatish boshlanishi",
+      "endsAt": "Ko‘rsatish tugashi",
+      "periodHint": "Mahalliy vaqt. Bo‘sh — cheklovsiz.",
+      "periodBoth": "{from} dan {to} gacha",
+      "periodFrom": "{from} dan",
+      "periodTo": "{to} gacha",
+      "active": "Yoqilgan",
+      "activeLabel": "Yoqilgan (ko‘rsatish)",
+      "moveUp": "Yuqoriga",
+      "moveDown": "Pastga",
+      "deleteTitle": "Slayd o‘chirilsinmi?",
+      "deleteMessage": "Slayd va uning rasmlari qaytarib bo‘lmaydigan tarzda o‘chiriladi.",
+      "status": {
+        "visible": "Ko‘rsatilmoqda",
+        "inactive": "O‘chirilgan",
+        "scheduled": "Rejalashtirilgan",
+        "ended": "Davr tugagan"
+      },
+      "errors": {
+        "imageRequired": "Rasmni tanlang",
+        "imageType": "Faqat JPEG, PNG yoki WebP",
+        "imageSize": "Fayl 10 MB dan katta",
+        "titleLength": "200 belgidan oshmasin",
+        "subtitleLength": "500 belgidan oshmasin",
+        "link": "/ bilan boshlanadigan yo‘l yoki http(s):// manzil",
+        "period": "Tugash vaqti boshlanishdan keyin bo‘lishi kerak"
+      }
     }
   }
 }

@@ -5,7 +5,7 @@ vi.mock('~/api/client', () => ({
   apiFetch: (...args: unknown[]) => apiFetchMock(...args),
 }))
 
-const { loginWithPassword, registerVerify, resetPassword, sendSMS } = await import('~/api/auth')
+const { changePassword, loginWithPassword, me, registerVerify, resetPassword, sendSMS } = await import('~/api/auth')
 
 beforeEach(() => {
   apiFetchMock.mockReset()
@@ -58,5 +58,22 @@ describe('auth api (см. remon-back auth_handler.go / auth_dto.go)', () => {
       auth: false,
       body: { phone: '+998901234567', purpose: 'password_reset' },
     })
+  })
+
+  it('changePassword POSTs {current_password, new_password} with Authorization', async () => {
+    apiFetchMock.mockResolvedValueOnce({ access_token: 'tok2', token_type: 'Bearer', expires_in: 900 })
+    const session = await changePassword('temp-pass-1', 'my-new-pass')
+    expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/auth/password/change', {
+      method: 'POST',
+      body: { current_password: 'temp-pass-1', new_password: 'my-new-pass' },
+    })
+    expect(session.accessToken).toBe('tok2')
+  })
+
+  it('me maps role and password_change_required (missing flag = false)', async () => {
+    apiFetchMock.mockResolvedValueOnce({ id: 'u1', phone: '+998901234567', role: 'admin', password_change_required: true, created_at: 'c', updated_at: 'u' })
+    expect(await me()).toMatchObject({ role: 'admin', passwordChangeRequired: true })
+    apiFetchMock.mockResolvedValueOnce({ id: 'u1', phone: '+998901234567', created_at: 'c', updated_at: 'u' })
+    expect(await me()).toMatchObject({ role: 'user', passwordChangeRequired: false })
   })
 })

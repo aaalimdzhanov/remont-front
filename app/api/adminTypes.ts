@@ -1,0 +1,281 @@
+// Типы Admin API (/api/v1/admin/*, см. remon-back
+// internal/delivery/handler/admin_catalog_dto.go). Отдельный файл, а не
+// types.ts: это внутренний раздел, остальному приложению он не нужен.
+// Деньги — целые сумы (UZS). Дробные значения (consumption, waste_factor,
+// quantity_per_m2, value параметра) — JSON number, не больше 4 знаков после
+// запятой.
+
+export type AdminWorkUnit = 'm2' | 'm' | 'pcs'
+export type AdminMaterialUnit = 'kg' | 'l' | 'm' | 'm2' | 'pcs'
+export type AdminMeasurementSource = 'floor_area' | 'ceiling_area' | 'wall_net_area' | 'door_count' | 'window_count' | 'fixed'
+export type AdminQuantityMode = 'automatic' | 'manual'
+export type AdminSurveyWork = 'walls' | 'floor' | 'ceiling' | 'electricity' | 'plumbing' | 'doors' | 'other'
+export type AdminAuditEntity = 'work_categories' | 'work_types' | 'work_prices' | 'materials' | 'material_prices'
+  | 'work_materials' | 'renovation_estimate_works' | 'renovation_estimate_parameters' | 'slides'
+export type AdminAuditAction = 'create' | 'update' | 'delete'
+
+// ---- DTO (snake_case, ровно как отдаёт backend) ----
+
+export interface AdminPriceDto {
+  economy_price: number
+  standard_price: number
+  premium_price: number
+  currency?: string
+}
+
+export interface AdminCategoryDto {
+  id: string
+  name: string
+  slug: string
+  sort_order: number
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminWorkTypeDto {
+  id: string
+  category_id: string
+  name: string
+  slug: string
+  unit: AdminWorkUnit
+  measurement_source: AdminMeasurementSource
+  quantity_mode: AdminQuantityMode
+  sort_order: number
+  is_active: boolean
+  price: AdminPriceDto | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminMaterialDto {
+  id: string
+  code: string
+  name: string
+  category: string
+  unit: AdminMaterialUnit
+  description: string | null
+  is_active: boolean
+  price: AdminPriceDto | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminNormDto {
+  id: string
+  work_type_id: string
+  material_id: string
+  consumption: number
+  waste_factor: number
+  is_required: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminEstimateWorkDto {
+  id: string
+  survey_work: AdminSurveyWork
+  work_type_id: string
+  quantity_per_m2: number | null
+  requires_materials: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminParameterDto {
+  key: string
+  value: number
+  description: string | null
+  updated_at: string
+}
+
+export interface AdminPricingStatusDto {
+  valid: boolean
+  problem: string | null
+}
+
+export interface AdminAuditEntryDto {
+  id: string
+  admin_user_id: string
+  admin_phone: string
+  entity: AdminAuditEntity
+  entity_id: string
+  action: AdminAuditAction
+  before: Record<string, unknown> | null
+  after: Record<string, unknown> | null
+  created_at: string
+}
+
+// ---- Нормализованные формы (camelCase) ----
+
+export interface AdminPrice {
+  economy: number
+  standard: number
+  premium: number
+}
+
+export interface AdminCategory {
+  id: string
+  name: string
+  slug: string
+  sortOrder: number
+  isActive: boolean
+  updatedAt: string
+}
+
+export interface AdminWorkType {
+  id: string
+  categoryId: string
+  name: string
+  slug: string
+  unit: AdminWorkUnit
+  measurementSource: AdminMeasurementSource
+  quantityMode: AdminQuantityMode
+  sortOrder: number
+  isActive: boolean
+  price: AdminPrice | null
+  updatedAt: string
+}
+
+export interface AdminMaterial {
+  id: string
+  code: string
+  name: string
+  category: string
+  unit: AdminMaterialUnit
+  description: string | null
+  isActive: boolean
+  price: AdminPrice | null
+  updatedAt: string
+}
+
+export interface AdminNorm {
+  id: string
+  workTypeId: string
+  materialId: string
+  consumption: number
+  wasteFactor: number
+  isRequired: boolean
+  updatedAt: string
+}
+
+export interface AdminEstimateWork {
+  id: string
+  surveyWork: AdminSurveyWork
+  workTypeId: string
+  quantityPerM2: number | null
+  requiresMaterials: boolean
+  updatedAt: string
+}
+
+export interface AdminParameter {
+  key: string
+  value: number
+  description: string | null
+  updatedAt: string
+}
+
+export interface AdminPricingStatus {
+  valid: boolean
+  problem: string | null
+}
+
+export interface AdminAuditEntry {
+  id: string
+  adminPhone: string
+  entity: AdminAuditEntity
+  entityId: string
+  action: AdminAuditAction
+  before: Record<string, unknown> | null
+  after: Record<string, unknown> | null
+  createdAt: string
+}
+
+// ---- Входные данные форм (camelCase → backend snake_case в admin.ts) ----
+
+export interface AdminCategoryInput {
+  name: string
+  slug: string
+  sortOrder: number
+  isActive: boolean
+}
+
+export interface AdminWorkTypeInput {
+  categoryId: string
+  name: string
+  slug: string
+  unit: AdminWorkUnit
+  measurementSource: AdminMeasurementSource
+  quantityMode: AdminQuantityMode
+  sortOrder: number
+  isActive: boolean
+}
+
+export interface AdminMaterialInput {
+  code: string
+  name: string
+  category: string
+  unit: AdminMaterialUnit
+  description: string | null
+  isActive: boolean
+}
+
+export interface AdminNormInput {
+  workTypeId: string
+  materialId: string
+  consumption: number
+  wasteFactor: number
+  isRequired: boolean
+}
+
+export interface AdminEstimateWorkInput {
+  surveyWork: AdminSurveyWork
+  workTypeId: string
+  quantityPerM2: number | null
+  requiresMaterials: boolean
+}
+
+// ---- Слайдер главной (/api/v1/admin/slides, см. remon-back slide_handler.go) ----
+
+export interface AdminSlideDto {
+  id: string
+  image_url: string
+  mobile_image_url: string | null
+  title: string | null
+  subtitle: string | null
+  link_url: string | null
+  sort_order: number
+  is_active: boolean
+  starts_at: string | null
+  ends_at: string | null
+  visible_now: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminSlide {
+  id: string
+  imageUrl: string
+  mobileImageUrl: string | null
+  title: string | null
+  subtitle: string | null
+  linkUrl: string | null
+  sortOrder: number
+  isActive: boolean
+  startsAt: string | null
+  endsAt: string | null
+  // Показывается ли публично прямо сейчас (считает backend).
+  visibleNow: boolean
+  updatedAt: string
+}
+
+// Все редактируемые поля слайда (PUT — полная замена; null очищает).
+export interface AdminSlideFields {
+  title: string | null
+  subtitle: string | null
+  linkUrl: string | null
+  sortOrder: number
+  isActive: boolean
+  startsAt: string | null
+  endsAt: string | null
+}

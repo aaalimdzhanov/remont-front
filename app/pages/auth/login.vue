@@ -7,7 +7,7 @@ useHead({ title: computed(() => t('auth.loginTitle')) })
 // Вход — телефон + пароль, без SMS. Код приходит только при регистрации
 // и восстановлении пароля (/auth/reset-password — туда же идут аккаунты,
 // созданные до появления паролей: backend отвечает им invalid_credentials).
-const { login, isLoading, error, clearError } = useAuth()
+const { login, isAdmin, isLoading, error, clearError } = useAuth()
 const route = useRoute()
 
 function normalizePhone(raw: string): string {
@@ -19,7 +19,9 @@ async function handleSubmit(rawPhone: string, password: string) {
   // ?redirect= — см. задание "Public Marketplace v1", секция AUTH GATE:
   // гость, попавший сюда с /marketplace/requests/{id} через MarketplaceAuthGate,
   // должен после входа вернуться туда же, а не всегда на /projects.
-  if (ok) await navigateTo(resolveAuthRedirect(route.query.redirect))
+  // Без ?redirect= админ попадает в раздел каталога и тарифов, остальные —
+  // в проекты. Обязательную смену пароля перехватит password-change.global.
+  if (ok) await navigateTo(resolveAuthRedirect(route.query.redirect, isAdmin.value ? '/admin' : '/projects'))
 }
 </script>
 

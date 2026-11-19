@@ -9,7 +9,7 @@ function toAuthSession(dto: AuthResponseDto): AuthSession {
 }
 
 function toAuthUser(dto: MeResponseDto): AuthUser {
-  return { id: dto.id, phone: dto.phone, createdAt: dto.created_at, updatedAt: dto.updated_at }
+  return { id: dto.id, phone: dto.phone, role: dto.role === 'admin' ? 'admin' : 'user', passwordChangeRequired: dto.password_change_required === true, createdAt: dto.created_at, updatedAt: dto.updated_at }
 }
 
 // Ни один из этих запросов не несёт Authorization — либо токена ещё нет
@@ -52,6 +52,19 @@ export async function resetPassword(phone: string, code: string, password: strin
     method: 'POST',
     auth: false,
     body: { phone, code, password },
+  })
+  return toAuthSession(dto)
+}
+
+// Смена пароля вошедшим пользователем: текущий + новый. Backend отзывает
+// все прежние сессии и сразу выдаёт новую (новый токен + refresh cookie),
+// снимает password_change_required. Неверный текущий пароль — 400
+// invalid_current_password (не 401: сессия остаётся рабочей), совпадает
+// с текущим — 400 password_unchanged, серия ошибок — 429 как при входе.
+export async function changePassword(currentPassword: string, newPassword: string): Promise<AuthSession> {
+  const dto = await apiFetch<AuthResponseDto>('/api/v1/auth/password/change', {
+    method: 'POST',
+    body: { current_password: currentPassword, new_password: newPassword },
   })
   return toAuthSession(dto)
 }

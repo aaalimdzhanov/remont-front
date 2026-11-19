@@ -6,6 +6,7 @@ const authApi = {
   registerVerify: vi.fn(),
   loginWithPassword: vi.fn(),
   resetPassword: vi.fn(),
+  changePassword: vi.fn(),
   refresh: vi.fn(),
   logout: vi.fn(),
   me: vi.fn(),
@@ -28,7 +29,7 @@ beforeEach(async () => {
 })
 
 function makeUser(overrides: Record<string, unknown> = {}) {
-  return { id: 'u1', phone: '+998901234567', createdAt: 'c', updatedAt: 'u', ...overrides }
+  return { id: 'u1', phone: '+998901234567', role: 'user' as const, passwordChangeRequired: false, createdAt: 'c', updatedAt: 'u', ...overrides }
 }
 
 function session(token: string) {
@@ -117,6 +118,35 @@ describe('useAuth', () => {
     expect(ok).toBe(false)
     expect(isAuthenticated.value).toBe(false)
     expect(error.value?.code).toBe('invalid_credentials')
+  })
+
+  it('changePassword swaps the session and clears passwordChangeRequired', async () => {
+    authApi.loginWithPassword.mockResolvedValueOnce(session('tok-temp'))
+    authApi.me.mockResolvedValueOnce(makeUser({ role: 'admin', passwordChangeRequired: true }))
+    const { login, changePassword, user, accessToken, isAdmin } = useAuth()
+    await login('+998901234567', 'temp-pass-1')
+    expect(user.value?.passwordChangeRequired).toBe(true)
+    expect(isAdmin.value).toBe(true)
+
+    authApi.changePassword.mockResolvedValueOnce(session('tok-new'))
+    authApi.me.mockResolvedValueOnce(makeUser({ role: 'admin', passwordChangeRequired: false }))
+    expect(await changePassword('temp-pass-1', 'my-new-pass')).toBe(true)
+    expect(authApi.changePassword).toHaveBeenCalledWith('temp-pass-1', 'my-new-pass')
+    expect(accessToken.value).toBe('tok-new')
+    expect(user.value?.passwordChangeRequired).toBe(false)
+  })
+
+  it('changePassword with a wrong current password keeps the session and the flag', async () => {
+    authApi.loginWithPassword.mockResolvedValueOnce(session('tok-temp'))
+    authApi.me.mockResolvedValueOnce(makeUser({ passwordChangeRequired: true }))
+    const { login, changePassword, user, accessToken, error } = useAuth()
+    await login('+998901234567', 'temp-pass-1')
+
+    authApi.changePassword.mockRejectedValueOnce({ status: 400, code: 'invalid_current_password', message: 'x' })
+    expect(await changePassword('wrong', 'my-new-pass')).toBe(false)
+    expect(error.value?.code).toBe('invalid_current_password')
+    expect(accessToken.value).toBe('tok-temp')
+    expect(user.value?.passwordChangeRequired).toBe(true)
   })
 
   it('resetPassword sets a new password and logs in', async () => {

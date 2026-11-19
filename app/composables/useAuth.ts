@@ -4,7 +4,7 @@
 // использует для Authorization-заголовка (не вторая копия): useAuth просто
 // переиспользует его как одно из своих полей и решает, когда его менять.
 import { accessToken as sharedAccessToken, isApiError, setAuthFailureListener, toApiError } from '~/api/client'
-import { loginWithPassword, logout as apiLogout, me as apiMe, refresh as apiRefresh, registerVerify, resetPassword as apiResetPassword, sendSMS as apiSendSMS } from '~/api/auth'
+import { changePassword as apiChangePassword, loginWithPassword, logout as apiLogout, me as apiMe, refresh as apiRefresh, registerVerify, resetPassword as apiResetPassword, sendSMS as apiSendSMS } from '~/api/auth'
 // Явный импорт (а не полагаться на Nuxt auto-import, как обычно в этом
 // проекте) — единственный случай, где один composable вызывает другой:
 // auto-import работает в реальном Nuxt-сборке, но не в чистом Vitest (см.
@@ -36,6 +36,9 @@ export function useAuth() {
   const isLoggingOut = useState<boolean>('auth-logging-out', () => false)
 
   const isAuthenticated = computed(() => user.value !== null)
+  // Только чтобы показать/скрыть раздел /admin. Права проверяет backend
+  // (RequireAdmin читает роль из БД на каждом запросе).
+  const isAdmin = computed(() => user.value?.role === 'admin')
 
   if (!authFailureListenerRegistered) {
     authFailureListenerRegistered = true
@@ -128,6 +131,13 @@ export function useAuth() {
     return startSession(() => apiResetPassword(phone, code, password))
   }
 
+  // Смена пароля вошедшим пользователем (в т.ч. обязательная —
+  // user.passwordChangeRequired). Backend выдаёт новую сессию, /me после
+  // неё уже без флага.
+  function changePassword(currentPassword: string, newPassword: string): Promise<boolean> {
+    return startSession(() => apiChangePassword(currentPassword, newPassword))
+  }
+
   // Logout идемпотентен на backend (см. auth service.go) — даже если
   // запрос не удался (например, backend недоступен), локально сессию всё
   // равно считаем завершённой: пользователь явно попросил выйти.
@@ -154,6 +164,7 @@ export function useAuth() {
     user,
     accessToken: sharedAccessToken,
     isAuthenticated,
+    isAdmin,
     isLoading,
     isInitialized,
     isLoggingOut,
@@ -164,6 +175,7 @@ export function useAuth() {
     register,
     login,
     resetPassword,
+    changePassword,
     logout,
   }
 }

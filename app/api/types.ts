@@ -89,6 +89,13 @@ export interface AuthResponseDto {
 export interface MeResponseDto {
   id: string
   phone: string
+  // user | admin (миграция 023). Только подсказка, показывать ли раздел
+  // /admin — доступ backend проверяет сам на каждом admin-запросе.
+  role?: UserRole
+  // true — пароль задан не самим человеком (админ, созданный при старте
+  // сервера из ADMIN_PHONE/ADMIN_PASSWORD): сначала сменить
+  // (POST /auth/password/change), admin API до этого отвечает 403.
+  password_change_required?: boolean
   created_at: string
   updated_at: string
 }
@@ -100,9 +107,13 @@ export interface AuthSession {
   expiresIn: number
 }
 
+export type UserRole = 'user' | 'admin'
+
 export interface AuthUser {
   id: string
   phone: string
+  role: UserRole
+  passwordChangeRequired: boolean
   createdAt: string
   updatedAt: string
 }

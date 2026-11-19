@@ -33,3 +33,22 @@ describe('promoSlidesFor', () => {
     expect(promoSlidesFor('guest')).not.toContain('masterTools')
   })
 })
+
+describe('admin slides in the promo slider', () => {
+  const remote = { id: 's1', imageUrl: 'a.jpg', mobileImageUrl: null, title: 'Акция', subtitle: null, linkUrl: '/marketplace' }
+
+  it('admin slides come first, then the built-in ones for the audience', async () => {
+    const { promoItems } = await import('~/utils/promoSlides')
+    const items = promoItems([remote], 'contractor')
+    expect(items.map(i => i.key)).toEqual(['remote-s1', 'masterWorkwear', 'masterTools'])
+    expect(promoItems([], 'guest').every(i => i.kind === 'builtin')).toBe(true)
+  })
+
+  it('external links vs site paths; banner-only slides', async () => {
+    const { isBannerOnly, isExternalPromoLink } = await import('~/utils/promoSlides')
+    expect(isExternalPromoLink('https://example.com')).toBe(true)
+    expect(isExternalPromoLink('/marketplace')).toBe(false)
+    expect(isBannerOnly({ title: ' ', subtitle: null })).toBe(true)
+    expect(isBannerOnly({ title: 'Акция', subtitle: null })).toBe(false)
+  })
+})

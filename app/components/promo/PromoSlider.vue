@@ -10,13 +10,17 @@
 // Механика (autoplay/свайп/пауза) — composables/useAutoSlider.ts.
 import type { DraftSummary } from '~/utils/builderDraft'
 import { useAutoSlider } from '~/composables/useAutoSlider'
-import { promoSlidesFor, type PromoAudience, type PromoSlideId } from '~/utils/promoSlides'
+import { getPublicSlides } from '~/api/slides'
+import { isBannerOnly, isExternalPromoLink, promoItems, type PromoAudience, type PromoItem, type PromoSlideId, type RemotePromoSlide } from '~/utils/promoSlides'
 
 const props = defineProps<{ audience: PromoAudience }>()
 
 const { t } = useI18n()
 
-const slides = computed(() => promoSlidesFor(props.audience))
+// Слайды из админки (GET /api/v1/slides) идут первыми, затем встроенные по
+// роли. Ошибка загрузки — не ошибка страницы: остаются встроенные.
+const remoteSlides = ref<RemotePromoSlide[]>([])
+const slides = computed<PromoItem[]>(() => promoItems(remoteSlides.value, props.audience))
 const slider = useAutoSlider(() => slides.value.length)
 const { active } = slider
 
@@ -28,6 +32,9 @@ const showStartNewConfirm = ref(false)
 
 onMounted(() => {
   draftSummary.value = loadDraftSummary()
+  getPublicSlides().then((items) => {
+    remoteSlides.value = items
+  }).catch(() => {})
   slider.setReducedMotion(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
   slider.start()
 })
@@ -86,6 +93,17 @@ const SLIDE_VIEWS: Record<PromoSlideId, SlideView> = {
   },
 }
 
+function slideName(item: PromoItem): string {
+  if (item.kind === 'builtin') return t(SLIDE_VIEWS[item.id].eyebrowKey)
+  return item.slide.title?.trim() || t('promo.remoteSlide')
+}
+
+// <component :is> не резолвит строку 'NuxtLink' — нужен сам компонент.
+const NuxtLinkComponent = resolveComponent('NuxtLink')
+function linkAttrs(link: string): Record<string, string> {
+  return isExternalPromoLink(link) ? { href: link, target: '_blank', rel: 'noopener noreferrer' } : { to: link }
+}
+
 const mastersLink = { path: '/marketplace', query: { tab: 'masters' }, hash: '#marketplace-sections' }
 const requestsLink = { path: '/marketplace', hash: '#marketplace-sections' }
 
@@ -128,68 +146,114 @@ function ctaFor(id: PromoSlideId): { to: string | typeof mastersLink | typeof re
         :class="{ 'promo__track--instant': slider.reducedMotion.value }"
         :style="{ transform: `translateX(-${active * 100}%)` }"
       >
-        <article
-          v-for="(id, index) in slides"
-          :key="id"
-          class="promo__slide"
-          :class="{ 'promo__slide--gift': SLIDE_VIEWS[id].gift }"
-          aria-roledescription="slide"
-          :aria-label="t('promo.slidePosition', { current: index + 1, total: slides.length })"
-          :aria-hidden="index === active ? undefined : 'true'"
-          :inert="index !== active"
-        >
-          <div class="promo__visual">
-            <PromoPlanPreview v-if="SLIDE_VIEWS[id].visual.kind === 'plan'" />
-            <img
-              v-else
-              :src="(SLIDE_VIEWS[id].visual as Extract<Visual, { kind: 'image' }>).src"
-              :alt="t((SLIDE_VIEWS[id].visual as Extract<Visual, { kind: 'image' }>).altKey)"
-              :width="(SLIDE_VIEWS[id].visual as Extract<Visual, { kind: 'image' }>).width"
-              :height="(SLIDE_VIEWS[id].visual as Extract<Visual, { kind: 'image' }>).height"
-              class="promo__image"
-              :class="`promo__image--${(SLIDE_VIEWS[id].visual as Extract<Visual, { kind: 'image' }>).fit}`"
-              :style="{ objectPosition: (SLIDE_VIEWS[id].visual as Extract<Visual, { kind: 'image' }>).position }"
-              loading="lazy"
+        <template v-for="(item, index) in slides" :key="item.key">
+          <!-- Слайд из админки: картинка (на узких экранах — мобильная, если
+               есть), заголовок/подзаголовок и ссылка. Без текста — баннер
+               на всю ширину, кликабельный целиком. -->
+          <article
+            v-if="item.kind === 'remote'"
+            class="promo__slide"
+            :class="{ 'promo__slide--banner': isBannerOnly(item.slide) }"
+            aria-roledescription="slide"
+            :aria-label="t('promo.slidePosition', { current: index + 1, total: slides.length })"
+            :aria-hidden="index === active ? undefined : 'true'"
+            :inert="index !== active"
+          >
+            <component
+              :is="item.slide.linkUrl && isBannerOnly(item.slide) ? (isExternalPromoLink(item.slide.linkUrl) ? 'a' : NuxtLinkComponent) : 'div'"
+              v-bind="item.slide.linkUrl && isBannerOnly(item.slide) ? linkAttrs(item.slide.linkUrl) : {}"
+              class="promo__visual promo__visual--photo"
             >
-          </div>
-
-          <div class="promo__content">
-            <p class="promo__eyebrow">
-              <span v-if="SLIDE_VIEWS[id].gift" class="promo__gift-badge">{{ t('promo.giftBadge') }}</span>
-              {{ t(SLIDE_VIEWS[id].eyebrowKey) }}
-            </p>
-            <h2 class="promo__title">
-              {{ t(SLIDE_VIEWS[id].titleKey) }}
-            </h2>
-            <p class="promo__text">
-              {{ t(SLIDE_VIEWS[id].textKey) }}
-            </p>
-            <div class="promo__actions">
-              <NuxtLink :to="ctaFor(id).to" class="btn btn-secondary promo__cta">
-                {{ t(ctaFor(id).labelKey) }}
-              </NuxtLink>
-              <button
-                v-if="id === 'builderPlan' && draftSummary"
-                type="button"
-                class="promo__start-new"
-                @click="showStartNewConfirm = true"
-              >
-                {{ t('marketplace.startNewPlan') }}
-              </button>
+              <picture>
+                <source v-if="item.slide.mobileImageUrl" media="(max-width: 639px)" :srcset="item.slide.mobileImageUrl">
+                <img :src="item.slide.imageUrl" :alt="item.slide.title ?? ''" class="promo__image promo__image--cover" loading="lazy">
+              </picture>
+            </component>
+            <div v-if="!isBannerOnly(item.slide)" class="promo__content">
+              <!-- Та же оранжевая надпись над заголовком, что у встроенных
+                   слайдов: своего поля под неё у слайда из админки нет. -->
+              <p class="promo__eyebrow">
+                {{ t('promo.remoteSlide') }}
+              </p>
+              <h2 v-if="item.slide.title" class="promo__title">
+                {{ item.slide.title }}
+              </h2>
+              <p v-if="item.slide.subtitle" class="promo__text">
+                {{ item.slide.subtitle }}
+              </p>
+              <div v-if="item.slide.linkUrl" class="promo__actions">
+                <a v-if="isExternalPromoLink(item.slide.linkUrl)" :href="item.slide.linkUrl" target="_blank" rel="noopener noreferrer" class="btn btn-secondary promo__cta">
+                  {{ t('promo.remoteCta') }}
+                </a>
+                <NuxtLink v-else :to="item.slide.linkUrl" class="btn btn-secondary promo__cta">
+                  {{ t('promo.remoteCta') }}
+                </NuxtLink>
+              </div>
             </div>
-          </div>
-        </article>
+          </article>
+
+          <article
+            v-else
+            class="promo__slide"
+            :class="{ 'promo__slide--gift': SLIDE_VIEWS[item.id].gift }"
+            aria-roledescription="slide"
+            :aria-label="t('promo.slidePosition', { current: index + 1, total: slides.length })"
+            :aria-hidden="index === active ? undefined : 'true'"
+            :inert="index !== active"
+          >
+            <div class="promo__visual">
+              <PromoPlanPreview v-if="SLIDE_VIEWS[item.id].visual.kind === 'plan'" />
+              <img
+                v-else
+                :src="(SLIDE_VIEWS[item.id].visual as Extract<Visual, { kind: 'image' }>).src"
+                :alt="t((SLIDE_VIEWS[item.id].visual as Extract<Visual, { kind: 'image' }>).altKey)"
+                :width="(SLIDE_VIEWS[item.id].visual as Extract<Visual, { kind: 'image' }>).width"
+                :height="(SLIDE_VIEWS[item.id].visual as Extract<Visual, { kind: 'image' }>).height"
+                class="promo__image"
+                :class="`promo__image--${(SLIDE_VIEWS[item.id].visual as Extract<Visual, { kind: 'image' }>).fit}`"
+                :style="{ objectPosition: (SLIDE_VIEWS[item.id].visual as Extract<Visual, { kind: 'image' }>).position }"
+                loading="lazy"
+              >
+            </div>
+
+            <div class="promo__content">
+              <p class="promo__eyebrow">
+                <span v-if="SLIDE_VIEWS[item.id].gift" class="promo__gift-badge">{{ t('promo.giftBadge') }}</span>
+                {{ t(SLIDE_VIEWS[item.id].eyebrowKey) }}
+              </p>
+              <h2 class="promo__title">
+                {{ t(SLIDE_VIEWS[item.id].titleKey) }}
+              </h2>
+              <p class="promo__text">
+                {{ t(SLIDE_VIEWS[item.id].textKey) }}
+              </p>
+              <div class="promo__actions">
+                <NuxtLink :to="ctaFor(item.id).to" class="btn btn-secondary promo__cta">
+                  {{ t(ctaFor(item.id).labelKey) }}
+                </NuxtLink>
+                <button
+                  v-if="item.id === 'builderPlan' && draftSummary"
+                  type="button"
+                  class="promo__start-new"
+                  @click="showStartNewConfirm = true"
+                >
+                  {{ t('marketplace.startNewPlan') }}
+                </button>
+              </div>
+            </div>
+          </article>
+        </template>
       </div>
     </div>
 
     <div v-if="slides.length > 1" class="promo__dots" role="group" :aria-label="t('promo.dotsAriaLabel')">
       <button
-        v-for="(id, index) in slides"
-        :key="id"
+        v-for="(item, index) in slides"
+        :key="item.key"
         type="button"
         class="promo__dot"
         :class="{ 'promo__dot--active': index === active }"
-        :aria-label="t('promo.goToSlide', { name: t(SLIDE_VIEWS[id].eyebrowKey) })"
+        :aria-label="t('promo.goToSlide', { name: slideName(item) })"
         :aria-current="index === active ? 'true' : undefined"
         @click="slider.goTo(index)"
       />
@@ -256,6 +320,28 @@ function ctaFor(id: PromoSlideId): { to: string | typeof mastersLink | typeof re
   justify-content: center;
   padding: var(--space-2);
   background: var(--color-surface-subtle);
+}
+
+/* Слайд из админки без текста — баннер на всю ширину слайда. */
+.promo__slide--banner {
+  display: block;
+  aspect-ratio: 16 / 7;
+  min-height: 0;
+}
+
+@media (max-width: 639px) {
+  .promo__slide--banner {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+.promo__slide--banner .promo__visual {
+  height: 100%;
+}
+
+/* Фото из админки — без внутренних отступов, на всю площадь визуала. */
+.promo__visual--photo {
+  padding: 0;
 }
 
 .promo__image {
