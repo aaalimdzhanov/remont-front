@@ -85,9 +85,14 @@ export function useQuickEstimate(options: { debounceMs?: number, building?: () =
     if (!areaEdited.value) area.value = typicalArea(value, rooms.value)
   }
 
+  // Число комнат — это подсказка для площади, а не отдельный параметр
+  // расчёта: выбор комнат ВСЕГДА подставляет типичную площадь (явное
+  // действие человека), даже поверх вписанной вручную — иначе "выбрал 3, а
+  // цена не изменилась" сбивает. Дальше площадь снова можно поправить.
   function setRooms(value: QuickRoomCount) {
     rooms.value = value
-    if (!areaEdited.value) area.value = typicalArea(propertyType.value, value)
+    area.value = typicalArea(propertyType.value, value)
+    areaEdited.value = false
   }
 
   function setArea(value: number | null) {

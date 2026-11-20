@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<{ titleTag?: 'h1' | 'h2' }>(), { titleTag
 const { t, locale } = useI18n()
 
 const {
-  propertyType, rooms, area, repairType, finishLevel, condition, works,
+  propertyType, rooms, area, areaEdited, repairType, finishLevel, condition, works,
   isCustomized, result, loading, error,
   setPropertyType, setRooms, setArea, setRepairType, toggleWork, recalculateNow, dispose,
 } = useQuickEstimate()
@@ -30,6 +30,47 @@ onMounted(() => {
   void recalculateNow()
 })
 onBeforeUnmount(dispose)
+
+// Телефон: колонка с ценой — под всей формой, и человек, меняя параметры
+// вверху, цену не видит. Пока калькулятор на экране, а блок цены — нет,
+// внизу экрана висит строка с ценой и "Подробнее" (как строка итогов под
+// планом в конструкторе). На широком экране цена и так рядом с формой.
+const sectionRef = ref<HTMLElement | null>(null)
+const resultRef = ref<HTMLElement | null>(null)
+// Следим за самой ценой, а не за всей колонкой: колонка "видна", как только
+// на экран попал её первый пиксель, а цена при этом может быть ещё ниже.
+const priceRef = ref<HTMLElement | null>(null)
+const sectionVisible = ref(false)
+const resultVisible = ref(true)
+const isNarrow = ref(false)
+let observer: IntersectionObserver | null = null
+let narrowQuery: MediaQueryList | null = null
+const onNarrowChange = (e: MediaQueryListEvent) => { isNarrow.value = e.matches }
+
+onMounted(() => {
+  narrowQuery = window.matchMedia?.('(max-width: 899px)') ?? null
+  isNarrow.value = narrowQuery?.matches ?? false
+  narrowQuery?.addEventListener('change', onNarrowChange)
+  if (typeof IntersectionObserver === 'undefined') return
+  observer = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.target === sectionRef.value) sectionVisible.value = e.isIntersecting
+      if (e.target === priceRef.value) resultVisible.value = e.isIntersecting
+    }
+  })
+  if (sectionRef.value) observer.observe(sectionRef.value)
+  if (priceRef.value) observer.observe(priceRef.value)
+})
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  narrowQuery?.removeEventListener('change', onNarrowChange)
+})
+
+const showStickyPrice = computed(() => isNarrow.value && sectionVisible.value && !resultVisible.value && (result.value !== null || loading.value))
+
+function scrollToResult() {
+  resultRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 // Ссылка в конструктор переносит выбор отсюда: число комнат — шаблон списка
 // комнат (не нужен, если есть свой черновик — человек продолжает его),
@@ -114,11 +155,10 @@ watch(() => result.value?.breakdown, (b) => {
 
 const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverridesCount(result.value.breakdown) : 0))
 
-const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: '#marketplace-sections' }
 </script>
 
 <template>
-  <section class="quick-estimate" :aria-labelledby="'quick-estimate-title'">
+  <section ref="sectionRef" class="quick-estimate" :aria-labelledby="'quick-estimate-title'">
     <div class="quick-estimate__intro">
       <component :is="props.titleTag" id="quick-estimate-title" class="text-h2 quick-estimate__title">
         {{ t('quickEstimate.title') }}
@@ -187,7 +227,7 @@ const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: 
             <span class="quick-estimate__unit" aria-hidden="true">м²</span>
           </span>
           <span v-if="areaError" class="field__error">{{ areaError }}</span>
-          <span v-else class="text-caption text-muted">{{ t('quickEstimate.areaHint') }}</span>
+          <span v-else class="text-caption text-muted">{{ t(areaEdited ? 'quickEstimate.areaOwnHint' : 'quickEstimate.areaHint') }}</span>
         </label>
 
         <fieldset class="quick-estimate__group">
@@ -287,9 +327,9 @@ const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: 
         </div>
       </form>
 
-      <aside class="quick-estimate__result" :class="{ 'quick-estimate__result--static': breakdownOpen }">
+      <aside ref="resultRef" class="quick-estimate__result" :class="{ 'quick-estimate__result--static': breakdownOpen }">
         <!-- aria-live — только на цене: в разбивке ниже поля ввода. -->
-        <div class="quick-estimate__live" aria-live="polite" :aria-busy="loading">
+        <div ref="priceRef" class="quick-estimate__live" aria-live="polite" :aria-busy="loading">
           <p class="text-caption text-muted quick-estimate__result-label">
             {{ t('quickEstimate.resultLabel') }}
           </p>
@@ -298,19 +338,12 @@ const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: 
             <p class="quick-estimate__price" :class="{ 'quick-estimate__price--stale': loading }">
               ≈ {{ range(result.minAmount, result.maxAmount) }}
             </p>
-            <p class="text-small text-secondary quick-estimate__per-m2">
-              {{ t('quickEstimate.perM2', {
-                range: t('renovationEstimate.resultPerM2Range', {
-                  min: formatRenovationMillions(result.minAmountPerM2, locale),
-                  max: formatRenovationMillions(result.maxAmountPerM2, locale),
-                  currency: currencyLabel,
-                }),
-              }) }}
-            </p>
             <p v-if="appliedOverrides > 0" class="text-caption quick-estimate__own-prices">
               {{ t('estimateBreakdown.yourPricesBadge', { count: appliedOverrides }) }}
             </p>
-            <dl class="quick-estimate__breakdown">
+            <!-- Без разбивки (старый backend) — "Работы / Материалы" здесь; с
+                 разбивкой они внутри неё, чтобы не перегружать колонку. -->
+            <dl v-if="!result.breakdown" class="quick-estimate__breakdown">
               <div>
                 <dt>{{ t('renovationEstimate.laborLabel') }}</dt>
                 <dd>{{ range(result.labor.minAmount, result.labor.maxAmount) }}</dd>
@@ -332,35 +365,75 @@ const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: 
           </p>
         </div>
 
-        <!-- Сразу под "Работы / Материалы": из чего они сложились. -->
+        <!-- Из чего сложилась цена: внутри — цена за м², "Работы / Материалы"
+             и позиции. Свёрнуто по умолчанию: в колонке на виду только
+             вилка цены и следующий шаг. -->
         <RenovationEstimateBreakdown
           v-if="result?.breakdown"
           :breakdown="result.breakdown"
           :loading="loading"
           :basis-source="result.basis?.source ?? null"
           @toggle="open => breakdownOpen = open"
-        />
+        >
+          <template #summary>
+          <p class="text-small text-secondary quick-estimate__per-m2">
+            {{ t('quickEstimate.perM2', {
+              range: t('renovationEstimate.resultPerM2Range', {
+                min: formatRenovationMillions(result!.minAmountPerM2, locale),
+                max: formatRenovationMillions(result!.maxAmountPerM2, locale),
+                currency: currencyLabel,
+              }),
+            }) }}
+          </p>
+          <dl class="quick-estimate__breakdown">
+            <div>
+              <dt>{{ t('renovationEstimate.laborLabel') }}</dt>
+              <dd>{{ range(result!.labor.minAmount, result!.labor.maxAmount) }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('renovationEstimate.materialsLabel') }}</dt>
+              <dd>{{ range(result!.materials.minAmount, result!.materials.maxAmount) }}</dd>
+            </div>
+          </dl>
+          </template>
+        </RenovationEstimateBreakdown>
 
-        <NuxtLink :to="findMasterLink" class="btn btn-primary quick-estimate__cta">
-          <UiIcon name="search" :size="18" />
-          {{ t('quickEstimate.findMaster') }}
+        <!-- Главный шаг после цены — конструктор: план даёт смету точнее.
+             builderLink: ?rooms — шаблон списка комнат, ?type/repair/finish —
+             стартовые параметры "Сметы по плану". "Найти мастера" здесь нет:
+             она в карточке сметы внутри конструктора. -->
+        <NuxtLink :to="builderLink" class="btn btn-primary quick-estimate__cta">
+          <UiIcon name="grid-2d" :size="18" />
+          {{ draftSummary ? t('quickEstimate.continuePlan', { rooms: t('quickEstimate.roomsCount', { count: draftSummary.roomCount }, draftSummary.roomCount) }) : t('quickEstimate.refineInBuilder') }}
         </NuxtLink>
+        <p class="text-small text-secondary quick-estimate__cta-hint">
+          {{ t('quickEstimate.refineHint') }}
+        </p>
 
-        <!-- builderLink: ?rooms — шаблон списка комнат, ?type/repair/finish —
-             стартовые параметры "Сметы по плану" в конструкторе. -->
-        <NuxtLink :to="builderLink" class="quick-estimate__refine">
-          <UiIcon name="grid-2d" :size="16" />
-          <span>
-            <strong>{{ draftSummary ? t('quickEstimate.continuePlan', { rooms: t('quickEstimate.roomsCount', { count: draftSummary.roomCount }, draftSummary.roomCount) }) : t('quickEstimate.refineInBuilder') }}</strong>
-            <small class="text-muted">{{ t('quickEstimate.refineHint') }}</small>
-          </span>
-        </NuxtLink>
-
-        <p class="text-caption text-muted quick-estimate__disclaimer">
-          {{ t('renovationEstimate.resultDisclaimer') }} {{ t('renovationEstimate.resultTestPricingNote') }}
+        <!-- Коротко; полная оговорка — в title. "Тарифы пока тестовые" убрать,
+             когда в админке будут реальные цены. -->
+        <p class="text-caption text-muted quick-estimate__disclaimer" :title="t('renovationEstimate.resultDisclaimer')">
+          {{ t('quickEstimate.shortDisclaimer') }} {{ t('builder.planEstimate.basisTariffs') }}
         </p>
       </aside>
     </div>
+
+    <!-- Строка цены внизу экрана на телефоне (см. showStickyPrice). -->
+    <Teleport to="body">
+      <Transition name="quick-sticky">
+        <div v-if="showStickyPrice" class="quick-sticky" role="region" :aria-label="t('quickEstimate.resultLabel')">
+          <div class="quick-sticky__text">
+            <span class="text-caption quick-sticky__label">{{ t('quickEstimate.resultLabel') }}</span>
+            <strong class="quick-sticky__price" :class="{ 'quick-sticky__price--stale': loading }">
+              {{ result ? `≈ ${range(result.minAmount, result.maxAmount)}` : t('quickEstimate.calculating') }}
+            </strong>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm quick-sticky__more" @click="scrollToResult">
+            {{ t('quickEstimate.stickyMore') }}
+          </button>
+        </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
@@ -675,31 +748,65 @@ const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: 
   margin-top: var(--space-1);
 }
 
-.quick-estimate__refine {
+.quick-estimate__cta-hint {
+  margin: calc(-1 * var(--space-1)) 0 0;
+  text-align: center;
+}
+
+.quick-sticky {
+  position: fixed;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  z-index: 900;
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-input);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
-  color: var(--color-text);
-  text-decoration: none;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.16);
 }
 
-.quick-estimate__refine:hover {
-  border-color: var(--color-primary);
-}
-
-.quick-estimate__refine span {
+.quick-sticky__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  font-size: var(--font-small-size);
+  min-width: 0;
 }
 
-.quick-estimate__refine small {
-  font-size: var(--font-caption-size);
+.quick-sticky__label {
+  color: var(--color-primary-hover);
+  font-weight: 600;
+}
+
+.quick-sticky__price {
+  font-size: var(--font-body-lg-size);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity var(--transition-fast);
+}
+
+.quick-sticky__price--stale {
+  opacity: 0.55;
+}
+
+.quick-sticky__more {
+  flex-shrink: 0;
+  min-height: 40px;
+}
+
+.quick-sticky-enter-active,
+.quick-sticky-leave-active {
+  transition: transform 200ms ease, opacity 200ms ease;
+}
+
+.quick-sticky-enter-from,
+.quick-sticky-leave-to {
+  transform: translateY(16px);
+  opacity: 0;
 }
 
 @media (max-width: 559px) {

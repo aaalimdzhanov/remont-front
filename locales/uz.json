@@ -809,7 +809,7 @@
     "roomsLabel": "Xonalar",
     "roomsMore": "4+",
     "areaLabel": "Umumiy maydon",
-    "areaHint": "Odatiy maydonni qo'ydik — aniqroq bilsangiz, tuzating",
+    "areaHint": "Tanlangan xonalar soni uchun odatiy maydon — aniqroq bilsangiz, tuzating",
     "repairTypeLabel": "Qanday ta'mir",
     "repairCosmetic": "Kosmetik",
     "repairCosmeticHint": "Devor, shift va pol — kommunikatsiyalarni almashtirmasdan",
@@ -830,7 +830,10 @@
     "refineInBuilder": "Smetani konstruktorda aniqlashtirish",
     "continuePlan": "Rejangizni davom ettirish · {rooms}",
     "roomsCount": "{count} ta xona",
-    "refineHint": "Xonalar va o'lchamlar — ishlar hajmini aniqroq hisoblaymiz"
+    "refineHint": "Xonalar va o'lchamlar — ishlar hajmini aniqroq hisoblaymiz",
+    "areaOwnHint": "Sizning maydoningiz. Xonalar sonini bosing — odatiy maydonni qo‘yamiz",
+    "shortDisclaimer": "Dastlabki baho, yakuniy smeta emas.",
+    "stickyMore": "Batafsil"
   },
   "promo": {
     "sliderAriaLabel": "Imkoniyatlar va aksiyalar",

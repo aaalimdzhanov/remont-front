@@ -54,6 +54,9 @@ const currency = computed(() => t('common.currency'))
     </summary>
 
     <div class="breakdown__body">
+      <!-- Сводка вызывающего (калькулятор кладёт сюда цену за м² и
+           "Работы / Материалы"). -->
+      <slot name="summary" />
       <p class="breakdown__lead text-small text-secondary">
         {{ t('estimateBreakdown.lead', { total: sum(breakdown.total), currency }) }}
         <template v-if="basisSource === 'area'">

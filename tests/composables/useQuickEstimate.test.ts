@@ -74,12 +74,14 @@ describe('useQuickEstimate — area follows rooms until edited by hand', () => {
     expect(q.area.value).toBe(120)
   })
 
-  it('after a manual area, rooms no longer overwrite it', () => {
+  it('after a manual area, the property type keeps it, but choosing rooms sets the typical area again', () => {
     const q = useQuickEstimate({ debounceMs: DEBOUNCE })
     q.setArea(72)
-    q.setRooms(1)
+    q.setPropertyType('house')
     expect(q.area.value).toBe(72)
-    expect(q.areaEdited.value).toBe(true)
+    q.setRooms(1)
+    expect(q.area.value).toBe(60)
+    expect(q.areaEdited.value).toBe(false)
   })
 })
 
@@ -127,7 +129,7 @@ describe('useQuickEstimate — auto recalculation', () => {
     q.setArea(70)
     await settle()
     estimateMock.mockClear()
-    q.setRooms(3) // area was edited by hand → request unchanged
+    q.setRepairType('cosmetic') // тот же вид ремонта → запрос не изменился
     await settle()
     expect(estimateMock).not.toHaveBeenCalled()
   })
