@@ -32,16 +32,31 @@ onBeforeUnmount(planEstimate.dispose)
 // быть открыта одновременно со свойствами выделенного объекта (тоже sheet
 // на телефоне) — открытие одного закрывает другое.
 const estimateSheetOpen = ref(false)
+// <1100px список комнат — тоже нижняя панель, по "Изменить" в строке
+// "Комнаты" под планом (BuilderRoomsBar). Открыта только одна панель.
+const roomsSheetOpen = ref(false)
 function openEstimateSheet() {
   clearSelection()
+  roomsSheetOpen.value = false
   estimateSheetOpen.value = true
+}
+function openRoomsSheet() {
+  clearSelection()
+  estimateSheetOpen.value = false
+  roomsSheetOpen.value = true
 }
 function closeSheets() {
   estimateSheetOpen.value = false
+  roomsSheetOpen.value = false
   clearSelection()
 }
+// Выбор объекта (в т.ч. тап по названию комнаты в списке) открывает его
+// свойства — остальные панели закрываются.
 watch(selectedObject, (value) => {
-  if (value) estimateSheetOpen.value = false
+  if (value) {
+    estimateSheetOpen.value = false
+    roomsSheetOpen.value = false
+  }
 })
 
 // "Выделить" — активный инструмент по умолчанию, пока не включён режим
@@ -317,6 +332,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
         <BuilderStatusBar v-if="viewMode === '2d'" />
         <BuilderPlanEstimateBar class="builder__estimate-bar" @open="openEstimateSheet" />
+        <BuilderRoomsBar class="builder__rooms-bar" @open="openRoomsSheet" />
       </div>
 
       <!-- Entry point в Work Builder (см. задание "Поднять кнопку
@@ -329,7 +345,19 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       <BuilderWorksCta class="builder__works-cta-slot" />
 
       <div class="builder__sidebar">
-        <BuilderRoomList />
+        <div class="builder__rooms" :class="{ 'builder__rooms--sheet': roomsSheetOpen }">
+          <button
+            v-if="roomsSheetOpen"
+            type="button"
+            class="btn btn-ghost btn-sm builder__sheet-close"
+            :aria-label="t('builder.roomsBar.closeAriaLabel')"
+            @click="roomsSheetOpen = false"
+          >
+            <UiIcon name="close" :size="14" />
+            {{ t('common.close') }}
+          </button>
+          <BuilderRoomList />
+        </div>
         <!-- На мобильном (см. @media 640px ниже) эта же панель становится
              bottom sheet, а не просто блоком под канвасом: открывается по
              выделению объекта, закрывается кнопкой/тапом по фону — на
@@ -363,9 +391,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       </div>
 
       <div
-        v-if="selectedObject || estimateSheetOpen"
+        v-if="selectedObject || estimateSheetOpen || roomsSheetOpen"
         class="builder__sheet-backdrop"
-        :class="{ 'builder__sheet-backdrop--estimate': estimateSheetOpen }"
+        :class="{ 'builder__sheet-backdrop--estimate': estimateSheetOpen || roomsSheetOpen }"
         aria-hidden="true"
         @click="closeSheets"
       />
@@ -599,7 +627,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 /* Строка итогов под планом — только там, где сайдбар уезжает вниз
    (<1100px, см. ниже); на desktop карточка сметы и так видна справа. */
-.builder__estimate-bar {
+.builder__estimate-bar,
+.builder__rooms-bar {
   display: none;
 }
 
@@ -657,18 +686,21 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     position: static;
   }
 
-  .builder__estimate-bar {
+  .builder__estimate-bar,
+  .builder__rooms-bar {
     display: flex;
     margin-top: var(--space-3);
   }
 
-  /* Карточка сметы — только как bottom sheet по "Подробнее": в потоке под
-     канвасом её заменяет строка итогов. */
-  .builder__estimate {
+  /* Карточка сметы и список комнат — только как bottom sheet по
+     "Подробнее"/"Изменить": в потоке под канвасом их заменяют строки. */
+  .builder__estimate,
+  .builder__rooms {
     display: none;
   }
 
-  .builder__estimate--sheet {
+  .builder__estimate--sheet,
+  .builder__rooms--sheet {
     display: block;
     position: fixed;
     left: 0;
@@ -684,9 +716,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
   }
 
-  .builder__estimate--sheet .builder__sheet-close {
+  .builder__estimate--sheet .builder__sheet-close,
+  .builder__rooms--sheet .builder__sheet-close {
     display: flex;
     margin: 0 0 var(--space-2) auto;
+  }
+
+  .builder__rooms--sheet :deep(.room-panel) {
+    border: none;
   }
 
   .builder__estimate--sheet :deep(.plan-estimate) {

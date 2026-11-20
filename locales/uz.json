@@ -502,6 +502,11 @@
       "barMeta": "{area} m² · {rooms}",
       "more": "Batafsil",
       "closeAriaLabel": "Smetani yopish"
+    },
+    "roomsBar": {
+      "total": "Jami {area} m²",
+      "edit": "O‘zgartirish",
+      "closeAriaLabel": "Xonalar ro‘yxatini yopish"
     }
   },
   "marketplace": {

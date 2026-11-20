@@ -502,6 +502,11 @@
       "barMeta": "{area} м² · {rooms}",
       "more": "Подробнее",
       "closeAriaLabel": "Закрыть смету"
+    },
+    "roomsBar": {
+      "total": "Итого {area} м²",
+      "edit": "Изменить",
+      "closeAriaLabel": "Закрыть список комнат"
     }
   },
   "marketplace": {
