@@ -82,6 +82,22 @@ interface DragState {
   pointerId: number
   offsetX: number
   offsetZ: number
+  // Где коснулись (px экрана) и сдвинулся ли палец/мышь дальше порога:
+  // без сдвига это тап (= выбрать комнату), со сдвигом — перетаскивание.
+  startClientX: number
+  startClientY: number
+  moved: boolean
+}
+
+// Меньше этого (px экрана) — ещё тап, а не перетаскивание: палец на
+// телефоне всегда чуть дрожит.
+const DRAG_THRESHOLD_PX = 6
+
+// ≤640px свойства выбранного объекта открываются нижней панелью поверх
+// плана (Builder.vue). Если выделять комнату в момент касания, панель
+// закрывает план, и перетащить комнату нельзя — там выделяем только тапом.
+function propertiesAreSheet(): boolean {
+  return typeof window !== 'undefined' && (window.matchMedia?.('(max-width: 640px)').matches ?? false)
 }
 
 const drag = ref<DragState | null>(null)
@@ -109,13 +125,19 @@ function screenToMeters(clientX: number, clientY: number) {
 
 function onRoomPointerDown(event: PointerEvent, room: Room) {
   if (room.geometry.type !== 'rectangle') return
-  selectRoom(room.id)
+  // Широкий экран: выделяем сразу (свойства — в сайдбаре, план не
+  // закрывают; размеры комнаты видны во время перетаскивания). Телефон —
+  // только тапом, см. onRoomPointerUp.
+  if (!propertiesAreSheet()) selectRoom(room.id)
   const pos = screenToMeters(event.clientX, event.clientY)
   drag.value = {
     roomId: room.id,
     pointerId: event.pointerId,
     offsetX: pos.x - room.geometry.position.x,
     offsetZ: pos.z - room.geometry.position.z,
+    startClientX: event.clientX,
+    startClientY: event.clientY,
+    moved: false,
   }
   // beginHistoryBatch/commitHistoryBatch (см. useBuilding) — весь drag-жест
   // должен стать ОДНОЙ history-записью, а не одной на каждый moveRoom()
@@ -130,6 +152,12 @@ function onRoomPointerMove(event: PointerEvent) {
   if (!drag.value || drag.value.pointerId !== event.pointerId) return
   const room = building.value.rooms.find(r => r.id === drag.value?.roomId)
   if (!room || room.geometry.type !== 'rectangle') return
+  if (!drag.value.moved) {
+    const dx = event.clientX - drag.value.startClientX
+    const dy = event.clientY - drag.value.startClientY
+    if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return
+    drag.value.moved = true
+  }
 
   const pos = screenToMeters(event.clientX, event.clientY)
   cursorPosition.value = pos
@@ -149,9 +177,39 @@ function onRoomPointerMove(event: PointerEvent) {
 }
 
 function onRoomPointerUp(event: PointerEvent) {
+  finishRoomDrag(event, true)
+}
+
+// Система прервала касание (второй палец, жест браузера): перемещение,
+// если было, сохраняем, но выделение тапом не делаем.
+function onRoomPointerCancel(event: PointerEvent) {
+  finishRoomDrag(event, false)
+}
+
+// После перетаскивания браузер (особенно на телефоне) может прислать ещё и
+// click по комнате — он не должен её выделять: на телефоне выделение
+// открывает панель свойств поверх плана.
+let suppressNextRoomClick = false
+
+function onRoomClick(room: Room) {
+  if (suppressNextRoomClick) {
+    suppressNextRoomClick = false
+    return
+  }
+  selectRoom(room.id)
+}
+
+function finishRoomDrag(event: PointerEvent, isRelease: boolean) {
   if (!drag.value || drag.value.pointerId !== event.pointerId) return
   const room = building.value.rooms.find(r => r.id === drag.value?.roomId)
-  if (room && room.geometry.type === 'rectangle') {
+  suppressNextRoomClick = drag.value.moved
+  // click приходит сразу после pointerup; если не пришёл (cancel, другой
+  // браузер) — флаг не должен "съесть" следующий настоящий тап.
+  if (suppressNextRoomClick) setTimeout(() => { suppressNextRoomClick = false }, 400)
+  if (!drag.value.moved) {
+    // Тап без сдвига — выбрать комнату (на телефоне откроются свойства).
+    if (isRelease && room) selectRoom(room.id)
+  } else if (room && room.geometry.type === 'rectangle') {
     const maxX = Math.max(0, building.value.dimensions.width - room.geometry.width + PLAN_FREE_MARGIN)
     const maxZ = Math.max(0, building.value.dimensions.length - room.geometry.length + PLAN_FREE_MARGIN)
     const snappedX = clamp(snapToGrid(room.geometry.position.x), 0, maxX)
@@ -685,9 +743,10 @@ const roomDrawDimensionSpecs = computed<DimensionSpec[]>(() => {
             @pointerdown.stop="onRoomPointerDown($event, room)"
             @pointermove.stop="onRoomPointerMove"
             @pointerup.stop="onRoomPointerUp"
+            @pointercancel.stop="onRoomPointerCancel"
             @pointerenter="hoveredRoomId = room.id"
             @pointerleave="hoveredRoomId = null"
-            @click.stop="selectRoom(room.id)"
+            @click.stop="onRoomClick(room)"
           />
           <text
             :x="MARGIN + toPx(room.geometry.position.x) + toPx(room.geometry.width) / 2"
@@ -876,6 +935,11 @@ const roomDrawDimensionSpecs = computed<DimensionSpec[]>(() => {
   max-width: 720px;
   height: auto;
   touch-action: none;
+  /* Долгое касание на iOS/Android не должно выделять подписи и открывать
+     меню "Копировать" поверх перетаскивания. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* <768px: план — самая важная часть mobile Builder'а (см. задание), не
