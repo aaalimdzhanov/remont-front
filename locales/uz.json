@@ -79,7 +79,8 @@
     "serviceUnavailable": "Xizmat vaqtincha mavjud emas. Birozdan keyin qayta urinib ko'ring.",
     "invalid_current_password": "Joriy parol noto‘g‘ri kiritildi.",
     "password_unchanged": "Yangi parol joriy paroldan farq qilishi kerak.",
-    "password_change_required": "Avval vaqtinchalik parolni o‘zgartiring."
+    "password_change_required": "Avval vaqtinchalik parolni o‘zgartiring.",
+    "account_blocked": "Akkaunt bloklangan. Agar bu xato bo‘lsa, qo‘llab-quvvatlash xizmatiga murojaat qiling."
   },
   "dialogs": {
     "deleteProject": {
@@ -139,7 +140,7 @@
     "reviews": "Sharhlar",
     "backToProjects": "Loyihalar",
     "backToMarketplace": "Arizalar birjasi",
-    "admin": "Katalog va tariflar",
+    "admin": "Admin panel",
     "changePassword": "Parolni o‘zgartirish"
   },
   "footer": {
@@ -902,7 +903,7 @@
   "admin": {
     "nav": {
       "ariaLabel": "Admin bo‘limlari",
-      "title": "Katalog va tariflar",
+      "title": "Boshqaruv",
       "overview": "Umumiy ko‘rinish",
       "workTypes": "Ish turlari",
       "materials": "Materiallar",
@@ -911,7 +912,8 @@
       "parameters": "Koeffitsiyentlar",
       "categories": "Kategoriyalar",
       "history": "Jurnal",
-      "slides": "Slayder"
+      "slides": "Slayder",
+      "users": "Foydalanuvchilar"
     },
     "status": {
       "okTitle": "Smeta ishlayapti",
@@ -920,14 +922,15 @@
       "brokenText": "Katalog tuzatilmaguncha hisob xato qaytaradi. Muammo:"
     },
     "overview": {
-      "title": "Katalog va tariflar",
-      "lead": "Ta’mirlash smetasi hisoblanadigan ish va material narxlari, sarf me’yorlari va koeffitsiyentlar. O‘zgarishlar darhol qo‘llanadi.",
+      "title": "Umumiy ko‘rinish",
+      "lead": "Foydalanuvchilar va birja, shuningdek smeta hisoblanadigan katalog va tariflar. O‘zgarishlar darhol qo‘llanadi.",
       "inactive": "yana {count} ta o‘chirilgan",
       "issuesTitle": "E’tibor talab qiladi",
       "noIssues": "Hammasi to‘ldirilgan: smetadagi ish turlari va materiallarning narxi bor, anketaning har bir ishi tarkibga ega.",
       "noPrice": "Narx yo‘q",
       "noWorkTypes": "Ish turlari yo‘q",
-      "howItWorks": "Server har bir o‘zgarishni tekshiradi: agar undan keyin smeta hisoblanmay qolsa (masalan, ishning narxi bo‘lmasa), o‘zgarish saqlanmaydi. Barcha o‘zgarishlar jurnalga yoziladi."
+      "howItWorks": "Server har bir o‘zgarishni tekshiradi: agar undan keyin smeta hisoblanmay qolsa (masalan, ishning narxi bo‘lmasa), o‘zgarish saqlanmaydi. Barcha o‘zgarishlar jurnalga yoziladi.",
+      "catalogTitle": "Katalog va tariflar"
     },
     "common": {
       "search": "Nomi bo‘yicha qidirish",
@@ -1113,7 +1116,8 @@
         "work_materials": "Sarf me’yori",
         "renovation_estimate_works": "Smeta tarkibi",
         "renovation_estimate_parameters": "Koeffitsiyent",
-        "slides": "Slayd"
+        "slides": "Slayd",
+        "users": "Foydalanuvchi"
       }
     },
     "validation": {
@@ -1137,7 +1141,8 @@
       "estimateWorkExists": "Bu ish turi allaqachon smetaga kiradi.",
       "notFound": "Yozuv topilmadi — ehtimol, u boshqa oynada o‘zgartirilgan. Sahifani yangilang.",
       "invalidRequest": "Server ma’lumotlarni qabul qilmadi:",
-      "noAccess": "Admin bo‘limiga ruxsat yo‘q."
+      "noAccess": "Admin bo‘limiga ruxsat yo‘q.",
+      "cannotBlockAdmin": "Adminni bloklab bo‘lmaydi — avval admin rolini olib tashlang."
     },
     "slides": {
       "lead": "Bosh sahifadagi slayder bannerlari. Yoqilgan va ko‘rsatish davri hozir davom etayotgan slaydlar raqam tartibida ko‘rsatiladi.",
@@ -1185,6 +1190,62 @@
         "link": "/ bilan boshlanadigan yo‘l yoki http(s):// manzil",
         "period": "Tugash vaqti boshlanishdan keyin bo‘lishi kerak"
       }
+    },
+    "users": {
+      "lead": "Barcha akkauntlar, yangilari yuqorida. Bloklangan foydalanuvchi kira olmaydi, uning usta profili va arizalari saytdan yashiriladi; hech narsa o‘chirilmaydi, istalgan vaqtda blokdan chiqarish mumkin.",
+      "searchPhone": "Raqam bo‘yicha qidirish",
+      "filterLabel": "Holat",
+      "filterAll": "Hammasi",
+      "filterActive": "Faol",
+      "filterBlocked": "Bloklangan",
+      "phone": "Telefon",
+      "registered": "Ro‘yxatdan o‘tgan",
+      "contractorProfile": "Usta profili →",
+      "badges": {
+        "active": "Faol",
+        "blocked": "Bloklangan",
+        "admin": "Admin",
+        "contractor": "Usta",
+        "noPassword": "Parolsiz",
+        "mustChangePassword": "Vaqtinchalik parol"
+      },
+      "blockedAt": "{date} bloklangan",
+      "block": "Bloklash",
+      "unblock": "Blokdan chiqarish",
+      "blockTitle": "{phone} bloklansinmi?",
+      "blockConsequences": "Foydalanuvchi darhol barcha qurilmalardan chiqadi va kira olmaydi. Uning usta profili va arizalari saytdan yo‘qoladi. Ma’lumotlar o‘chirilmaydi.",
+      "reason": "Sabab (ixtiyoriy)",
+      "reasonHint": "Faqat adminlarga, jurnalda va ro‘yxatda ko‘rinadi.",
+      "reasonTooLong": "{max} belgidan oshmasin",
+      "unblockTitle": "Blokdan chiqarilsinmi?",
+      "unblockMessage": "{phone} yana kira oladi, profili va arizalari saytga qaytadi.",
+      "pageInfo": "{from}–{to} / {total}",
+      "prev": "Orqaga",
+      "next": "Oldinga"
+    },
+    "stats": {
+      "title": "Statistika",
+      "users": "Foydalanuvchilar",
+      "contractors": "Ustalar",
+      "openRequests": "Ochiq arizalar",
+      "ordersInProgress": "Jarayondagi buyurtmalar",
+      "new7d": "7 kunda +{count}",
+      "publiclyVisible": "katalogda: {count}",
+      "totalCount": "jami: {count}",
+      "completedCount": "yakunlangan: {count}",
+      "registrations": "30 kunlik ro‘yxatdan o‘tishlar",
+      "registrationsSummary": "30 kunda {count} · sutkada {day}",
+      "registrationsAria": "30 kunlik ro‘yxatdan o‘tish grafigi, jami {count}",
+      "new24h": "Sutkada yangi",
+      "new7dLabel": "7 kunda yangi",
+      "new30d": "30 kunda yangi",
+      "admins": "Adminlar",
+      "blocked": "Bloklangan",
+      "requests": "Arizalar",
+      "offers": "Takliflar",
+      "orders": "Buyurtmalar",
+      "footer": "Sharhlar: {reviews} · {time} holatiga",
+      "loadError": "Statistika yuklanmadi."
     }
   },
   "estimateBreakdown": {

@@ -10,8 +10,11 @@ useHead({ title: computed(() => t('admin.overview.title')) })
 
 const { workTypes, materials, norms, estimateWorks, parameters, categories, status, loading, loadError, loadCatalog, refreshStatus } = useAdminCatalog()
 
+const { stats, error: statsError, load: loadStats } = useAdminStats()
+
 onMounted(() => {
   void refreshStatus()
+  void loadStats()
 })
 
 const issues = computed(() => adminCatalogIssues({
@@ -45,6 +48,15 @@ const cards = computed(() => [
         </p>
       </div>
     </div>
+
+    <AdminStatsPanel v-if="stats" :stats="stats" />
+    <p v-else-if="statsError" class="admin-banner admin-banner--error text-small">
+      {{ t('admin.stats.loadError') }} {{ statsError.message }}
+    </p>
+
+    <h2 v-if="stats" class="text-h2 admin-overview__section-title">
+      {{ t('admin.overview.catalogTitle') }}
+    </h2>
 
     <div v-if="loadError" class="admin-state">
       <p>{{ loadError.message }}</p>
@@ -116,6 +128,10 @@ const cards = computed(() => [
 </template>
 
 <style scoped>
+.admin-overview__section-title {
+  margin: 0 0 var(--space-3);
+}
+
 .admin-overview__cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));

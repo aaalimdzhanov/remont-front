@@ -196,7 +196,8 @@ export interface AdminAuditChange {
   after: unknown
 }
 
-const AUDIT_IGNORED_FIELDS = new Set(['id', 'created_at', 'updated_at'])
+// password_hash — даже хеш пароля не показываем в журнале.
+const AUDIT_IGNORED_FIELDS = new Set(['id', 'created_at', 'updated_at', 'password_hash'])
 
 // Поля, которые изменились (для update), или все значимые поля строки (для
 // create/delete — с другой стороны undefined).
@@ -234,7 +235,7 @@ export function adminAuditTitle(
   names?: AdminAuditNames,
 ): string {
   const row = entry.after ?? entry.before ?? {}
-  for (const field of ['name', 'code', 'key', 'title']) {
+  for (const field of ['name', 'code', 'key', 'title', 'phone']) {
     const v = row[field]
     if (typeof v === 'string' && v) return v
   }
@@ -258,7 +259,7 @@ export function adminAuditTitle(
 
 export const ADMIN_AUDIT_ENTITIES: readonly AdminAuditEntity[] = [
   'work_categories', 'work_types', 'work_prices', 'materials', 'material_prices',
-  'work_materials', 'renovation_estimate_works', 'renovation_estimate_parameters', 'slides',
+  'work_materials', 'renovation_estimate_works', 'renovation_estimate_parameters', 'slides', 'users',
 ]
 
 // ---- Ошибки ----
@@ -277,6 +278,8 @@ const ADMIN_ERROR_KEYS: Record<string, string> = {
   estimate_work_not_found: 'admin.errors.notFound',
   estimate_parameter_not_found: 'admin.errors.notFound',
   slide_not_found: 'admin.errors.notFound',
+  user_not_found: 'admin.errors.notFound',
+  cannot_block_admin: 'admin.errors.cannotBlockAdmin',
   invalid_request: 'admin.errors.invalidRequest',
   invalid_multipart: 'admin.errors.invalidRequest',
   not_found: 'admin.errors.noAccess',

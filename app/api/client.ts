@@ -43,6 +43,9 @@ const KNOWN_ERROR_KEYS: Record<string, string> = {
   invalid_current_password: 'errors.invalid_current_password',
   password_unchanged: 'errors.password_unchanged',
   password_change_required: 'errors.password_change_required',
+  // Аккаунт заблокирован админом: 403 на вход, refresh и любой защищённый
+  // запрос (см. apiFetch — сессия на фронте тоже завершается).
+  account_blocked: 'errors.account_blocked',
   // Contractor / ContractorService (см. contractor_handler.go,
   // contractor_service_handler.go) — коды один-в-один из writeContractorError/
   // writeContractorServiceError на backend.
@@ -261,6 +264,18 @@ function performRefresh(): Promise<boolean> {
   return refreshPromise
 }
 
+// Админ заблокировал аккаунт: backend больше не примет ни этот токен, ни
+// refresh — сессию на фронте завершаем так же, как при окончательно
+// неудавшемся refresh (useAuth обнуляет user), а ошибку отдаём дальше —
+// страница покажет "аккаунт заблокирован".
+function endSessionIfBlocked(error: ApiError): ApiError {
+  if (error.code === 'account_blocked') {
+    accessToken.value = null
+    authFailureListener?.()
+  }
+  return error
+}
+
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: object
@@ -313,10 +328,10 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
         try {
           return await attempt() // повторяем ровно один раз с новым токеном
         } catch (retryError) {
-          throw toApiError(retryError, requestUrl)
+          throw endSessionIfBlocked(toApiError(retryError, requestUrl))
         }
       }
     }
-    throw toApiError(error, requestUrl)
+    throw endSessionIfBlocked(toApiError(error, requestUrl))
   }
 }

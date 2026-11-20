@@ -123,3 +123,28 @@ describe('apiFetch — 401 refresh + retry', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('apiFetch — 403 account_blocked ends the session', () => {
+  it('clears the token, notifies useAuth and rethrows a readable error', async () => {
+    const listener = vi.fn()
+    setAuthFailureListener(listener)
+    accessToken.value = 'still-valid'
+    fetchMock.mockRejectedValueOnce(httpError(403, { error: { code: 'account_blocked', message: 'This account is blocked' } }))
+
+    await expect(apiFetch('/api/v1/projects')).rejects.toMatchObject({ status: 403, code: 'account_blocked' })
+    expect(accessToken.value).toBeNull()
+    expect(listener).toHaveBeenCalledTimes(1)
+    // Не пытается рефрешить — 403, а не 401.
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('other 403s keep the session', async () => {
+    const listener = vi.fn()
+    setAuthFailureListener(listener)
+    accessToken.value = 'tok'
+    fetchMock.mockRejectedValueOnce(httpError(403, { error: { code: 'password_change_required', message: 'x' } }))
+    await expect(apiFetch('/api/v1/admin/stats')).rejects.toMatchObject({ code: 'password_change_required' })
+    expect(accessToken.value).toBe('tok')
+    expect(listener).not.toHaveBeenCalled()
+  })
+})

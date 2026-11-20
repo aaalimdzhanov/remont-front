@@ -10,6 +10,7 @@ const { status, loadCatalog } = useAdminCatalog()
 
 const LINKS = [
   { to: '/admin', key: 'overview', icon: 'chart' },
+  { to: '/admin/users', key: 'users', icon: 'user' },
   { to: '/admin/work-types', key: 'workTypes', icon: 'hammer' },
   { to: '/admin/materials', key: 'materials', icon: 'layers' },
   { to: '/admin/norms', key: 'norms', icon: 'roller' },

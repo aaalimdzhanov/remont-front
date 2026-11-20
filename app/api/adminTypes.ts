@@ -11,7 +11,7 @@ export type AdminMeasurementSource = 'floor_area' | 'ceiling_area' | 'wall_net_a
 export type AdminQuantityMode = 'automatic' | 'manual'
 export type AdminSurveyWork = 'walls' | 'floor' | 'ceiling' | 'electricity' | 'plumbing' | 'doors' | 'other'
 export type AdminAuditEntity = 'work_categories' | 'work_types' | 'work_prices' | 'materials' | 'material_prices'
-  | 'work_materials' | 'renovation_estimate_works' | 'renovation_estimate_parameters' | 'slides'
+  | 'work_materials' | 'renovation_estimate_works' | 'renovation_estimate_parameters' | 'slides' | 'users'
 export type AdminAuditAction = 'create' | 'update' | 'delete'
 
 // ---- DTO (snake_case, ровно как отдаёт backend) ----
@@ -278,4 +278,85 @@ export interface AdminSlideFields {
   isActive: boolean
   startsAt: string | null
   endsAt: string | null
+}
+
+// ---- Пользователи и статистика (/api/v1/admin/users, /api/v1/admin/stats,
+// см. remon-back admin_user_handler.go) ----
+
+export interface AdminUserDto {
+  id: string
+  phone: string
+  role: 'user' | 'admin'
+  has_password: boolean
+  password_change_required: boolean
+  is_contractor: boolean
+  contractor_id: string | null
+  blocked: boolean
+  blocked_at: string | null
+  blocked_reason: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminUser {
+  id: string
+  phone: string
+  role: 'user' | 'admin'
+  hasPassword: boolean
+  passwordChangeRequired: boolean
+  contractorId: string | null
+  blocked: boolean
+  blockedAt: string | null
+  blockedReason: string | null
+  createdAt: string
+}
+
+export interface AdminUserPageDto {
+  items: AdminUserDto[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface AdminUserPage {
+  items: AdminUser[]
+  total: number
+  limit: number
+  offset: number
+}
+
+// blocked: null — все; true — только заблокированные; false — только активные.
+export interface AdminUserFilter {
+  phone: string
+  blocked: boolean | null
+  limit: number
+  offset: number
+}
+
+export interface AdminStatsDto {
+  generated_at: string
+  time_zone: string
+  users: { total: number, admins: number, blocked: number, new_24h: number, new_7d: number, new_30d: number }
+  contractors: { total: number, publicly_visible: number }
+  marketplace: {
+    requests: Record<string, number>
+    offers: Record<string, number>
+    orders: Record<string, number>
+    reviews: number
+  }
+  registrations_by_day: { date: string, count: number }[]
+}
+
+export interface AdminStats {
+  generatedAt: string
+  timeZone: string
+  users: { total: number, admins: number, blocked: number, new24h: number, new7d: number, new30d: number }
+  contractors: { total: number, publiclyVisible: number }
+  marketplace: {
+    requests: Record<string, number>
+    offers: Record<string, number>
+    orders: Record<string, number>
+    reviews: number
+  }
+  registrationsByDay: { date: string, count: number }[]
 }
