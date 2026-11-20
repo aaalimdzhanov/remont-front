@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { PLAN_FREE_MARGIN } from '~/geometry/pushResize'
 import { resetShimState } from '../setup'
 import { useBuilding } from '~/composables/useBuilding'
 
@@ -176,9 +177,37 @@ describe('useBuilding — room list panel (resizeRoomInPlan / addRoomToPlan)', (
     b.addRoomToPlan({ name: 'Спальня', type: 'bedroom', width: 3, length: 3 })
     const added = b.document.value.building.rooms.at(-1)!
     expect(added).toMatchObject({ name: 'Спальня', type: 'bedroom' })
-    expect(added.geometry.type === 'rectangle' && added.geometry.position).toEqual({ x: width, z: 0 })
+    // Справа от комнат (не от края холста), по верхнему краю плана; холст
+    // растёт так, что справа снова остаётся свободное поле.
+    expect(added.geometry.type === 'rectangle' && added.geometry.position).toEqual({ x: width - PLAN_FREE_MARGIN, z: PLAN_FREE_MARGIN })
     expect(b.document.value.building.dimensions.width).toBeCloseTo(width + 3)
     expect(b.isRoomIntersecting(added.id)).toBe(false)
     expect(b.selectedRoomId.value).toBeNull()
+  })
+
+  it('a plan from the room list gets free space around it, so rooms can be rearranged', () => {
+    const b = useBuilding()
+    b.createFromRoomList({ rooms, ceilingHeight: 2.7 })
+    const { width, length } = b.document.value.building.dimensions
+    const rects = b.document.value.building.rooms.map(r => r.geometry.type === 'rectangle' ? r.geometry : null).filter(g => g !== null)
+    const minX = Math.min(...rects.map(g => g!.position.x))
+    const minZ = Math.min(...rects.map(g => g!.position.z))
+    const maxX = Math.max(...rects.map(g => g!.position.x + g!.width))
+    const maxZ = Math.max(...rects.map(g => g!.position.z + g!.length))
+    expect(minX).toBeCloseTo(PLAN_FREE_MARGIN)
+    expect(minZ).toBeCloseTo(PLAN_FREE_MARGIN)
+    expect(width - maxX).toBeCloseTo(PLAN_FREE_MARGIN)
+    expect(length - maxZ).toBeCloseTo(PLAN_FREE_MARGIN)
+  })
+
+  it('ensurePlanFreeSpace grows the canvas after a room is dragged past the edge', () => {
+    const b = useBuilding()
+    b.createFromRoomList({ rooms, ceilingHeight: 2.7 })
+    const { width } = b.document.value.building.dimensions
+    const room = b.document.value.building.rooms[0]!
+    const g = room.geometry as { width: number }
+    b.moveRoom(room.id, width - g.width + 2, PLAN_FREE_MARGIN) // на 2 м за правый край
+    b.ensurePlanFreeSpace()
+    expect(b.document.value.building.dimensions.width).toBeCloseTo(width + 2 + PLAN_FREE_MARGIN)
   })
 })

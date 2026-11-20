@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Opening, Point2D, Room, Wall } from '~/types/building'
+import { PLAN_FREE_MARGIN } from '~/geometry/pushResize'
 import { clamp, MIN_ROOM_SIZE, snapToGrid } from '~/geometry/snapping'
 import { pointAlongWall, projectPointOntoWall, wallLength } from '~/geometry/walls'
 import { splitWallByOpenings } from '~/geometry/openings'
@@ -27,6 +28,7 @@ const {
   wouldRectIntersectRooms,
   beginHistoryBatch,
   commitHistoryBatch,
+  ensurePlanFreeSpace,
 } = useBuilding()
 const { zoom, panX, panY, showDimensions, fitToken, cursorPosition, roomDrawActive, deactivateRoomDraw, requestFit } = useEditorView()
 const { t } = useI18n()
@@ -134,8 +136,11 @@ function onRoomPointerMove(event: PointerEvent) {
   const rawX = pos.x - drag.value.offsetX
   const rawZ = pos.z - drag.value.offsetZ
 
-  const maxX = Math.max(0, building.value.dimensions.width - room.geometry.width)
-  const maxZ = Math.max(0, building.value.dimensions.length - room.geometry.length)
+  // Вправо/вниз комнату можно вытащить за край холста на PLAN_FREE_MARGIN —
+  // при отпускании холст расширится (ensurePlanFreeSpace). Влево/вверх —
+  // до края: там холст начинается с 0.
+  const maxX = Math.max(0, building.value.dimensions.width - room.geometry.width + PLAN_FREE_MARGIN)
+  const maxZ = Math.max(0, building.value.dimensions.length - room.geometry.length + PLAN_FREE_MARGIN)
 
   const nextX = clamp(rawX, 0, maxX)
   const nextZ = clamp(rawZ, 0, maxZ)
@@ -147,11 +152,13 @@ function onRoomPointerUp(event: PointerEvent) {
   if (!drag.value || drag.value.pointerId !== event.pointerId) return
   const room = building.value.rooms.find(r => r.id === drag.value?.roomId)
   if (room && room.geometry.type === 'rectangle') {
-    const maxX = Math.max(0, building.value.dimensions.width - room.geometry.width)
-    const maxZ = Math.max(0, building.value.dimensions.length - room.geometry.length)
+    const maxX = Math.max(0, building.value.dimensions.width - room.geometry.width + PLAN_FREE_MARGIN)
+    const maxZ = Math.max(0, building.value.dimensions.length - room.geometry.length + PLAN_FREE_MARGIN)
     const snappedX = clamp(snapToGrid(room.geometry.position.x), 0, maxX)
     const snappedZ = clamp(snapToGrid(room.geometry.position.z), 0, maxZ)
     moveRoom(room.id, snappedX, snappedZ)
+    // В той же записи истории, что и перемещение: "отменить" вернёт и холст.
+    ensurePlanFreeSpace()
   }
   drag.value = null
   commitHistoryBatch()
@@ -559,12 +566,18 @@ function buildDimension(p1: Point2D, p2: Point2D, offsetPx: number, text: string
   }
 }
 
+// Габаритные размеры — по самим комнатам, а не по холсту: вокруг плана есть
+// свободное поле (PLAN_FREE_MARGIN), и размер холста не равен размеру
+// квартиры. Без комнат — размер холста.
 const buildingDimensionSpecs = computed<DimensionSpec[]>(() => {
-  const w = building.value.dimensions.width
-  const l = building.value.dimensions.length
+  const rects = building.value.rooms.flatMap(r => (r.geometry.type === 'rectangle' ? [r.geometry] : []))
+  const x0 = rects.length ? Math.min(...rects.map(g => g.position.x)) : 0
+  const z0 = rects.length ? Math.min(...rects.map(g => g.position.z)) : 0
+  const x1 = rects.length ? Math.max(...rects.map(g => g.position.x + g.width)) : building.value.dimensions.width
+  const z1 = rects.length ? Math.max(...rects.map(g => g.position.z + g.length)) : building.value.dimensions.length
   return [
-    buildDimension({ x: 0, z: l }, { x: w, z: l }, 22, `${w.toFixed(2)} м`),
-    buildDimension({ x: w, z: 0 }, { x: w, z: l }, 22, `${l.toFixed(2)} м`),
+    buildDimension({ x: x0, z: z1 }, { x: x1, z: z1 }, 22, `${(x1 - x0).toFixed(2)} м`),
+    buildDimension({ x: x1, z: z0 }, { x: x1, z: z1 }, 22, `${(z1 - z0).toFixed(2)} м`),
   ]
 })
 

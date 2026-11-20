@@ -70,6 +70,8 @@ describe('grownBuildingSize', () => {
   it('only grows, never shrinks', () => {
     expect(grownBuildingSize([{ x: 0, z: 0, width: 7, length: 3 }], { width: 6, length: 10 })).toEqual({ width: 7, length: 10 })
     expect(grownBuildingSize([{ x: 0, z: 0, width: 2, length: 2 }], { width: 6, length: 10 })).toEqual({ width: 6, length: 10 })
+    // С полем: справа/снизу от комнат остаётся margin.
+    expect(grownBuildingSize([{ x: 3, z: 3, width: 7, length: 3 }], { width: 6, length: 6 }, 3)).toEqual({ width: 13, length: 9 })
   })
 })
 

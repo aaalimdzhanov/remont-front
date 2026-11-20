@@ -61,14 +61,19 @@ export function pushResize(rects: readonly PushRect[], targetId: string, width: 
   return shiftAxis(afterX, targetId, 'z', oldBottom, dz) ?? afterX
 }
 
-// Габарит здания после правки: только растёт (не "съедает" запас, который
-// человек сам задал размерами здания при ручном рисовании).
-export function grownBuildingSize(rects: readonly RectBounds[], current: { width: number, length: number }): { width: number, length: number } {
+// Свободное место вокруг плана на холсте (м): чтобы комнаты можно было
+// переставлять, а не упираться в край, равный габариту комнат.
+export const PLAN_FREE_MARGIN = 3
+
+// Габарит здания (холста) после правки: только растёт (не "съедает" запас,
+// который человек сам задал размерами здания при ручном рисовании). margin —
+// сколько свободного места оставить справа/снизу от комнат.
+export function grownBuildingSize(rects: readonly RectBounds[], current: { width: number, length: number }, margin = 0): { width: number, length: number } {
   let width = current.width
   let length = current.length
   for (const r of rects) {
-    width = Math.max(width, round1(r.x + r.width))
-    length = Math.max(length, round1(r.z + r.length))
+    width = Math.max(width, round1(r.x + r.width + margin))
+    length = Math.max(length, round1(r.z + r.length + margin))
   }
   return { width, length }
 }
@@ -77,5 +82,6 @@ export function grownBuildingSize(rects: readonly RectBounds[], current: { width
 // гарантированно без пересечений; дальше человек передвинет её сам.
 export function appendPosition(rects: readonly RectBounds[]): { x: number, z: number } {
   if (rects.length === 0) return { x: 0, z: 0 }
-  return { x: round1(Math.max(...rects.map(r => r.x + r.width))), z: 0 }
+  // По верхнему краю плана, а не холста: вокруг плана есть свободное поле.
+  return { x: round1(Math.max(...rects.map(r => r.x + r.width))), z: round1(Math.min(...rects.map(r => r.z))) }
 }

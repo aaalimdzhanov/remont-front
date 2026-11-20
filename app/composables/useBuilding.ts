@@ -5,7 +5,7 @@ import { isRectanglesIntersecting, rectBoundsOfGeometry } from '~/geometry/valid
 import { DEFAULT_FLOOR_HEIGHT, generateWallsFromRooms, wallLength } from '~/geometry/walls'
 import { calculateBuildingStatistics } from '~/geometry/calculations'
 import { layoutRoomList } from '~/utils/roomList'
-import { appendPosition, grownBuildingSize, pushResize } from '~/geometry/pushResize'
+import { PLAN_FREE_MARGIN, appendPosition, grownBuildingSize, pushResize } from '~/geometry/pushResize'
 import { planAutoOpenings } from '~/geometry/autoOpenings'
 import {
   clampOpeningHeight,
@@ -440,8 +440,12 @@ export function useBuilding() {
     if (params.rooms.length === 0) return
     const layout = layoutRoomList(params.rooms)
     const building = document.value.building
-    building.dimensions.width = layout.width
-    building.dimensions.length = layout.length
+    // План — в середине холста со свободным полем PLAN_FREE_MARGIN со всех
+    // сторон: иначе холст равен габариту комнат, и переставить комнату
+    // некуда (перетаскивание ограничено краем холста).
+    const margin = PLAN_FREE_MARGIN
+    building.dimensions.width = Math.round((layout.width + 2 * margin) * 10) / 10
+    building.dimensions.length = Math.round((layout.length + 2 * margin) * 10) / 10
     if (building.floors.length === 0) {
       building.floors.push({ id: nextId('floor', []), number: 1, elevation: 0, height: DEFAULT_FLOOR_HEIGHT })
     }
@@ -462,7 +466,7 @@ export function useBuilding() {
           type: 'rectangle',
           width: snapRoomSize(placement.width),
           length: snapRoomSize(placement.length),
-          position: { x: snapToGrid(placement.x), z: snapToGrid(placement.z) },
+          position: { x: snapToGrid(placement.x + margin), z: snapToGrid(placement.z + margin) },
           rotation: 0,
         },
       })
@@ -571,8 +575,9 @@ export function useBuilding() {
       : []))
   }
 
+  // Холст растёт так, чтобы справа/снизу от комнат оставалось свободное поле.
   function growBuildingTo(rects: RectBounds[]) {
-    const size = grownBuildingSize(rects, document.value.building.dimensions)
+    const size = grownBuildingSize(rects, document.value.building.dimensions, PLAN_FREE_MARGIN)
     document.value.building.dimensions.width = size.width
     document.value.building.dimensions.length = size.length
   }
@@ -620,6 +625,12 @@ export function useBuilding() {
     growBuildingTo([{ ...position, width, length }])
     syncWalls()
     touch()
+  }
+
+  // После перетаскивания комнаты к краю (или за край) холста: холст
+  // расширяется, чтобы вокруг снова было свободное место для перестановки.
+  function ensurePlanFreeSpace() {
+    growBuildingTo(rectRooms())
   }
 
   function renameRoom(id: string, name: string) {
@@ -802,6 +813,7 @@ export function useBuilding() {
     documentRevision,
     loadDocument,
     syncCanonicalProjectId,
+    ensurePlanFreeSpace,
     renameProject: withHistory(renameProject),
     selectedRoomId,
     selectedRoom,
