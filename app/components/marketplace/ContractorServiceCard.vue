@@ -28,7 +28,7 @@ function handleToggle() {
         <span v-if="!service.isActive" class="service-card__badge">{{ t('contractorProfile.serviceDisabledBadge') }}</span>
       </p>
       <p class="text-caption text-muted service-card__meta">
-        {{ unitLabel(service.unit, t) }} · {{ formatPriceRange(service.priceFrom, service.priceTo, t, locale, t('common.currency')) }}
+        {{ formatUnitPriceRange(service.priceFrom, service.priceTo, service.unit, t, locale, t('common.currency')) }}
       </p>
     </div>
     <div class="service-card__actions">

@@ -556,7 +556,9 @@
     "startNewPlan": "Начать новый",
     "startNewPlanTitle": "Начать новый план?",
     "startNewPlanMessage": "Текущий незавершённый план будет удалён.",
-    "renovationEstimatePageTitle": "Калькулятор стоимости ремонта"
+    "renovationEstimatePageTitle": "Калькулятор стоимости ремонта",
+    "pricePerUnit": "{price} за {unit}",
+    "servicePrice": "{service}: {price}"
   },
   "marketplaceRequest": {
     "createdAt": "Создано {date}",
@@ -660,7 +662,8 @@
     "servicesTitle": "Услуги мастера",
     "noServices": "Мастер пока не добавил услуги.",
     "worksTitle": "Работы мастера",
-    "viewProfile": "Посмотреть профиль"
+    "viewProfile": "Посмотреть профиль",
+    "servicePriceNote": "Цены — за единицу работы (м², м, шт), без материалов."
   },
   "contractorProfile": {
     "title": "Профиль мастера",
@@ -712,7 +715,8 @@
     "photoFormatsHint": "JPG, PNG или WebP, до 5 МБ",
     "photoTooLarge": "Файл слишком большой. Максимальный размер — 5 МБ.",
     "photoUploadError": "Не удалось загрузить фотографию. Попробуйте ещё раз.",
-    "photoDeleteError": "Не удалось удалить фотографию. Попробуйте ещё раз."
+    "photoDeleteError": "Не удалось удалить фотографию. Попробуйте ещё раз.",
+    "priceHint": "Цена за 1 {unit} — только работа, без материалов. Можно указать «от», «до» или оба."
   },
   "portfolio": {
     "reorderAriaLabel": "Изменить порядок",
@@ -1182,5 +1186,18 @@
         "period": "«До» должно быть позже «С»"
       }
     }
+  },
+  "estimateBreakdown": {
+    "title": "Из чего складывается цена",
+    "yourPricesBadge": "ваши цены: {count}",
+    "lead": "Расчётная сумма {total} {currency} — до вилки ±, по выбранному уровню отделки.",
+    "areaNote": "Объёмы примерные — посчитаны по площади. Точнее — по плану в конструкторе.",
+    "priceFor": "Цена за {unit}: {name}",
+    "multiplierHint": "Коэффициент за состояние и тип жилья",
+    "ourPrice": "наша цена: {price}",
+    "restore": "вернуть",
+    "groupMaterials": "плюс материалы этой группы ≈ {sum} {currency}",
+    "editHint": "Знаете свою цену? Впишите её вместо нашей — смета пересчитается. Ваши цены хранятся только в этом браузере.",
+    "resetAll": "Сбросить мои цены ({count})"
   }
 }

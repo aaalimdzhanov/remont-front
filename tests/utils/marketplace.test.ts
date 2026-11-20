@@ -6,6 +6,7 @@ import {
   formatMarketplaceDate,
   formatPrice,
   formatPriceRange,
+  formatUnitPriceRange,
   isPriceRangeValid,
   isValidPriceValue,
   contractorCardPriceLabel,
@@ -70,6 +71,10 @@ const priceMessages: Record<string, string> = {
   'marketplace.priceRange': '{from} — {to}',
   'marketplace.priceFrom': 'от {price}',
   'marketplace.priceTo': 'до {price}',
+  'marketplace.pricePerUnit': '{price} за {unit}',
+  'marketplace.servicePrice': '{service}: {price}',
+  'builder.unit.m2': 'м²',
+  'builder.unit.pcs': 'шт',
 }
 function tPrice(key: string, params?: Record<string, unknown>): string {
   let msg = priceMessages[key] ?? key
@@ -246,23 +251,31 @@ describe('contractorCardPriceLabel', () => {
     expect(contractorCardPriceLabel([{ workTypeId: 'wt1', workType: 'Электрика', priceFrom: null, priceTo: null }], tPrice)).toBeNull()
   })
 
-  it('formats the first service\'s price range via the existing formatPriceRange', () => {
-    // ru-RU toLocaleString uses a narrow no-break space (U+202F) as the
-    // thousands separator — see formatPrice's own tests above for the same \s match.
-    expect(contractorCardPriceLabel([{ workTypeId: 'wt1', workType: 'Электрика', priceFrom: 150000, priceTo: 300000 }], tPrice))
-      .toMatch(/^150\s000 — 300\s000 сум$/)
+  it('names the service and its unit: a bare "от 150 000 сум" does not say what for', () => {
+    expect(contractorCardPriceLabel([{ workTypeId: 'wt1', workType: 'Электрика', unit: 'pcs', priceFrom: 150000, priceTo: 300000 }], tPrice))
+      .toMatch(/^Электрика: 150\s000 — 300\s000 сум за шт$/)
   })
 
   it('uses only the FIRST service, ignoring later ones (backend has no single "contractor price")', () => {
     const services: PublicContractorService[] = [
-      { workTypeId: 'wt1', workType: 'Электрика', priceFrom: 150000, priceTo: null },
-      { workTypeId: 'wt2', workType: 'Сантехника', priceFrom: 999999, priceTo: null },
+      { workTypeId: 'wt1', workType: 'Электрика', unit: 'pcs', priceFrom: 150000, priceTo: null },
+      { workTypeId: 'wt2', workType: 'Сантехника', unit: 'pcs', priceFrom: 999999, priceTo: null },
     ]
-    expect(contractorCardPriceLabel(services, tPrice)).toMatch(/^от 150\s000 сум$/)
+    expect(contractorCardPriceLabel(services, tPrice)).toMatch(/^Электрика: от 150\s000 сум за шт$/)
   })
 })
 
-// «Мастера» tab client-side filter helpers (Marketplace Tabs v1).
+describe('formatUnitPriceRange — contractor price is per 1 unit of the work type', () => {
+  it('adds "за м²" to a set price', () => {
+    expect(formatUnitPriceRange(100000, null, 'm2', tPrice)).toMatch(/^от 100\s000 сум за м²$/)
+  })
+
+  it('no price — no unit; no unit (old backend) — plain range', () => {
+    expect(formatUnitPriceRange(null, null, 'm2', tPrice)).toBe('Цена не указана')
+    expect(formatUnitPriceRange(100000, null, null, tPrice)).toMatch(/^от 100\s000 сум$/)
+  })
+})
+
 describe('uniqueContractorWorkTypes', () => {
   const svc = (id: string, name: string): PublicContractorService => ({ workTypeId: id, workType: name, priceFrom: null, priceTo: null })
   const contractor = (id: string, services: PublicContractorService[]): PublicContractorProfile => ({

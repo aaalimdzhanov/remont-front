@@ -123,11 +123,14 @@ onMounted(() => {
         <p v-if="contractor.services.length === 0" class="text-secondary public-contractor-page__services-empty">
           {{ t('contractors.noServices') }}
         </p>
-        <div v-else class="public-contractor-page__service-list">
+        <p v-if="contractor.services.length > 0" class="text-caption text-muted public-contractor-page__price-note">
+          {{ t('contractors.servicePriceNote') }}
+        </p>
+        <div v-if="contractor.services.length > 0" class="public-contractor-page__service-list">
           <div v-for="service in contractor.services" :key="service.workTypeId" class="public-contractor-page__service">
             <span class="public-contractor-page__service-name">{{ service.workType }}</span>
             <span class="text-small text-secondary public-contractor-page__service-price">
-              {{ formatPriceRange(service.priceFrom, service.priceTo, t, locale, t('common.currency')) }}
+              {{ formatUnitPriceRange(service.priceFrom, service.priceTo, service.unit, t, locale, t('common.currency')) }}
             </span>
           </div>
         </div>
@@ -280,6 +283,10 @@ onMounted(() => {
 
 .public-contractor-page__services-title {
   margin: 0 0 var(--space-4);
+}
+
+.public-contractor-page__price-note {
+  margin: 0 0 var(--space-2);
 }
 
 .public-contractor-page__services-empty {

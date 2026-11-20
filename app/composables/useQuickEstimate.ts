@@ -16,6 +16,7 @@ import type {
   RenovationWorkType,
 } from '~/api/types'
 import type { BuildingDocument } from '~/types/building'
+import { usePriceOverrides } from '~/composables/usePriceOverrides'
 import {
   buildQuickEstimateRequest,
   isCustomizedPreset,
@@ -60,6 +61,10 @@ export function useQuickEstimate(options: { debounceMs?: number, building?: () =
   const condition = ref<RenovationCondition>(presetFor('cosmetic').condition)
   const works = ref<RenovationWorkType[]>(presetFor('cosmetic').works)
 
+  // Свои цены клиента — общие для всех смет (localStorage); их правка
+  // пересчитывает смету так же, как смена любого параметра.
+  const priceOverrides = usePriceOverrides()
+
   const result = ref<RenovationEstimateResult | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
@@ -71,6 +76,7 @@ export function useQuickEstimate(options: { debounceMs?: number, building?: () =
     finishLevel: finishLevel.value,
     works: works.value,
     building: options.building?.() ?? null,
+    priceOverrides: priceOverrides.overrides.value,
   }))
   const isCustomized = computed(() => isCustomizedPreset(repairType.value, condition.value, works.value))
 
@@ -194,6 +200,7 @@ export function useQuickEstimate(options: { debounceMs?: number, building?: () =
     setArea,
     setRepairType,
     toggleWork,
+    priceOverrides,
     recalculateNow,
     dispose,
   }

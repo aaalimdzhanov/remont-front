@@ -200,7 +200,7 @@ describe('Public Contractor Profile v1 — GET /api/v1/contractors/{id} (public_
     name: 'Азиз',
     description: 'Ремонт квартир и домов',
     services: [
-      { work_type_id: 'wt1', work_type: 'Штукатурка стен', price_from: 150000, price_to: 300000 },
+      { work_type_id: 'wt1', work_type: 'Штукатурка стен', unit: 'm2', price_from: 150000, price_to: 300000 },
       { work_type_id: 'wt2', work_type: 'Покраска стен', price_from: 100000 },
       { work_type_id: 'wt3', work_type: 'Демонтаж', price_to: 200000 },
       { work_type_id: 'wt4', work_type: 'Сборка мебели' },
@@ -227,10 +227,11 @@ describe('Public Contractor Profile v1 — GET /api/v1/contractors/{id} (public_
     expect(result.reviewsCount).toBe(2)
     expect(result.location).toEqual({ city: 'Ташкент', district: 'Юнусабад' })
     expect(result.services).toEqual([
-      { workTypeId: 'wt1', workType: 'Штукатурка стен', priceFrom: 150000, priceTo: 300000 },
-      { workTypeId: 'wt2', workType: 'Покраска стен', priceFrom: 100000, priceTo: null },
-      { workTypeId: 'wt3', workType: 'Демонтаж', priceFrom: null, priceTo: 200000 },
-      { workTypeId: 'wt4', workType: 'Сборка мебели', priceFrom: null, priceTo: null },
+      { workTypeId: 'wt1', workType: 'Штукатурка стен', unit: 'm2', priceFrom: 150000, priceTo: 300000 },
+      // Без unit в ответе (старый backend) — null.
+      { workTypeId: 'wt2', workType: 'Покраска стен', unit: null, priceFrom: 100000, priceTo: null },
+      { workTypeId: 'wt3', workType: 'Демонтаж', unit: null, priceFrom: null, priceTo: 200000 },
+      { workTypeId: 'wt4', workType: 'Сборка мебели', unit: null, priceFrom: null, priceTo: null },
     ])
     expect(result?.profilePhotoUrl).toBe('/uploads/contractors/c1/photo.jpg')
   })
@@ -362,7 +363,7 @@ describe('getPublicContractors', () => {
         id: 'c1',
         name: 'Азиз',
         description: 'Ремонт квартир и домов',
-        services: [{ workTypeId: 'wt1', workType: 'Штукатурка стен', priceFrom: 150000, priceTo: 300000 }],
+        services: [{ workTypeId: 'wt1', workType: 'Штукатурка стен', unit: null, priceFrom: 150000, priceTo: 300000 }],
         rating: 4.5,
         reviewsCount: 2,
         location: { city: 'Ташкент', district: 'Юнусабад' },

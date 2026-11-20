@@ -89,6 +89,14 @@ const basisText = computed(() => planEstimateBasisText(result.value?.basis ?? nu
       </p>
     </div>
 
+    <!-- Вне aria-live: внутри поля для своих цен. -->
+    <RenovationEstimateBreakdown
+      v-if="result?.breakdown && planArea !== null"
+      :breakdown="result.breakdown"
+      :loading="loading"
+      :basis-source="result.basis?.source ?? null"
+    />
+
     <fieldset class="plan-estimate__group">
       <legend class="field__label">
         {{ t('quickEstimate.propertyTypeLabel') }}

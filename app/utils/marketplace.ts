@@ -3,7 +3,8 @@
 // фильтрация открытых заявок. Ничего не считает и не хранит на backend —
 // только преобразует уже готовые backend-значения в читаемый вид и фильтрует
 // уже загруженный набор (см. app/api/types.ts).
-import type { Location, MarketplaceRequestStatus, OfferStatus, OpenMarketplaceRequest, PublicContractorProfile, PublicContractorService, WorkCategory, WorkType } from '~/api/types'
+import type { Location, MarketplaceRequestStatus, OfferStatus, OpenMarketplaceRequest, PublicContractorProfile, PublicContractorService, WorkCategory, WorkType, WorkUnit } from '~/api/types'
+import { unitLabel } from '~/utils/work'
 import { formatShortDate, localeTag } from '~/utils/i18nFormat'
 import { locationDisplayName } from '~/utils/location'
 
@@ -67,6 +68,22 @@ export function formatPriceRange(
 // все 20 услуг", "не делать карточку огромной"). null, если услуг нет
 // вообще — вызывающий компонент просто не рендерит блок (см. задание:
 // "если services пустой — не показывать пустой блок").
+// Цена мастера — за 1 единицу вида работ (м², м, шт), только работа:
+// "от 100 000 сум за м²". Без цены — "Цена не указана" (без единицы); без
+// единицы (старый ответ backend) — как formatPriceRange.
+export function formatUnitPriceRange(
+  priceFrom: number | null,
+  priceTo: number | null,
+  unit: WorkUnit | null | undefined,
+  t: (key: string, params?: Record<string, unknown>) => string,
+  locale = 'ru',
+  currency = 'сум',
+): string {
+  const price = formatPriceRange(priceFrom, priceTo, t, locale, currency)
+  if (!unit || (priceFrom === null && priceTo === null)) return price
+  return t('marketplace.pricePerUnit', { price, unit: unitLabel(unit, t) })
+}
+
 export function contractorServicesLabel(services: PublicContractorService[], max = 3): string | null {
   if (services.length === 0) return null
   const visible = services.slice(0, max).map(s => s.workType).join(' · ')
@@ -90,7 +107,11 @@ export function contractorCardPriceLabel(
   const first = services[0]
   if (!first) return null
   if (first.priceFrom === null && first.priceTo === null) return null
-  return formatPriceRange(first.priceFrom, first.priceTo, t, locale, currency)
+  // С названием услуги и единицей: голое "от 150 000 сум" не говорит, за что.
+  return t('marketplace.servicePrice', {
+    service: first.workType,
+    price: formatUnitPriceRange(first.priceFrom, first.priceTo, first.unit, t, locale, currency),
+  })
 }
 
 // input может прийти и строкой, и числом (Vue кастит v-model

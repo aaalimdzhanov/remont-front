@@ -218,6 +218,7 @@ function toPublicContractorProfile(dto: PublicContractorProfileDto): PublicContr
     services: dto.services.map(s => ({
       workTypeId: s.work_type_id,
       workType: s.work_type,
+      unit: s.unit ?? null,
       priceFrom: s.price_from ?? null,
       priceTo: s.price_to ?? null,
     })),

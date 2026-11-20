@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { resetShimState } from '../setup'
 
 const estimateMock = vi.fn()
 vi.mock('~/api/renovationEstimate', () => ({
@@ -31,6 +32,8 @@ async function settle() {
 }
 
 beforeEach(() => {
+  // Свои цены — общий useState: не должны протекать между тестами.
+  resetShimState()
   vi.useFakeTimers()
   estimateMock.mockReset()
 })
@@ -172,5 +175,25 @@ describe('useQuickEstimate — auto recalculation', () => {
     q.dispose()
     await vi.advanceTimersByTimeAsync(DEBOUNCE * 2)
     expect(estimateMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('useQuickEstimate — own prices', () => {
+  it('an own unit price goes into the request and triggers a recalculation', async () => {
+    estimateMock.mockResolvedValue(result(30_000_000))
+    const q = useQuickEstimate({ debounceMs: DEBOUNCE })
+    await q.recalculateNow()
+    expect(estimateMock).toHaveBeenCalledTimes(1)
+    expect(q.request.value).not.toHaveProperty('price_overrides')
+
+    const id = '11111111-1111-4111-8111-111111111111'
+    q.priceOverrides.setPrice('labor', id, 30000, 25000)
+    await settle()
+    expect(estimateMock).toHaveBeenCalledTimes(2)
+    expect(estimateMock.mock.calls[1]![0].price_overrides).toEqual({ labor: { [id]: 30000 } })
+
+    q.priceOverrides.resetAll()
+    await settle()
+    expect(estimateMock.mock.calls[2]![0]).not.toHaveProperty('price_overrides')
   })
 })

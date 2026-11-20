@@ -11,6 +11,7 @@ import type {
   RenovationWorkType,
 } from '~/api/types'
 import type { BuildingDocument } from '~/types/building'
+import { priceOverridesRequest, type PriceOverrides } from '~/utils/priceOverrides'
 import { isValidRenovationArea } from '~/utils/renovationEstimate'
 
 // 4 = "4 и больше".
@@ -73,6 +74,8 @@ export interface QuickEstimateInput {
   // План конструктора: цена по его геометрии (см. RenovationEstimateRequestDto).
   // area всё равно обязателен — по нему фронт решает, можно ли считать.
   building?: BuildingDocument | null
+  // Свои цены клиента (см. utils/priceOverrides.ts); пустые не отправляются.
+  priceOverrides?: PriceOverrides | null
 }
 
 // null — запрос отправлять нельзя (площадь вне 1–1000 или не выбрано ни
@@ -83,6 +86,7 @@ export function buildQuickEstimateRequest(input: QuickEstimateInput): Renovation
   // Порядок работ — как в QUICK_WORK_TYPES, а не в порядке кликов: один и
   // тот же набор даёт один и тот же запрос (и не пересчитывается зря).
   const works = QUICK_WORK_TYPES.filter(w => input.works.includes(w))
+  const overrides = input.priceOverrides ? priceOverridesRequest(input.priceOverrides) : undefined
   return {
     property_type: input.propertyType,
     area: input.area,
@@ -90,5 +94,6 @@ export function buildQuickEstimateRequest(input: QuickEstimateInput): Renovation
     finish_level: input.finishLevel,
     works,
     ...(input.building ? { building: input.building } : {}),
+    ...(overrides ? { price_overrides: overrides } : {}),
   }
 }

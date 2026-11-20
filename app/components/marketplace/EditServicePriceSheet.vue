@@ -89,6 +89,10 @@ function handleSubmit() {
             </label>
           </div>
 
+          <p v-if="service" class="text-caption text-muted edit-price-sheet__price-hint">
+            {{ t('contractorProfile.priceHint', { unit: unitLabel(service.unit, t) }) }}
+          </p>
+
           <p v-if="!rangeValid" class="edit-price-sheet__error-text">
             {{ t('errors.invalid_price_range') }}
           </p>
@@ -193,5 +197,8 @@ function handleSubmit() {
     border-radius: var(--radius-modal);
     padding-bottom: var(--space-6);
   }
+}
+.edit-price-sheet__price-hint {
+  margin: 0;
 }
 </style>

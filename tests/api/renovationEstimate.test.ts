@@ -56,6 +56,7 @@ describe('estimateRenovationCost', () => {
       materials: { minAmount: 33_000_000, maxAmount: 42_000_000 },
       estimateVersion: 2,
       basis: null,
+      breakdown: null,
     })
   })
 
@@ -99,5 +100,29 @@ describe('estimateRenovationCost', () => {
     await expect(estimateRenovationCost({
       property_type: 'apartment', area: 65, condition: 'secondary', finish_level: 'standard', works: ['walls'],
     })).rejects.toEqual(apiError)
+  })
+
+  it('maps breakdown (lines, groups, ignored overrides) to camelCase', async () => {
+    apiFetchMock.mockResolvedValueOnce({
+      min_amount: 1, max_amount: 2, currency: 'UZS', min_amount_per_m2: 1, max_amount_per_m2: 1,
+      labor: { min_amount: 1, max_amount: 1 }, materials: { min_amount: 0, max_amount: 1 }, estimate_version: 2,
+      breakdown: {
+        finish_level: 'standard', labor_multiplier: 1.1, spread: { low: 0.1, high: 0.15 },
+        labor_total: 100, materials_total: 50, total: 150,
+        groups: [{ survey_work: 'walls', labor_total: 100, materials_total: 50, total: 150 }],
+        labor: [{ survey_work: 'walls', work_type_id: 'w1', work_type_slug: 's', work_type_name: 'Покраска', quantity: 94.65, unit: 'm2', unit_price: 30000, catalog_unit_price: 25000, price_overridden: true, multiplier: 1, total: 100 }],
+        materials: [{ material_id: 'm1', code: 'c', name: 'Краска', unit: 'l', quantity: 2, unit_price: 25, catalog_unit_price: 25, price_overridden: false, total: 50, survey_works: ['walls'] }],
+        ignored_overrides: { labor: ['x'], materials: [] },
+      },
+    })
+    const result = await estimateRenovationCost({ property_type: 'apartment', area: 50, condition: 'secondary', finish_level: 'standard', works: ['walls'] })
+    expect(result.breakdown).toMatchObject({
+      laborMultiplier: 1.1,
+      total: 150,
+      groups: [{ surveyWork: 'walls', total: 150 }],
+      labor: [{ workTypeId: 'w1', name: 'Покраска', unitPrice: 30000, catalogUnitPrice: 25000, priceOverridden: true }],
+      materials: [{ materialId: 'm1', surveyWorks: ['walls'] }],
+      ignoredOverrides: { labor: ['x'], materials: [] },
+    })
   })
 })

@@ -535,6 +535,8 @@ export interface ContractorService {
 export interface PublicContractorServiceDto {
   work_type_id: string
   work_type: string
+  // Единица вида работ из каталога: цена мастера — за 1 такую единицу.
+  unit?: WorkUnit
   price_from?: number | null
   price_to?: number | null
 }
@@ -542,6 +544,8 @@ export interface PublicContractorServiceDto {
 export interface PublicContractorService {
   workTypeId: string
   workType: string
+  // null/нет — backend без единицы: цена показывается без "за м²".
+  unit?: WorkUnit | null
   priceFrom: number | null
   priceTo: number | null
 }
@@ -779,6 +783,99 @@ export interface RenovationEstimateRequestDto {
   // (basis.source = "plan"); двери/окна — из плана, если они там есть,
   // иначе по нормам (basis.*_estimated).
   building?: BuildingDocument
+  // Необязательно: свои цены клиента за единицу (целые сумы) — по id вида
+  // работ и id материала. Только для этого расчёта, нигде не сохраняются;
+  // id, которых нет в смете, backend пропускает (breakdown.ignored_overrides).
+  price_overrides?: RenovationPriceOverridesDto
+}
+
+export interface RenovationPriceOverridesDto {
+  labor?: Record<string, number>
+  materials?: Record<string, number>
+}
+
+// breakdown — из чего сложилась цена: точные суммы ДО вилки и округления.
+// Σ labor[].total = labor_total, Σ materials[].total = materials_total, то же
+// по groups; total = labor_total + materials_total.
+export interface RenovationBreakdownDto {
+  finish_level: RenovationFinishLevel
+  labor_multiplier: number
+  spread: { low: number, high: number }
+  labor_total: number
+  materials_total: number
+  total: number
+  groups: { survey_work: RenovationWorkType, labor_total: number, materials_total: number, total: number }[]
+  labor: {
+    survey_work: RenovationWorkType
+    work_type_id: string
+    work_type_slug: string
+    work_type_name: string
+    quantity: number
+    unit: string
+    unit_price: number
+    catalog_unit_price: number
+    price_overridden: boolean
+    multiplier: number
+    total: number
+  }[]
+  materials: {
+    material_id: string
+    code: string
+    name: string
+    unit: string
+    quantity: number
+    unit_price: number
+    catalog_unit_price: number
+    price_overridden: boolean
+    total: number
+    survey_works: RenovationWorkType[]
+  }[]
+  ignored_overrides: { labor: string[], materials: string[] }
+}
+
+export interface RenovationBreakdownGroup {
+  surveyWork: RenovationWorkType
+  laborTotal: number
+  materialsTotal: number
+  total: number
+}
+
+// total = quantity × unitPrice × multiplier (multiplier = 1 у своей цены).
+export interface RenovationLaborLine {
+  surveyWork: RenovationWorkType
+  workTypeId: string
+  name: string
+  quantity: number
+  unit: string
+  unitPrice: number
+  catalogUnitPrice: number
+  priceOverridden: boolean
+  multiplier: number
+  total: number
+}
+
+export interface RenovationMaterialLine {
+  materialId: string
+  name: string
+  quantity: number
+  unit: string
+  unitPrice: number
+  catalogUnitPrice: number
+  priceOverridden: boolean
+  total: number
+  surveyWorks: RenovationWorkType[]
+}
+
+export interface RenovationBreakdown {
+  laborMultiplier: number
+  spread: { low: number, high: number }
+  laborTotal: number
+  materialsTotal: number
+  total: number
+  groups: RenovationBreakdownGroup[]
+  labor: RenovationLaborLine[]
+  materials: RenovationMaterialLine[]
+  ignoredOverrides: { labor: string[], materials: string[] }
 }
 
 export interface RenovationEstimateBasisDto {
@@ -821,6 +918,7 @@ export interface RenovationEstimateResultDto {
   materials: RenovationEstimateAmountRangeDto
   estimate_version: number
   basis?: RenovationEstimateBasisDto
+  breakdown?: RenovationBreakdownDto
 }
 
 export interface RenovationEstimateAmountRange {
@@ -839,4 +937,6 @@ export interface RenovationEstimateResult {
   estimateVersion: number
   // null — старый backend без basis.
   basis: RenovationEstimateBasis | null
+  // null — backend без разбивки.
+  breakdown: RenovationBreakdown | null
 }

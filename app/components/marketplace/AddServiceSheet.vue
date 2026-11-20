@@ -135,16 +135,12 @@ function handleSubmit() {
             </span>
           </label>
 
-          <p v-if="selectedWorkType" class="text-caption text-muted add-service-sheet__unit">
-            {{ t('contractorProfile.unitLabel', { unit: unitLabel(selectedWorkType.unit, t) }) }}
-          </p>
-
           <!-- Режим реактивации: цены не редактируются — backend при
                включении сохраняет уже сохранённые значения (см. doc comment
                в script), поэтому показываем их read-only, а не поля ввода. -->
           <p v-if="reactivatingService" class="add-service-sheet__reactivate-note">
             {{ t('contractorProfile.reactivateHint', {
-              price: formatPriceRange(reactivatingService.priceFrom, reactivatingService.priceTo, t, locale, t('common.currency')),
+              price: formatUnitPriceRange(reactivatingService.priceFrom, reactivatingService.priceTo, reactivatingService.unit, t, locale, t('common.currency')),
             }) }}
           </p>
 
@@ -178,6 +174,10 @@ function handleSubmit() {
               >
             </label>
           </div>
+
+          <p v-if="!reactivatingService && selectedWorkType" class="text-caption text-muted add-service-sheet__unit">
+            {{ t('contractorProfile.priceHint', { unit: unitLabel(selectedWorkType.unit, t) }) }}
+          </p>
 
           <p v-if="!reactivatingService && !rangeValid" class="add-service-sheet__hint">
             {{ t('errors.invalid_price_range') }}

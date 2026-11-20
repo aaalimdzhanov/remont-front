@@ -4,7 +4,42 @@
 // workCalculations.ts/workCatalog.ts: backend-эндпоинт не читает
 // Authorization и ничего не сохраняет.
 import { apiFetch } from './client'
-import type { RenovationEstimateRequestDto, RenovationEstimateResult, RenovationEstimateResultDto } from './types'
+import type { RenovationBreakdown, RenovationBreakdownDto, RenovationEstimateRequestDto, RenovationEstimateResult, RenovationEstimateResultDto } from './types'
+
+function toBreakdown(dto: RenovationBreakdownDto): RenovationBreakdown {
+  return {
+    laborMultiplier: dto.labor_multiplier,
+    spread: dto.spread,
+    laborTotal: dto.labor_total,
+    materialsTotal: dto.materials_total,
+    total: dto.total,
+    groups: dto.groups.map(g => ({ surveyWork: g.survey_work, laborTotal: g.labor_total, materialsTotal: g.materials_total, total: g.total })),
+    labor: dto.labor.map(l => ({
+      surveyWork: l.survey_work,
+      workTypeId: l.work_type_id,
+      name: l.work_type_name,
+      quantity: l.quantity,
+      unit: l.unit,
+      unitPrice: l.unit_price,
+      catalogUnitPrice: l.catalog_unit_price,
+      priceOverridden: l.price_overridden,
+      multiplier: l.multiplier,
+      total: l.total,
+    })),
+    materials: dto.materials.map(m => ({
+      materialId: m.material_id,
+      name: m.name,
+      quantity: m.quantity,
+      unit: m.unit,
+      unitPrice: m.unit_price,
+      catalogUnitPrice: m.catalog_unit_price,
+      priceOverridden: m.price_overridden,
+      total: m.total,
+      surveyWorks: m.survey_works,
+    })),
+    ignoredOverrides: { labor: dto.ignored_overrides?.labor ?? [], materials: dto.ignored_overrides?.materials ?? [] },
+  }
+}
 
 function toRenovationEstimateResult(dto: RenovationEstimateResultDto): RenovationEstimateResult {
   return {
@@ -27,6 +62,7 @@ function toRenovationEstimateResult(dto: RenovationEstimateResultDto): Renovatio
           windowsEstimated: dto.basis.windows_estimated,
         }
       : null,
+    breakdown: dto.breakdown ? toBreakdown(dto.breakdown) : null,
   }
 }
 

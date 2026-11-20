@@ -9,6 +9,7 @@ import { useQuickEstimate } from '~/composables/useQuickEstimate'
 import { loadDraftSummary, type DraftSummary } from '~/utils/builderDraft'
 import { planEstimateQuery } from '~/utils/planEstimate'
 import { QUICK_REPAIR_TYPES, QUICK_ROOM_COUNTS, QUICK_WORK_TYPES, type QuickRepairType } from '~/utils/quickEstimate'
+import { appliedOverridesCount } from '~/utils/priceOverrides'
 import { RENOVATION_AREA_MAX, RENOVATION_AREA_MIN, formatRenovationMillions, isValidRenovationArea } from '~/utils/renovationEstimate'
 
 const props = withDefaults(defineProps<{ titleTag?: 'h1' | 'h2' }>(), { titleTag: 'h2' })
@@ -103,6 +104,15 @@ function handleAreaInput(event: Event) {
 }
 
 const showAdvanced = ref(false)
+
+// Открытая разбивка делает колонку цены выше экрана — тогда она не
+// "прилипает" к верху, иначе низ колонки не долистать.
+const breakdownOpen = ref(false)
+watch(() => result.value?.breakdown, (b) => {
+  if (!b) breakdownOpen.value = false
+})
+
+const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverridesCount(result.value.breakdown) : 0))
 
 const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: '#marketplace-sections' }
 </script>
@@ -277,44 +287,59 @@ const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: 
         </div>
       </form>
 
-      <aside class="quick-estimate__result" aria-live="polite" :aria-busy="loading">
-        <p class="text-caption text-muted quick-estimate__result-label">
-          {{ t('quickEstimate.resultLabel') }}
-        </p>
+      <aside class="quick-estimate__result" :class="{ 'quick-estimate__result--static': breakdownOpen }">
+        <!-- aria-live — только на цене: в разбивке ниже поля ввода. -->
+        <div class="quick-estimate__live" aria-live="polite" :aria-busy="loading">
+          <p class="text-caption text-muted quick-estimate__result-label">
+            {{ t('quickEstimate.resultLabel') }}
+          </p>
 
-        <template v-if="result">
-          <p class="quick-estimate__price" :class="{ 'quick-estimate__price--stale': loading }">
-            ≈ {{ range(result.minAmount, result.maxAmount) }}
+          <template v-if="result">
+            <p class="quick-estimate__price" :class="{ 'quick-estimate__price--stale': loading }">
+              ≈ {{ range(result.minAmount, result.maxAmount) }}
+            </p>
+            <p class="text-small text-secondary quick-estimate__per-m2">
+              {{ t('quickEstimate.perM2', {
+                range: t('renovationEstimate.resultPerM2Range', {
+                  min: formatRenovationMillions(result.minAmountPerM2, locale),
+                  max: formatRenovationMillions(result.maxAmountPerM2, locale),
+                  currency: currencyLabel,
+                }),
+              }) }}
+            </p>
+            <p v-if="appliedOverrides > 0" class="text-caption quick-estimate__own-prices">
+              {{ t('estimateBreakdown.yourPricesBadge', { count: appliedOverrides }) }}
+            </p>
+            <dl class="quick-estimate__breakdown">
+              <div>
+                <dt>{{ t('renovationEstimate.laborLabel') }}</dt>
+                <dd>{{ range(result.labor.minAmount, result.labor.maxAmount) }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('renovationEstimate.materialsLabel') }}</dt>
+                <dd>{{ range(result.materials.minAmount, result.materials.maxAmount) }}</dd>
+              </div>
+            </dl>
+          </template>
+          <p v-else-if="loading" class="quick-estimate__price quick-estimate__price--stale">
+            {{ t('quickEstimate.calculating') }}
           </p>
-          <p class="text-small text-secondary quick-estimate__per-m2">
-            {{ t('quickEstimate.perM2', {
-              range: t('renovationEstimate.resultPerM2Range', {
-                min: formatRenovationMillions(result.minAmountPerM2, locale),
-                max: formatRenovationMillions(result.maxAmountPerM2, locale),
-                currency: currencyLabel,
-              }),
-            }) }}
+          <p v-else-if="error" class="field__error quick-estimate__error">
+            {{ error }}
           </p>
-          <dl class="quick-estimate__breakdown">
-            <div>
-              <dt>{{ t('renovationEstimate.laborLabel') }}</dt>
-              <dd>{{ range(result.labor.minAmount, result.labor.maxAmount) }}</dd>
-            </div>
-            <div>
-              <dt>{{ t('renovationEstimate.materialsLabel') }}</dt>
-              <dd>{{ range(result.materials.minAmount, result.materials.maxAmount) }}</dd>
-            </div>
-          </dl>
-        </template>
-        <p v-else-if="loading" class="quick-estimate__price quick-estimate__price--stale">
-          {{ t('quickEstimate.calculating') }}
-        </p>
-        <p v-else-if="error" class="field__error quick-estimate__error">
-          {{ error }}
-        </p>
-        <p v-else class="text-secondary quick-estimate__placeholder">
-          {{ t('quickEstimate.fillToSeePrice') }}
-        </p>
+          <p v-else class="text-secondary quick-estimate__placeholder">
+            {{ t('quickEstimate.fillToSeePrice') }}
+          </p>
+        </div>
+
+        <!-- Сразу под "Работы / Материалы": из чего они сложились. -->
+        <RenovationEstimateBreakdown
+          v-if="result?.breakdown"
+          :breakdown="result.breakdown"
+          :loading="loading"
+          :basis-source="result.basis?.source ?? null"
+          @toggle="open => breakdownOpen = open"
+        />
 
         <NuxtLink :to="findMasterLink" class="btn btn-primary quick-estimate__cta">
           <UiIcon name="search" :size="18" />
@@ -372,7 +397,7 @@ const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: 
     align-items: start;
   }
 
-  .quick-estimate__result {
+  .quick-estimate__result:not(.quick-estimate__result--static) {
     position: sticky;
     top: var(--space-4);
   }
@@ -583,6 +608,12 @@ const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: 
   color: var(--color-primary-hover);
 }
 
+.quick-estimate__live {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .quick-estimate__result {
   display: flex;
   flex-direction: column;
@@ -596,6 +627,12 @@ const findMasterLink = { path: '/marketplace', query: { tab: 'masters' }, hash: 
 .quick-estimate__per-m2,
 .quick-estimate__placeholder,
 .quick-estimate__error,
+.quick-estimate__own-prices {
+  margin: 0;
+  color: var(--color-primary-hover);
+  font-weight: 600;
+}
+
 .quick-estimate__disclaimer {
   margin: 0;
 }

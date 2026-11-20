@@ -556,7 +556,9 @@
     "startNewPlan": "Yangisini boshlash",
     "startNewPlanTitle": "Yangi reja boshlanasizmi?",
     "startNewPlanMessage": "Joriy tugallanmagan reja o'chiriladi.",
-    "renovationEstimatePageTitle": "Ta'mirlash narxini hisoblagich"
+    "renovationEstimatePageTitle": "Ta'mirlash narxini hisoblagich",
+    "pricePerUnit": "{price} / {unit}",
+    "servicePrice": "{service}: {price}"
   },
   "marketplaceRequest": {
     "createdAt": "Yaratildi: {date}",
@@ -660,7 +662,8 @@
     "servicesTitle": "Usta xizmatlari",
     "noServices": "Usta hali xizmat qo'shmagan.",
     "worksTitle": "Usta ishlari",
-    "viewProfile": "Profilni ko'rish"
+    "viewProfile": "Profilni ko'rish",
+    "servicePriceNote": "Narxlar — ish birligi uchun (m², m, dona), materiallarsiz."
   },
   "contractorProfile": {
     "title": "Usta profili",
@@ -712,7 +715,8 @@
     "photoFormatsHint": "JPG, PNG yoki WebP, 5 MB gacha",
     "photoTooLarge": "Fayl juda katta. Maksimal hajm — 5 MB.",
     "photoUploadError": "Fotosuratni yuklab bo'lmadi. Qayta urinib ko'ring.",
-    "photoDeleteError": "Fotosuratni o'chirib bo'lmadi. Qayta urinib ko'ring."
+    "photoDeleteError": "Fotosuratni o'chirib bo'lmadi. Qayta urinib ko'ring.",
+    "priceHint": "1 {unit} uchun narx — faqat ish, materiallarsiz. «dan», «gacha» yoki ikkalasini ko‘rsatish mumkin."
   },
   "portfolio": {
     "reorderAriaLabel": "Tartibni o'zgartirish",
@@ -1182,5 +1186,18 @@
         "period": "Tugash vaqti boshlanishdan keyin bo‘lishi kerak"
       }
     }
+  },
+  "estimateBreakdown": {
+    "title": "Narx nimalardan iborat",
+    "yourPricesBadge": "sizning narxlaringiz: {count}",
+    "lead": "Hisoblangan summa {total} {currency} — ± oraliqdan oldin, tanlangan pardozlash darajasi bo‘yicha.",
+    "areaNote": "Hajmlar taxminiy — maydon bo‘yicha hisoblangan. Aniqroq — konstruktordagi reja bo‘yicha.",
+    "priceFor": "{unit} narxi: {name}",
+    "multiplierHint": "Uy holati va turi uchun koeffitsiyent",
+    "ourPrice": "bizning narx: {price}",
+    "restore": "qaytarish",
+    "groupMaterials": "va shu guruh materiallari ≈ {sum} {currency}",
+    "editHint": "O‘z narxingizni bilasizmi? Uni biznikining o‘rniga yozing — smeta qayta hisoblanadi. Narxlaringiz faqat shu brauzerda saqlanadi.",
+    "resetAll": "Narxlarimni tiklash ({count})"
   }
 }
