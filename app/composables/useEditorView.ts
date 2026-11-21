@@ -17,6 +17,10 @@ export function useEditorView() {
   // zoom/pan под фактические границы здания (см. секцию 19: "Fit должен
   // использовать реальные bounds, а не случайный viewport").
   const fitToken = useState<number>('editor-view-fit-token', () => 0)
+  // Инкрементируется по нажатию "План" в навигации проекта, когда план уже
+  // открыт: Builder закрывает открытые панели (смета, список комнат,
+  // свойства) — переход на тот же адрес сам ничего бы не сделал.
+  const closePanelsToken = useState<number>('editor-view-close-panels-token', () => 0)
   // Курсорная позиция в метрах Building-координат — для status bar (X/Y).
   const cursorPosition = useState<{ x: number, z: number } | null>('editor-view-cursor', () => null)
 
@@ -51,6 +55,10 @@ export function useEditorView() {
     fitToken.value++
   }
 
+  function requestClosePanels() {
+    closePanelsToken.value++
+  }
+
   function toggleDimensions() {
     showDimensions.value = !showDimensions.value
   }
@@ -61,6 +69,7 @@ export function useEditorView() {
     panY,
     showDimensions,
     fitToken,
+    closePanelsToken,
     cursorPosition,
     roomDrawActive,
     activateRoomDraw,
@@ -69,6 +78,7 @@ export function useEditorView() {
     zoomOut,
     setZoom,
     requestFit,
+    requestClosePanels,
     toggleDimensions,
   }
 }

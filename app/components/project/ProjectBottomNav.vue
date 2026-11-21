@@ -8,6 +8,13 @@
 defineProps<{ projectId: string }>()
 
 const { t } = useI18n()
+
+// Метка на <html>: Builder поднимает свои нижние панели (смета, комнаты,
+// свойства) над этим меню, а не поверх него — иначе, пока панель открыта,
+// до "План / Работы / Смета" не дотянуться.
+const MARK = 'has-project-bottom-nav'
+onMounted(() => document.documentElement.classList.add(MARK))
+onBeforeUnmount(() => document.documentElement.classList.remove(MARK))
 </script>
 
 <template>
@@ -32,7 +39,10 @@ const { t } = useI18n()
        backdrop (z-index:25, см. Builder.vue) — когда пользователь выделяет
        объект на mobile и открывается sheet со свойствами, он должен
        перекрывать эту навигацию, а не наоборот. */
-    z-index: 20;
+    /* Выше затемнения нижних панелей Builder'а (z-index:25) и самих панелей
+       (30): панели на странице проекта открываются над этим меню (см.
+       Builder.vue, has-project-bottom-nav), а меню остаётся нажимаемым. */
+    z-index: 35;
     background: var(--color-surface);
     border-top: 1px solid var(--color-border);
     padding: var(--space-2) var(--space-2) max(var(--space-2), env(safe-area-inset-bottom));

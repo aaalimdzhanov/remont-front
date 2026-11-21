@@ -6,34 +6,33 @@
 // не отдельный activeTab state) — переживает refresh, прямой заход по URL,
 // browser back/forward сам по себе, потому что источник истины — useRoute().
 //
-// variant="top" (desktop, без изменений с прошлой задачи) — 3 компактных
-// pill-таба: План/Работы/Расчёты. "Проект" здесь по-прежнему не добавлен —
+// variant="top" (desktop) — 3 компактных pill-таба: План/Работы/Смета. "Проект" здесь по-прежнему не добавлен —
 // на desktop рядом уже есть отдельная "← Проекты" ссылка (EditorHeader.vue/
 // WorkBuilderHeader.vue), дублировать её внутри этого же ряда незачем.
 //
-// variant="bottom" (mobile bottom nav, см. ProjectBottomNav.vue и mobile UX
-// reference) — 4 пункта с иконками: Проекты (реальная ссылка на /projects —
-// список проектов, ЭТО не то же самое, что "План", у него другой route и он
-// никогда не бывает "активным" на этой странице) / План / Работы / Расчёты.
-// На mobile отдельной "← Проекты" ссылки в этом месте экрана нет, поэтому
-// здесь она уместна как полноценный четвёртый пункт, а не дублирование.
+// variant="bottom" (mobile bottom nav, см. ProjectBottomNav.vue) — те же
+// пункты с иконками: План / Работы / Смета. "Проекты" здесь нет: в шапке
+// редактора на телефоне уже есть "← Проекты", второй такой пункт внизу был
+// дублем.
 const props = withDefaults(defineProps<{ projectId: string, variant?: 'top' | 'bottom' }>(), {
   variant: 'top',
 })
 
 const route = useRoute()
 const isWorksActive = computed(() => isWorksRouteActive(route.path))
+const { requestClosePanels } = useEditorView()
+
+// "План" на самой странице плана: переход на тот же адрес ничего не делает,
+// поэтому просим Builder закрыть открытые панели и показать сам план.
+function onPlanClick() {
+  if (!isWorksActive.value) requestClosePanels()
+}
 const { t } = useI18n()
 </script>
 
 <template>
   <nav class="project-nav" :class="`project-nav--${variant}`" :aria-label="t('builder.navSections')">
-    <NuxtLink v-if="variant === 'bottom'" to="/projects" class="project-nav__tab">
-      <UiIcon name="folder" :size="20" />
-      {{ t('navigation.projects') }}
-    </NuxtLink>
-
-    <NuxtLink :to="`/projects/${props.projectId}`" class="project-nav__tab" :class="{ 'project-nav__tab--active': !isWorksActive }">
+    <NuxtLink :to="`/projects/${props.projectId}`" class="project-nav__tab" :class="{ 'project-nav__tab--active': !isWorksActive }" @click="onPlanClick">
       <UiIcon v-if="variant === 'bottom'" name="room" :size="20" />
       {{ t('builder.tabPlan') }}
     </NuxtLink>
@@ -43,10 +42,13 @@ const { t } = useI18n()
       {{ t('builder.tabWorks') }}
     </NuxtLink>
 
-    <span class="project-nav__tab project-nav__tab--disabled" aria-disabled="true" :title="t('builder.comingSoon')">
-      <UiIcon v-if="variant === 'bottom'" name="grid" :size="20" />
-      {{ t('builder.tabCalculations') }}
-    </span>
+    <!-- "Смета" — смета по плану на странице плана (?estimate=1, см.
+         Builder.vue): на телефоне открывается нижней панелью, на desktop —
+         прокрутка к карточке сметы. Отдельной страницы у сметы нет. -->
+    <NuxtLink :to="{ path: `/projects/${props.projectId}`, query: { estimate: '1' } }" class="project-nav__tab">
+      <UiIcon v-if="variant === 'bottom'" name="calculator" :size="20" />
+      {{ t('builder.tabEstimate') }}
+    </NuxtLink>
   </nav>
 </template>
 
@@ -84,7 +86,7 @@ const { t } = useI18n()
   white-space: nowrap;
 }
 
-.project-nav__tab:not(.project-nav__tab--disabled):hover {
+.project-nav__tab:hover {
   background: var(--color-surface-subtle);
   color: var(--color-text);
 }
@@ -92,10 +94,5 @@ const { t } = useI18n()
 .project-nav__tab--active {
   background: var(--color-primary);
   color: #fff;
-}
-
-.project-nav__tab--disabled {
-  color: var(--color-text-muted);
-  cursor: not-allowed;
 }
 </style>

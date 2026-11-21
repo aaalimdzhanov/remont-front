@@ -396,8 +396,6 @@
     "navSectionsMobile": "Разделы проекта (мобильная навигация)",
     "tabPlan": "План",
     "tabWorks": "Работы",
-    "tabCalculations": "Расчёты",
-    "comingSoon": "Скоро",
     "worksCta": {
       "button": "Добавить работы"
     },
@@ -507,7 +505,8 @@
       "total": "Итого {area} м²",
       "edit": "Изменить",
       "closeAriaLabel": "Закрыть список комнат"
-    }
+    },
+    "tabEstimate": "Смета"
   },
   "marketplace": {
     "priceNotSpecified": "Цена не указана",

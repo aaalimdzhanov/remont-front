@@ -3,7 +3,7 @@ import { PLAN_ESTIMATE_KEY, usePlanEstimate } from '~/composables/usePlanEstimat
 import { parsePlanEstimateQuery } from '~/utils/planEstimate'
 
 const { document: buildingDocument, hasBuilding, createBuilding, cancelPlacingOpening, deleteSelected, selectedObject, clearSelection, pendingOpeningType, canUndo, canRedo, undo, redo } = useBuilding()
-const { showDimensions, toggleDimensions, roomDrawActive, deactivateRoomDraw } = useEditorView()
+const { showDimensions, toggleDimensions, roomDrawActive, deactivateRoomDraw, closePanelsToken } = useEditorView()
 const { t } = useI18n()
 
 const width = ref(10)
@@ -50,6 +50,27 @@ function closeSheets() {
   roomsSheetOpen.value = false
   clearSelection()
 }
+// ?estimate=1 — пункт "Смета" навигации проекта (ProjectNavigation): на
+// <1100px открыть смету нижней панелью, на desktop — прокрутить к карточке
+// сметы в сайдбаре. Параметр потом убирается из адреса (повторный тап по
+// "Смета" снова его добавит и снова сработает).
+const estimateCardRef = ref<HTMLElement | null>(null)
+const router = useRouter()
+watch(() => route.query.estimate, async (value) => {
+  if (value !== '1') return
+  const narrow = typeof window !== 'undefined' && (window.matchMedia?.('(max-width: 1100px)').matches ?? false)
+  if (narrow) openEstimateSheet()
+  else {
+    await nextTick()
+    estimateCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  const { estimate: _estimate, ...rest } = route.query
+  void router.replace({ query: rest })
+}, { immediate: true })
+
+// "План" в навигации проекта, когда план уже открыт: закрыть панели.
+watch(closePanelsToken, () => closeSheets())
+
 // Выбор объекта (в т.ч. тап по названию комнаты в списке) открывает его
 // свойства — остальные панели закрываются.
 watch(selectedObject, (value) => {
@@ -375,7 +396,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           </button>
           <BuilderPropertiesPanel />
         </div>
-        <div class="builder__estimate" :class="{ 'builder__estimate--sheet': estimateSheetOpen }">
+        <div ref="estimateCardRef" class="builder__estimate" :class="{ 'builder__estimate--sheet': estimateSheetOpen }">
           <button
             v-if="estimateSheetOpen"
             type="button"
@@ -843,6 +864,19 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     inset: 0;
     z-index: 25;
     background: rgba(37, 37, 37, 0.28);
+  }
+}
+
+/* Страница проекта на телефоне: внизу меню "План / Работы / Смета"
+   (ProjectBottomNav, ставит класс has-project-bottom-nav на <html>). Нижние
+   панели открываются над ним, а не поверх: меню остаётся видимым, и "План"
+   закрывает открытую панель. 69px — высота меню (52px таб + отступы). */
+@media (max-width: 767px) {
+  :global(html.has-project-bottom-nav) .builder__estimate--sheet,
+  :global(html.has-project-bottom-nav) .builder__rooms--sheet,
+  :global(html.has-project-bottom-nav) .builder__properties--sheet {
+    bottom: calc(69px + env(safe-area-inset-bottom));
+    max-height: calc(85vh - 69px);
   }
 }
 

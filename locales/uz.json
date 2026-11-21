@@ -396,8 +396,6 @@
     "navSectionsMobile": "Loyiha bo'limlari (mobil navigatsiya)",
     "tabPlan": "Reja",
     "tabWorks": "Ishlar",
-    "tabCalculations": "Hisob-kitoblar",
-    "comingSoon": "Tez orada",
     "worksCta": {
       "button": "Ishlar qo'shish"
     },
@@ -507,7 +505,8 @@
       "total": "Jami {area} m²",
       "edit": "O‘zgartirish",
       "closeAriaLabel": "Xonalar ro‘yxatini yopish"
-    }
+    },
+    "tabEstimate": "Smeta"
   },
   "marketplace": {
     "priceNotSpecified": "Narx ko'rsatilmagan",

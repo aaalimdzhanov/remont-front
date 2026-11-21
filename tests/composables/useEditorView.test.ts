@@ -67,3 +67,13 @@ describe('useEditorView — roomDrawActive (room draw mode, reset when leaving 2
     expect(roomDrawActive.value).toBe(false)
   })
 })
+
+describe('useEditorView — close panels request', () => {
+  it('requestClosePanels bumps the token Builder watches', async () => {
+    const { useEditorView } = await import('~/composables/useEditorView')
+    const v = useEditorView()
+    const before = v.closePanelsToken.value
+    v.requestClosePanels()
+    expect(v.closePanelsToken.value).toBe(before + 1)
+  })
+})
