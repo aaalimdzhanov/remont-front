@@ -6,6 +6,7 @@ import {
   moveSlide,
   slideImageError,
   slideStatus,
+  toggleSlideAudience,
   validateSlideForm,
 } from '~/utils/adminSlides'
 
@@ -27,9 +28,12 @@ describe('slide rules (зеркало remon-back domain/slide)', () => {
   })
 
   it('form: lengths, link, order, period', () => {
-    const ok = { title: 'Ремонт', subtitle: '', linkUrl: '', sortOrder: '0', startsAt: '', endsAt: '' }
+    const ok = { titleRu: 'Ремонт', titleUz: '', subtitleRu: '', subtitleUz: '', linkUrl: '', audiences: ['guest'] as const, sortOrder: '0', startsAt: '', endsAt: '' }
     expect(validateSlideForm(ok)).toEqual({})
-    expect(validateSlideForm({ ...ok, title: 'я'.repeat(201) }).title).toBe('admin.slides.errors.titleLength')
+    expect(validateSlideForm({ ...ok, titleRu: 'я'.repeat(201) }).titleRu).toBe('admin.slides.errors.titleLength')
+    expect(validateSlideForm({ ...ok, titleUz: 'o‘'.repeat(101) }).titleUz).toBe('admin.slides.errors.titleLength')
+    expect(validateSlideForm({ ...ok, subtitleUz: 'x'.repeat(501) }).subtitleUz).toBe('admin.slides.errors.subtitleLength')
+    expect(validateSlideForm({ ...ok, audiences: [] }).audiences).toBe('admin.slides.errors.audiences')
     expect(validateSlideForm({ ...ok, linkUrl: 'ftp://x' }).linkUrl).toBe('admin.slides.errors.link')
     expect(validateSlideForm({ ...ok, sortOrder: '-1' }).sortOrder).toBe('admin.validation.sortOrder')
     expect(validateSlideForm({ ...ok, startsAt: '2026-12-02T00:00', endsAt: '2026-12-01T00:00' }).endsAt).toBe('admin.slides.errors.period')
@@ -58,5 +62,13 @@ describe('slide rules (зеркало remon-back domain/slide)', () => {
     expect(moveSlide(slides, 'c', -1)).toEqual([{ id: 'c', sortOrder: 1 }, { id: 'b', sortOrder: 2 }])
     expect(moveSlide(slides, 'a', -1)).toEqual([])
     expect(moveSlide([{ id: 'a', sortOrder: 0 }, { id: 'b', sortOrder: 1 }], 'a', 1)).toEqual([{ id: 'b', sortOrder: 0 }, { id: 'a', sortOrder: 1 }])
+  })
+})
+
+describe('toggleSlideAudience', () => {
+  it('toggles and keeps the backend order guest, client, contractor', () => {
+    expect(toggleSlideAudience(['contractor'], 'guest')).toEqual(['guest', 'contractor'])
+    expect(toggleSlideAudience(['guest', 'client', 'contractor'], 'client')).toEqual(['guest', 'contractor'])
+    expect(toggleSlideAudience(['guest'], 'guest')).toEqual([])
   })
 })

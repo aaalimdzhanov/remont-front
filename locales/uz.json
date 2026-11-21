@@ -1167,6 +1167,16 @@
       "notUploadedYet": "Saqlaganda yuklanadi",
       "title": "Sarlavha",
       "subtitle": "Kichik sarlavha",
+      "langRu": "ruscha",
+      "langUz": "o‘zbekcha",
+      "langHint": "Bir tilda bo‘sh bo‘lsa — ikkinchi tildagi matn ko‘rsatiladi. Ikkalasida ham bo‘sh bo‘lsa — faqat rasm.",
+      "audienceLabel": "Kimga ko‘rsatish",
+      "audience": {
+        "guest": "Mehmonlarga (kirmaganlar)",
+        "client": "Mijozlarga",
+        "contractor": "Ustalarga"
+      },
+      "audienceOnly": "Ko‘radi: {list}",
       "noTitle": "Sarlavhasiz",
       "link": "Bosilganda havola",
       "linkHint": "Sayt sahifasi (/marketplace) yoki to‘liq manzil https://… Bo‘sh — slayd bosilmaydi.",
@@ -1195,7 +1205,8 @@
         "titleLength": "200 belgidan oshmasin",
         "subtitleLength": "500 belgidan oshmasin",
         "link": "/ bilan boshlanadigan yo‘l yoki http(s):// manzil",
-        "period": "Tugash vaqti boshlanishdan keyin bo‘lishi kerak"
+        "period": "Tugash vaqti boshlanishdan keyin bo‘lishi kerak",
+        "audiences": "Kamida bitta guruhni tanlang"
       }
     },
     "users": {

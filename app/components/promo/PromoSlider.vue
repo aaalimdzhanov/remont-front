@@ -10,17 +10,19 @@
 // Механика (autoplay/свайп/пауза) — composables/useAutoSlider.ts.
 import type { DraftSummary } from '~/utils/builderDraft'
 import { useAutoSlider } from '~/composables/useAutoSlider'
-import { getPublicSlides } from '~/api/slides'
-import { isBannerOnly, isExternalPromoLink, promoItems, type PromoAudience, type PromoItem, type PromoSlideId, type RemotePromoSlide } from '~/utils/promoSlides'
+import { getPublicSlides, type PublicSlide } from '~/api/slides'
+import { isBannerOnly, isExternalPromoLink, promoItems, type PromoAudience, type PromoItem, type PromoSlideId } from '~/utils/promoSlides'
 
 const props = defineProps<{ audience: PromoAudience }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 // Слайды из админки (GET /api/v1/slides) идут первыми, затем встроенные по
 // роли. Ошибка загрузки — не ошибка страницы: остаются встроенные.
-const remoteSlides = ref<RemotePromoSlide[]>([])
-const slides = computed<PromoItem[]>(() => promoItems(remoteSlides.value, props.audience))
+// Аудитория и язык выбираются здесь (ответ один для всех): смена языка не
+// перезапрашивает слайды.
+const remoteSlides = ref<PublicSlide[]>([])
+const slides = computed<PromoItem[]>(() => promoItems(remoteSlides.value, props.audience, locale.value))
 const slider = useAutoSlider(() => slides.value.length)
 const { active } = slider
 

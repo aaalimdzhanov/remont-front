@@ -19,9 +19,9 @@ vi.mock('~/api/client', () => ({
 const { useAdminSlides } = await import('~/composables/useAdminSlides')
 
 function slide(id: string, sortOrder: number, extra: Record<string, unknown> = {}) {
-  return { id, sortOrder, imageUrl: `${id}.webp`, mobileImageUrl: null, title: null, subtitle: null, linkUrl: null, isActive: true, startsAt: null, endsAt: null, visibleNow: true, updatedAt: 'u', ...extra }
+  return { id, sortOrder, imageUrl: `${id}.webp`, mobileImageUrl: null, titleRu: null, titleUz: null, subtitleRu: null, subtitleUz: null, linkUrl: null, audiences: ['guest', 'client', 'contractor'], isActive: true, startsAt: null, endsAt: null, visibleNow: true, updatedAt: 'u', ...extra }
 }
-const fields = { title: null, subtitle: null, linkUrl: null, sortOrder: 0, isActive: true, startsAt: null, endsAt: null }
+const fields = { titleRu: null, titleUz: null, subtitleRu: null, subtitleUz: null, linkUrl: null, audiences: ['guest', 'client', 'contractor'] as ('guest' | 'client' | 'contractor')[], sortOrder: 0, isActive: true, startsAt: null, endsAt: null }
 const file = { name: 'a.webp' } as File
 
 beforeEach(() => {
@@ -57,12 +57,12 @@ describe('useAdminSlides', () => {
     api.listAdminSlides.mockResolvedValueOnce([slide('a', 0, { mobileImageUrl: 'm.webp' })])
     const s = useAdminSlides()
     await s.load()
-    api.updateAdminSlide.mockResolvedValueOnce(slide('a', 0, { title: 'T', mobileImageUrl: 'm.webp' }))
+    api.updateAdminSlide.mockResolvedValueOnce(slide('a', 0, { titleRu: 'T', mobileImageUrl: 'm.webp' }))
     api.setAdminSlideImage.mockRejectedValueOnce({ status: 413, code: 'image_too_large', message: 'x' })
     const err = await s.save('a', fields, { image: file, mobile: null, removeMobile: true })
     expect(err?.code).toBe('image_too_large')
     expect(api.deleteAdminSlideMobileImage).not.toHaveBeenCalled()
-    expect(s.slides.value[0]!.title).toBe('T')
+    expect(s.slides.value[0]!.titleRu).toBe('T')
   })
 
   it('move saves only slides whose order changed', async () => {

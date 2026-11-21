@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { PublicSlide } from '~/api/slides'
 import { promoAudience, promoSlidesFor } from '~/utils/promoSlides'
 
 describe('promoAudience', () => {
@@ -35,13 +36,40 @@ describe('promoSlidesFor', () => {
 })
 
 describe('admin slides in the promo slider', () => {
-  const remote = { id: 's1', imageUrl: 'a.jpg', mobileImageUrl: null, title: 'Акция', subtitle: null, linkUrl: '/marketplace' }
+  const remote = {
+    id: 's1', imageUrl: 'a.jpg', mobileImageUrl: null,
+    titleRu: 'Акция', titleUz: null, subtitleRu: null, subtitleUz: null,
+    linkUrl: '/marketplace', audiences: ['guest', 'client', 'contractor'],
+  } satisfies PublicSlide
 
   it('admin slides come first, then the built-in ones for the audience', async () => {
     const { promoItems } = await import('~/utils/promoSlides')
-    const items = promoItems([remote], 'contractor')
+    const items = promoItems([remote], 'contractor', 'ru')
     expect(items.map(i => i.key)).toEqual(['remote-s1', 'masterWorkwear', 'masterTools'])
-    expect(promoItems([], 'guest').every(i => i.kind === 'builtin')).toBe(true)
+    expect(promoItems([], 'guest', 'ru').every(i => i.kind === 'builtin')).toBe(true)
+  })
+
+  it('shows an admin slide only to its audiences', async () => {
+    const { promoItems } = await import('~/utils/promoSlides')
+    const forMasters = { ...remote, id: 'm', audiences: ['contractor'] } satisfies PublicSlide
+    const keys = (a: 'guest' | 'client' | 'contractor') => promoItems([forMasters], a, 'ru').filter(i => i.kind === 'remote').map(i => i.key)
+    expect(keys('contractor')).toEqual(['remote-m'])
+    expect(keys('guest')).toEqual([])
+    expect(keys('client')).toEqual([])
+  })
+
+  it('picks the site language for the whole slide, falling back to the other one', async () => {
+    const { localizePromoSlide } = await import('~/utils/promoSlides')
+    const both = { ...remote, titleUz: 'Aksiya', subtitleRu: 'Скидка', subtitleUz: null } satisfies PublicSlide
+    // uz-заголовок есть → весь слайд на uz, русский подзаголовок не подмешивается.
+    expect(localizePromoSlide(both, 'uz')).toMatchObject({ title: 'Aksiya', subtitle: null })
+    expect(localizePromoSlide(both, 'ru')).toMatchObject({ title: 'Акция', subtitle: 'Скидка' })
+    // На uz пусто (пробелы не считаются) → русский текст.
+    expect(localizePromoSlide({ ...remote, titleUz: '  ' }, 'uz')).toMatchObject({ title: 'Акция', subtitle: null })
+    // Только uz → ru-посетитель видит uz, а не пустой баннер.
+    expect(localizePromoSlide({ ...remote, titleRu: null, titleUz: 'Aksiya' }, 'ru').title).toBe('Aksiya')
+    // Пусто везде — баннер без текста.
+    expect(localizePromoSlide({ ...remote, titleRu: null }, 'uz')).toMatchObject({ title: null, subtitle: null })
   })
 
   it('external links vs site paths; banner-only slides', async () => {

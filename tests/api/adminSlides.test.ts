@@ -8,10 +8,10 @@ vi.mock('~/api/client', () => ({
 const api = await import('~/api/adminSlides')
 
 const dto = {
-  id: 's1', image_url: 'http://x/a.webp', mobile_image_url: null, title: 'Ремонт', subtitle: null, link_url: '/marketplace',
+  id: 's1', image_url: 'http://x/a.webp', mobile_image_url: null, title_ru: 'Ремонт', title_uz: 'Ta’mir', subtitle_ru: null, subtitle_uz: null, link_url: '/marketplace', audiences: ['client', 'contractor'],
   sort_order: 0, is_active: true, starts_at: null, ends_at: null, visible_now: true, created_at: 'c', updated_at: 'u',
 }
-const fields = { title: 'Ремонт', subtitle: null, linkUrl: '/marketplace', sortOrder: 2, isActive: false, startsAt: '2026-12-01T00:00:00.000Z', endsAt: null }
+const fields = { titleRu: 'Ремонт', titleUz: null, subtitleRu: null, subtitleUz: 'Chegirma', linkUrl: '/marketplace', audiences: ['guest', 'contractor'] as const, sortOrder: 2, isActive: false, startsAt: '2026-12-01T00:00:00.000Z', endsAt: null }
 
 beforeEach(() => {
   apiFetchMock.mockReset()
@@ -21,7 +21,7 @@ beforeEach(() => {
 describe('admin slides api (см. remon-back slide_handler.go)', () => {
   it('maps a slide', async () => {
     apiFetchMock.mockResolvedValueOnce([dto])
-    expect((await api.listAdminSlides())[0]).toMatchObject({ id: 's1', imageUrl: 'http://x/a.webp', linkUrl: '/marketplace', visibleNow: true })
+    expect((await api.listAdminSlides())[0]).toMatchObject({ id: 's1', imageUrl: 'http://x/a.webp', titleRu: 'Ремонт', titleUz: 'Ta’mir', linkUrl: '/marketplace', audiences: ['client', 'contractor'], visibleNow: true })
     expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/admin/slides')
   })
 
@@ -33,8 +33,12 @@ describe('admin slides api (см. remon-back slide_handler.go)', () => {
     expect(opts.method).toBe('POST')
     const form = opts.body as FormData
     expect(form.get('file')).toBeInstanceOf(File)
-    expect(form.get('title')).toBe('Ремонт')
-    expect(form.has('subtitle')).toBe(false)
+    expect(form.get('title_ru')).toBe('Ремонт')
+    expect(form.has('title_uz')).toBe(false)
+    expect(form.has('subtitle_ru')).toBe(false)
+    expect(form.get('subtitle_uz')).toBe('Chegirma')
+    // Повторяющееся поле, не через запятую.
+    expect(form.getAll('audiences')).toEqual(['guest', 'contractor'])
     expect(form.get('sort_order')).toBe('2')
     expect(form.get('is_active')).toBe('false')
     expect(form.get('starts_at')).toBe('2026-12-01T00:00:00.000Z')
@@ -45,7 +49,7 @@ describe('admin slides api (см. remon-back slide_handler.go)', () => {
     await api.updateAdminSlide('s1', fields)
     expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/admin/slides/s1', {
       method: 'PUT',
-      body: { title: 'Ремонт', subtitle: null, link_url: '/marketplace', sort_order: 2, is_active: false, starts_at: '2026-12-01T00:00:00.000Z', ends_at: null },
+      body: { title_ru: 'Ремонт', title_uz: null, subtitle_ru: null, subtitle_uz: 'Chegirma', link_url: '/marketplace', audiences: ['guest', 'contractor'], sort_order: 2, is_active: false, starts_at: '2026-12-01T00:00:00.000Z', ends_at: null },
     })
   })
 
@@ -66,9 +70,9 @@ describe('admin slides api (см. remon-back slide_handler.go)', () => {
 describe('public slides api', () => {
   it('GET /api/v1/slides without auth, mapped to camelCase', async () => {
     const { getPublicSlides } = await import('~/api/slides')
-    apiFetchMock.mockResolvedValueOnce([{ id: 's1', image_url: 'a.jpg', mobile_image_url: 'm.jpg', title: 'T', subtitle: null, link_url: null }])
+    apiFetchMock.mockResolvedValueOnce([{ id: 's1', image_url: 'a.jpg', mobile_image_url: 'm.jpg', title_ru: 'T', title_uz: null, subtitle_ru: null, subtitle_uz: 'S', link_url: null, audiences: ['guest'] }])
     const items = await getPublicSlides()
     expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/slides', { auth: false, signal: undefined })
-    expect(items).toEqual([{ id: 's1', imageUrl: 'a.jpg', mobileImageUrl: 'm.jpg', title: 'T', subtitle: null, linkUrl: null }])
+    expect(items).toEqual([{ id: 's1', imageUrl: 'a.jpg', mobileImageUrl: 'm.jpg', titleRu: 'T', titleUz: null, subtitleRu: null, subtitleUz: 'S', linkUrl: null, audiences: ['guest'] }])
   })
 })

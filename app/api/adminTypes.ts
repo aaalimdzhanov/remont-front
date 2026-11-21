@@ -1,3 +1,4 @@
+import type { SlideAudience } from './slides'
 // Типы Admin API (/api/v1/admin/*, см. remon-back
 // internal/delivery/handler/admin_catalog_dto.go). Отдельный файл, а не
 // types.ts: это внутренний раздел, остальному приложению он не нужен.
@@ -241,9 +242,12 @@ export interface AdminSlideDto {
   id: string
   image_url: string
   mobile_image_url: string | null
-  title: string | null
-  subtitle: string | null
+  title_ru: string | null
+  title_uz: string | null
+  subtitle_ru: string | null
+  subtitle_uz: string | null
   link_url: string | null
+  audiences: SlideAudience[]
   sort_order: number
   is_active: boolean
   starts_at: string | null
@@ -257,9 +261,12 @@ export interface AdminSlide {
   id: string
   imageUrl: string
   mobileImageUrl: string | null
-  title: string | null
-  subtitle: string | null
+  titleRu: string | null
+  titleUz: string | null
+  subtitleRu: string | null
+  subtitleUz: string | null
   linkUrl: string | null
+  audiences: SlideAudience[]
   sortOrder: number
   isActive: boolean
   startsAt: string | null
@@ -271,9 +278,13 @@ export interface AdminSlide {
 
 // Все редактируемые поля слайда (PUT — полная замена; null очищает).
 export interface AdminSlideFields {
-  title: string | null
-  subtitle: string | null
+  titleRu: string | null
+  titleUz: string | null
+  subtitleRu: string | null
+  subtitleUz: string | null
   linkUrl: string | null
+  // Непустой список; в PUT обязателен (backend отвечает 400 на []).
+  audiences: SlideAudience[]
   sortOrder: number
   isActive: boolean
   startsAt: string | null

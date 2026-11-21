@@ -3,6 +3,7 @@
 // показа, перевод между <input type="datetime-local"> и RFC 3339,
 // перестановка порядка.
 import type { AdminSlide } from '~/api/adminTypes'
+import { SLIDE_AUDIENCES, type SlideAudience } from '~/api/slides'
 
 export const SLIDE_TITLE_MAX = 200
 export const SLIDE_SUBTITLE_MAX = 500
@@ -35,9 +36,12 @@ function charCount(value: string): number {
 }
 
 export interface SlideForm {
-  title: string
-  subtitle: string
+  titleRu: string
+  titleUz: string
+  subtitleRu: string
+  subtitleUz: string
   linkUrl: string
+  audiences: readonly SlideAudience[]
   sortOrder: string
   startsAt: string // datetime-local
   endsAt: string // datetime-local
@@ -45,8 +49,11 @@ export interface SlideForm {
 
 export function validateSlideForm(f: SlideForm): Record<string, string> {
   const e: Record<string, string> = {}
-  if (charCount(f.title.trim()) > SLIDE_TITLE_MAX) e.title = 'admin.slides.errors.titleLength'
-  if (charCount(f.subtitle.trim()) > SLIDE_SUBTITLE_MAX) e.subtitle = 'admin.slides.errors.subtitleLength'
+  if (charCount(f.titleRu.trim()) > SLIDE_TITLE_MAX) e.titleRu = 'admin.slides.errors.titleLength'
+  if (charCount(f.titleUz.trim()) > SLIDE_TITLE_MAX) e.titleUz = 'admin.slides.errors.titleLength'
+  if (charCount(f.subtitleRu.trim()) > SLIDE_SUBTITLE_MAX) e.subtitleRu = 'admin.slides.errors.subtitleLength'
+  if (charCount(f.subtitleUz.trim()) > SLIDE_SUBTITLE_MAX) e.subtitleUz = 'admin.slides.errors.subtitleLength'
+  if (f.audiences.length === 0) e.audiences = 'admin.slides.errors.audiences'
   if (f.linkUrl.trim() && !isValidSlideLink(f.linkUrl.trim())) e.linkUrl = 'admin.slides.errors.link'
   if (!/^\d+$/.test(f.sortOrder.trim())) e.sortOrder = 'admin.validation.sortOrder'
   const start = localInputToIso(f.startsAt)
@@ -108,12 +115,35 @@ export function moveSlide<T extends { id: string, sortOrder: number }>(slides: T
 
 export function slideFieldsOf(s: AdminSlide) {
   return {
-    title: s.title,
-    subtitle: s.subtitle,
+    titleRu: s.titleRu,
+    titleUz: s.titleUz,
+    subtitleRu: s.subtitleRu,
+    subtitleUz: s.subtitleUz,
     linkUrl: s.linkUrl,
+    audiences: [...s.audiences],
     sortOrder: s.sortOrder,
     isActive: s.isActive,
     startsAt: s.startsAt,
     endsAt: s.endsAt,
   }
+}
+
+// Отмеченные аудитории в порядке guest, client, contractor (как хранит
+// backend) — чтобы список в форме не зависел от порядка кликов.
+export function toggleSlideAudience(list: readonly SlideAudience[], audience: SlideAudience): SlideAudience[] {
+  const next = list.includes(audience) ? list.filter(a => a !== audience) : [...list, audience]
+  return SLIDE_AUDIENCES.filter(a => next.includes(a))
+}
+
+export function isAllAudiences(list: readonly SlideAudience[]): boolean {
+  return SLIDE_AUDIENCES.every(a => list.includes(a))
+}
+
+// Заголовок для карточки в админке: русский, иначе узбекский.
+export function adminSlideTitle(s: Pick<AdminSlide, 'titleRu' | 'titleUz'>): string | null {
+  return s.titleRu?.trim() || s.titleUz?.trim() || null
+}
+
+export function adminSlideSubtitle(s: Pick<AdminSlide, 'subtitleRu' | 'subtitleUz'>): string | null {
+  return s.subtitleRu?.trim() || s.subtitleUz?.trim() || null
 }

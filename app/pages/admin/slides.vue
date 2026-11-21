@@ -1,17 +1,23 @@
 <script setup lang="ts">
 // /admin/slides — слайдер главной: картинка (обязательна), мобильная
-// картинка для узких экранов, заголовок, подзаголовок, ссылка по клику,
-// порядок, вкл/выкл и период показа [с, по). Публично показываются
+// картинка для узких экранов, заголовок и подзаголовок на ru/uz, кому
+// показывать (гость/клиент/мастер), ссылка по клику, порядок, вкл/выкл и
+// период показа [с, по). Публично показываются
 // включённые слайды, у которых сейчас идёт период (GET /api/v1/slides).
 import type { AdminSlide, AdminSlideFields } from '~/api/adminTypes'
 import type { ApiError } from '~/api/types'
+import { SLIDE_AUDIENCES, type SlideAudience } from '~/api/slides'
 import { adminErrorText } from '~/utils/adminCatalog'
 import {
   SLIDE_SUBTITLE_MAX,
   SLIDE_TITLE_MAX,
+  adminSlideSubtitle,
+  adminSlideTitle,
+  isAllAudiences,
   isoToLocalInput,
   localInputToIso,
   slideStatus,
+  toggleSlideAudience,
   validateSlideForm,
 } from '~/utils/adminSlides'
 
@@ -66,15 +72,28 @@ const formOpen = ref(false)
 const saving = ref(false)
 const saveError = ref<ApiError | null>(null)
 const errors = ref<Record<string, string>>({})
-const form = reactive({ title: '', subtitle: '', linkUrl: '', sortOrder: '0', isActive: true, startsAt: '', endsAt: '' })
+const form = reactive({
+  titleRu: '', titleUz: '', subtitleRu: '', subtitleUz: '', linkUrl: '',
+  audiences: [...SLIDE_AUDIENCES] as SlideAudience[],
+  sortOrder: '0', isActive: true, startsAt: '', endsAt: '',
+})
+
+// Кому показывать — для карточки: пусто, если всем (обычный случай).
+function audiencesText(list: readonly SlideAudience[]): string | null {
+  if (isAllAudiences(list)) return null
+  return list.map(a => t(`admin.slides.audience.${a}`)).join(', ')
+}
 const imageFile = ref<File | null>(null)
 const mobileFile = ref<File | null>(null)
 const removeMobile = ref(false)
 
 function openForm(item: AdminSlide | null) {
   editing.value = item
-  form.title = item?.title ?? ''
-  form.subtitle = item?.subtitle ?? ''
+  form.titleRu = item?.titleRu ?? ''
+  form.titleUz = item?.titleUz ?? ''
+  form.subtitleRu = item?.subtitleRu ?? ''
+  form.subtitleUz = item?.subtitleUz ?? ''
+  form.audiences = item ? [...item.audiences] : [...SLIDE_AUDIENCES]
   form.linkUrl = item?.linkUrl ?? ''
   form.sortOrder = String(item?.sortOrder ?? (slides.value.length ? Math.max(...slides.value.map(s => s.sortOrder)) + 1 : 0))
   form.isActive = item?.isActive ?? true
@@ -91,9 +110,12 @@ function openForm(item: AdminSlide | null) {
 function fieldsFromForm(): AdminSlideFields {
   const text = (v: string) => v.trim() || null
   return {
-    title: text(form.title),
-    subtitle: text(form.subtitle),
+    titleRu: text(form.titleRu),
+    titleUz: text(form.titleUz),
+    subtitleRu: text(form.subtitleRu),
+    subtitleUz: text(form.subtitleUz),
     linkUrl: text(form.linkUrl),
+    audiences: [...form.audiences],
     sortOrder: Number(form.sortOrder),
     isActive: form.isActive,
     startsAt: localInputToIso(form.startsAt),
@@ -174,10 +196,13 @@ async function confirmDelete() {
             <span class="admin-sub">№ {{ s.sortOrder }}</span>
           </div>
           <p class="slide-card__title">
-            {{ s.title || t('admin.slides.noTitle') }}
+            {{ adminSlideTitle(s) || t('admin.slides.noTitle') }}
           </p>
-          <p v-if="s.subtitle" class="slide-card__subtitle text-small text-secondary">
-            {{ s.subtitle }}
+          <p v-if="adminSlideSubtitle(s)" class="slide-card__subtitle text-small text-secondary">
+            {{ adminSlideSubtitle(s) }}
+          </p>
+          <p v-if="audiencesText(s.audiences)" class="admin-sub">
+            {{ t('admin.slides.audienceOnly', { list: audiencesText(s.audiences) }) }}
           </p>
           <p v-if="s.linkUrl" class="admin-sub">
             <UiIcon name="pin" :size="12" /> <code class="admin-code">{{ s.linkUrl }}</code>
@@ -236,16 +261,33 @@ async function confirmDelete() {
         compact
         removable
       />
-      <label class="field">
-        <span class="field__label">{{ t('admin.slides.title') }}</span>
-        <input v-model="form.title" class="input" :maxlength="SLIDE_TITLE_MAX" autocomplete="off">
-        <span v-if="errors.title" class="field__error">{{ t(errors.title) }}</span>
-      </label>
-      <label class="field">
-        <span class="field__label">{{ t('admin.slides.subtitle') }}</span>
-        <textarea v-model="form.subtitle" class="input" rows="2" :maxlength="SLIDE_SUBTITLE_MAX" />
-        <span v-if="errors.subtitle" class="field__error">{{ t(errors.subtitle) }}</span>
-      </label>
+      <template v-for="lang in (['Ru', 'Uz'] as const)" :key="lang">
+        <label class="field">
+          <span class="field__label">{{ t('admin.slides.title') }} · {{ t(`admin.slides.lang${lang}`) }}</span>
+          <input v-model="form[`title${lang}`]" class="input" :maxlength="SLIDE_TITLE_MAX" autocomplete="off">
+          <span v-if="errors[`title${lang}`]" class="field__error">{{ t(errors[`title${lang}`]!) }}</span>
+        </label>
+        <label class="field">
+          <span class="field__label">{{ t('admin.slides.subtitle') }} · {{ t(`admin.slides.lang${lang}`) }}</span>
+          <textarea v-model="form[`subtitle${lang}`]" class="input" rows="2" :maxlength="SLIDE_SUBTITLE_MAX" />
+          <span v-if="errors[`subtitle${lang}`]" class="field__error">{{ t(errors[`subtitle${lang}`]!) }}</span>
+        </label>
+      </template>
+      <p class="admin-form__hint" style="margin-top: calc(-1 * var(--space-2))">
+        {{ t('admin.slides.langHint') }}
+      </p>
+      <fieldset class="slide-form__audiences">
+        <legend class="field__label">
+          {{ t('admin.slides.audienceLabel') }}
+        </legend>
+        <div class="slide-form__audience-list">
+          <label v-for="a in SLIDE_AUDIENCES" :key="a" class="admin-check">
+            <input type="checkbox" :checked="form.audiences.includes(a)" @change="form.audiences = toggleSlideAudience(form.audiences, a)">
+            {{ t(`admin.slides.audience.${a}`) }}
+          </label>
+        </div>
+        <span v-if="errors.audiences" class="field__error">{{ t(errors.audiences) }}</span>
+      </fieldset>
       <label class="field">
         <span class="field__label">{{ t('admin.slides.link') }}</span>
         <input v-model="form.linkUrl" class="input" autocomplete="off" spellcheck="false" placeholder="/marketplace">
@@ -364,6 +406,22 @@ async function confirmDelete() {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+.slide-form__audiences {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.slide-form__audience-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
 }
 
 .slide-card__title {
