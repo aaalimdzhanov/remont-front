@@ -356,9 +356,12 @@ onMounted(async () => {
     </div>
     </div>
 
-    <!-- Промо-слайдер — в самом низу, под содержимым вкладки; содержимое по
-         роли (см. PromoSlider.vue / utils/promoSlides.ts). -->
+    <!-- Промо-слайдер временно скрыт: внизу страницы его почти не видно.
+         Компонент, слайды из админки и promoAudienceValue оставлены —
+         чтобы вернуть, раскомментировать строку ниже (или поставить её
+         между баннером и вкладками). См. PromoSlider.vue / utils/promoSlides.ts.
     <PromoSlider :audience="promoAudienceValue" />
+    -->
   </main>
 </template>
 
