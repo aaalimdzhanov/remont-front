@@ -10,7 +10,7 @@ type IconName =
   | 'layers' | 'ceiling' | 'bolt' | 'faucet' | 'hammer' | 'roller' | 'grid' | 'refresh'
   | 'folder' | 'list' | 'fit' | 'store' | 'coins' | 'home' | 'star' | 'pin'
   | 'camera' | 'grip' | 'globe' | 'undo' | 'redo' | 'calculator' | 'chart' | 'lock'
-  | 'eye' | 'eye-off'
+  | 'eye' | 'eye-off' | 'arrow-right'
 
 // filled — только для 'star' (рейтинг, см. RatingStars.vue): все остальные
 // иконки в проекте всегда stroke-only (fill:none), это не меняется —
@@ -68,6 +68,7 @@ const paths: Record<IconName, string> = {
   chart: 'M4 20h3v-6H4z M10.5 20h3V8h-3z M17 20h3V4h-3z',
   lock: 'M6 10V7a6 6 0 0 1 12 0v3 M5 10h14v10H5z',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  'arrow-right': 'M5 12h14 M13 6l6 6-6 6',
   'eye-off': 'M3 3l18 18 M10.6 5.1A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2 M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4 M9.9 9.9a3 3 0 0 0 4.2 4.2',
 }
 </script>

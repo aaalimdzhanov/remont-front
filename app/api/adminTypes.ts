@@ -11,7 +11,7 @@ export type AdminMeasurementSource = 'floor_area' | 'ceiling_area' | 'wall_net_a
 export type AdminQuantityMode = 'automatic' | 'manual'
 export type AdminSurveyWork = 'walls' | 'floor' | 'ceiling' | 'electricity' | 'plumbing' | 'doors' | 'other'
 export type AdminAuditEntity = 'work_categories' | 'work_types' | 'work_prices' | 'materials' | 'material_prices'
-  | 'work_materials' | 'renovation_estimate_works' | 'renovation_estimate_parameters' | 'slides' | 'users'
+  | 'work_materials' | 'renovation_estimate_works' | 'renovation_estimate_parameters' | 'slides' | 'users' | 'hero_banner'
 export type AdminAuditAction = 'create' | 'update' | 'delete'
 
 // ---- DTO (snake_case, ровно как отдаёт backend) ----
@@ -359,4 +359,65 @@ export interface AdminStats {
     reviews: number
   }
   registrationsByDay: { date: string, count: number }[]
+}
+
+// ---- Баннер первого экрана (/api/v1/hero-banner, /api/v1/admin/hero-banner,
+// см. remon-back hero_banner_handler.go) ----
+
+export type HeroBannerLang = 'ru' | 'uz'
+export const HERO_BANNER_ICONS = ['calculator', 'cube-3d', 'star', 'hammer', 'coins', 'check', 'home'] as const
+export type HeroBannerIcon = typeof HERO_BANNER_ICONS[number]
+
+export interface HeroBannerTitleParts {
+  before: string
+  accent: string
+  after: string
+}
+
+export interface HeroBannerText {
+  ru: string
+  uz: string
+}
+
+export interface HeroBannerPoint {
+  icon: HeroBannerIcon
+  text: HeroBannerText
+}
+
+// Публичный баннер (оба языка сразу). image/mobileImage null — встроенное фото.
+export interface HeroBanner {
+  title: Record<HeroBannerLang, HeroBannerTitleParts>
+  subtitle: { ru: string | null, uz: string | null } | null
+  points: HeroBannerPoint[]
+  cta: HeroBannerText
+  imageUrl: string | null
+  mobileImageUrl: string | null
+}
+
+export interface AdminHeroBanner extends HeroBanner {
+  isActive: boolean
+  updatedAt: string
+}
+
+export interface HeroBannerDto {
+  title: Record<HeroBannerLang, HeroBannerTitleParts>
+  subtitle: { ru: string | null, uz: string | null } | null
+  points: { icon: HeroBannerIcon, text: HeroBannerText }[]
+  cta: HeroBannerText
+  image_url: string | null
+  mobile_image_url: string | null
+}
+
+export interface AdminHeroBannerDto extends HeroBannerDto {
+  is_active: boolean
+  updated_at: string
+}
+
+// PUT — полная замена текстов, пунктов и is_active (фото не трогает).
+export interface HeroBannerContentInput {
+  title: Record<HeroBannerLang, HeroBannerTitleParts>
+  subtitle: { ru: string | null, uz: string | null }
+  points: HeroBannerPoint[]
+  cta: HeroBannerText
+  isActive: boolean
 }

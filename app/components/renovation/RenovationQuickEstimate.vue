@@ -158,7 +158,7 @@ const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverri
 </script>
 
 <template>
-  <section ref="sectionRef" class="quick-estimate" :aria-labelledby="'quick-estimate-title'">
+  <section id="quick-estimate" ref="sectionRef" class="quick-estimate" :aria-labelledby="'quick-estimate-title'">
     <div class="quick-estimate__intro">
       <component :is="props.titleTag" id="quick-estimate-title" class="text-h2 quick-estimate__title">
         {{ t('quickEstimate.title') }}

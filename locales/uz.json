@@ -920,7 +920,8 @@
       "categories": "Kategoriyalar",
       "history": "Jurnal",
       "slides": "Slayder",
-      "users": "Foydalanuvchilar"
+      "users": "Foydalanuvchilar",
+      "banner": "Banner"
     },
     "status": {
       "okTitle": "Smeta ishlayapti",
@@ -1124,7 +1125,8 @@
         "renovation_estimate_works": "Smeta tarkibi",
         "renovation_estimate_parameters": "Koeffitsiyent",
         "slides": "Slayd",
-        "users": "Foydalanuvchi"
+        "users": "Foydalanuvchi",
+        "hero_banner": "Bosh sahifa banneri"
       }
     },
     "validation": {
@@ -1253,6 +1255,57 @@
       "orders": "Buyurtmalar",
       "footer": "Sharhlar: {reviews} · {time} holatiga",
       "loadError": "Statistika yuklanmadi."
+    },
+    "banner": {
+      "lead": "Bosh sahifa tepasidagi banner (mehmonlar va mijozlar uchun). Undagi tugma doim kalkulyatorga olib boradi. O‘zgarishlar saqlangandan keyin saytda darhol ko‘rinadi.",
+      "active": "Bannerni ko‘rsatish",
+      "activeHint": "O‘chirilsa, bosh sahifa tepasida oddiy sarlavha bo‘ladi.",
+      "language": "Til",
+      "lang": {
+        "ru": "Ruscha",
+        "uz": "O‘zbekcha"
+      },
+      "hasErrors": "xatolar bor",
+      "title": "Sarlavha",
+      "titleBefore": "Ajratilgandan oldin",
+      "titleAccent": "Ajratilgan qism (to‘q sariq)",
+      "titleAfter": "Ajratilgandan keyin",
+      "titleHint": "Qismlar orasidagi bo‘shliqlar avtomatik qo‘yiladi. Istalgan qism bo‘sh bo‘lishi mumkin.",
+      "subtitle": "Kichik sarlavha",
+      "subtitleHint": "Ixtiyoriy, 200 belgigacha.",
+      "points": "Afzalliklar",
+      "icon": "Belgi",
+      "pointText": "Matn",
+      "addPoint": "Afzallik qo‘shish",
+      "icons": {
+        "calculator": "Kalkulyator",
+        "cube3d": "3D kub",
+        "star": "Yulduz",
+        "hammer": "Bolg‘a",
+        "coins": "Tangalar",
+        "check": "Belgi",
+        "home": "Uy"
+      },
+      "cta": "Tugma matni",
+      "ctaHint": "Tugma kalkulyatorga aylantiradi, 30 belgigacha.",
+      "image": "Rasm",
+      "imageHint": "Kompyuterda o‘ngda. JPEG, PNG yoki WebP, 10 MB gacha, keng rasm yaxshiroq (taxminan 1600×900). Olib tashlansa — ichki rasm qaytadi.",
+      "mobileImage": "Telefon uchun rasm",
+      "mobileImageHint": "Ixtiyoriy: telefonda tepada asosiy rasm o‘rniga.",
+      "saved": "Saqlandi",
+      "unsaved": "Saqlanmagan o‘zgarishlar bor",
+      "reset": "O‘zgarishlarni bekor qilish",
+      "preview": "Ko‘rinish",
+      "previewDesktop": "Kompyuter",
+      "previewMobile": "Telefon",
+      "inactiveNote": "Banner o‘chirilgan — hozir saytda ko‘rinmaydi.",
+      "errors": {
+        "titleRequired": "Sarlavhaning kamida bitta qismini to‘ldiring",
+        "titleLength": "Butun sarlavha {max} belgidan oshmasin",
+        "subtitleLength": "{max} belgidan oshmasin",
+        "shortLength": "{max} belgidan oshmasin",
+        "tooManyPoints": "3 tadan ortiq afzallik bo‘lmasin"
+      }
     }
   },
   "estimateBreakdown": {

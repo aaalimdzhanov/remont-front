@@ -56,6 +56,9 @@ const {
 const { mode, isContractor } = useUserMode()
 const promoAudienceValue = computed(() => promoAudience({ isAuthenticated: isAuthenticated.value, isContractor: isContractor.value }))
 const { isAuthenticated, isInitialized, initialize } = useAuth()
+// Баннер первого экрана: содержимое из админки; выключен админом — прежний
+// заголовок страницы.
+const { visible: heroBannerVisible, load: loadHeroBanner } = useHeroBanner()
 // Публичный список мастеров (public GET /api/v1/contractors, см.
 // usePublicContractor.ts) — независим от auth. НЕ путать с `contractor`
 // выше (это СВОЙ профиль текущего пользователя, из useMarketplace()).
@@ -95,6 +98,7 @@ const showContractorFilterSheet = ref(false)
 const showContractorOnboardingBanner = computed(() => shouldShowContractorOnboarding(mode.value, contractor.value))
 
 onMounted(async () => {
+  void loadHeroBanner()
   void loadOpenRequests()
   void loadFilterCatalog()
   // Публичный, без auth — грузится независимо от сессии, как и открытые
@@ -132,7 +136,11 @@ onMounted(async () => {
          поэтому не смешивается с списком заявок ниже. Видимость — та же,
          что и раньше (contractor-mode пользователи уже видят "Мои
          предложения" в AppModeNav, повторять там же ссылку не нужно). -->
-    <div class="marketplace-page__hero">
+    <!-- Гость/клиент: баннер первого экрана с кнопкой к калькулятору (он
+         сразу под баннером). Мастер: прежний заголовок "Биржа". -->
+    <MarketplaceHeroBanner v-if="!isContractor && heroBannerVisible" :show-my-offers="isAuthenticated" />
+
+    <div v-else class="marketplace-page__hero">
       <div class="marketplace-page__hero-text">
         <h1 class="text-h1 marketplace-page__title">
           {{ t('marketplace.title') }}
@@ -371,6 +379,7 @@ onMounted(async () => {
   min-height: 44px;
 }
 
+
 .marketplace-page__onboarding {
   display: flex;
   align-items: center;
@@ -550,9 +559,6 @@ onMounted(async () => {
     gap: var(--space-4);
   }
 
-  .marketplace-page__my-offers {
-    flex-shrink: 0;
-  }
 }
 
 @media (min-width: 1024px) {

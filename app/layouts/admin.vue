@@ -17,6 +17,7 @@ const LINKS = [
   { to: '/admin/estimate-works', key: 'estimateWorks', icon: 'list' },
   { to: '/admin/parameters', key: 'parameters', icon: 'calculator' },
   { to: '/admin/categories', key: 'categories', icon: 'folder' },
+  { to: '/admin/banner', key: 'banner', icon: 'home' },
   { to: '/admin/slides', key: 'slides', icon: 'camera' },
   { to: '/admin/history', key: 'history', icon: 'undo' },
 ] as const

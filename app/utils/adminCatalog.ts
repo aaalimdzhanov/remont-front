@@ -243,6 +243,8 @@ export function adminAuditTitle(
   const workType = (id: string) => names?.workType(id) ?? id
   const material = (id: string) => names?.material(id) ?? id
   switch (entry.entity) {
+    case 'hero_banner':
+      return [row.title_before_ru, row.title_accent_ru, row.title_after_ru].filter(v => typeof v === 'string' && v).join(' ') || entry.entityId
     case 'work_prices':
       return workType(entry.entityId)
     case 'material_prices':
@@ -259,7 +261,7 @@ export function adminAuditTitle(
 
 export const ADMIN_AUDIT_ENTITIES: readonly AdminAuditEntity[] = [
   'work_categories', 'work_types', 'work_prices', 'materials', 'material_prices',
-  'work_materials', 'renovation_estimate_works', 'renovation_estimate_parameters', 'slides', 'users',
+  'work_materials', 'renovation_estimate_works', 'renovation_estimate_parameters', 'slides', 'users', 'hero_banner',
 ]
 
 // ---- Ошибки ----
