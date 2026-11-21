@@ -179,12 +179,10 @@ function confirmLogout(): boolean {
 
   <!-- MOBILE (<768px): компактный project-ряд — без лого/user icon (те уже
        в глобальном ряду выше) и без кнопки "Сохранить" (только текст
-       статуса — autosave делает сохранение сама, см. задание). -->
+       статуса — autosave делает сохранение сама, см. задание). Без
+       "← Проекты": вкладка "Проекты" уже есть в AppModeNav глобального
+       ряда прямо над этим, две ссылки подряд выглядели дублем. -->
   <div class="editor-header__mobile-project">
-    <NuxtLink to="/projects" class="editor-header__mobile-back" :aria-label="t('builder.backToProjectsAriaLabel')">
-      <UiIcon name="chevron-left" :size="16" />
-      {{ t('navigation.backToProjects') }}
-    </NuxtLink>
     <p class="editor-header__mobile-name">
       {{ buildingDocument.project.name }}
     </p>
@@ -236,18 +234,6 @@ function confirmLogout(): boolean {
   padding: var(--space-3);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
-}
-
-.editor-header__mobile-back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  align-self: flex-start;
-  margin: calc(-1 * var(--space-1)) 0 0 calc(-1 * var(--space-1));
-  padding: var(--space-1);
-  font-size: var(--font-small-size);
-  color: var(--color-text-secondary);
-  text-decoration: none;
 }
 
 .editor-header__mobile-name {
