@@ -111,7 +111,11 @@ async function openCalculator() {
 // "список work_type из services", "не придумывать backend-фильтрацию") ----
 const selectedContractorWorkTypeId = ref<string | null>(null)
 const contractorWorkTypeOptions = computed(() => uniqueContractorWorkTypes(contractors.value))
-const filteredContractors = computed(() => filterContractorsByWorkType(contractors.value, selectedContractorWorkTypeId.value))
+// Город — общий выбор в шапке (useMarketplaceCity): сначала мастера из
+// него, затем без указанного города.
+const { city, restore: restoreCity } = useMarketplaceCity()
+const filteredContractors = computed(() =>
+  filterContractorsByCity(filterContractorsByWorkType(contractors.value, selectedContractorWorkTypeId.value), city.value))
 const showContractorFilterSheet = ref(false)
 
 // Contractor Profile Gate: mode==='contractor' не доказывает наличие
@@ -120,6 +124,7 @@ const showContractorFilterSheet = ref(false)
 const showContractorOnboardingBanner = computed(() => shouldShowContractorOnboarding(mode.value, contractor.value))
 
 onMounted(async () => {
+  restoreCity()
   void loadHeroBanner()
   void loadOpenRequests()
   void loadFilterCatalog()
@@ -212,15 +217,10 @@ onMounted(async () => {
       </NuxtLink>
 
       <section class="marketplace-page__section">
-        <!-- Filters row — "Фильтры" (существующий sheet: категория/вид
-             работы/количество/сортировка, см. MarketplaceFilters.vue, не
-             переписан) + "Локация" — единственный НОВЫЙ фильтр в этой
-             задаче, полностью client-side, над уже загруженным списком
-             (location.city у OpenMarketplaceRequest уже был в ответе
-             backend — см. utils/marketplace.ts RequestFilters.city). Не
-             считается в activeFilterCount — отдельный, всегда видимый
-             контрол, а не часть скрытого набора за кнопкой "Фильтры" (см.
-             задание: "[ Фильтры ] [ Локация ▼ ]" — два раздельных элемента). -->
+        <!-- "Фильтры" (категория/вид работы/количество/сортировка, см.
+             MarketplaceFilters.vue). Город выбирается в шапке (AppLocationSwitch,
+             общий для «Заявок» и «Мастеров») и хранится в
+             requestFilters.city — "Сбросить" его не трогает. -->
         <div class="marketplace-page__filter-row">
           <MarketplaceFilters
             :categories="catalogCategories"
@@ -231,27 +231,12 @@ onMounted(async () => {
             @reset="resetRequestFilters"
           />
 
-          <label class="marketplace-page__location-filter">
-            <UiIcon name="pin" :size="14" class="marketplace-page__location-pin" />
-            <select
-              class="marketplace-page__location-select"
-              :value="requestFilters.city ?? ''"
-              :aria-label="t('marketplace.locationFilterLabel')"
-              @change="setRequestFilter({ city: ($event.target as HTMLSelectElement).value || null })"
-            >
-              <option value="">
-                {{ t('marketplace.allCities') }}
-              </option>
-              <option v-for="city in LOCATION_CITIES" :key="city" :value="city">
-                {{ locationDisplayName(city, locale) }}
-              </option>
-            </select>
-            <UiIcon name="chevron-left" :size="14" class="marketplace-page__location-chevron" />
-          </label>
         </div>
 
         <p v-if="!openRequestsLoading && !openRequestsError" class="text-caption text-muted marketplace-page__count-text">
-          {{ t('marketplace.foundRequestsCount', { count: filteredOpenRequests.length }, filteredOpenRequests.length) }}
+          {{ t('marketplace.foundRequestsCount', { count: filteredOpenRequests.length }, filteredOpenRequests.length) }}<template v-if="city">
+            · {{ locationDisplayName(city, locale) }}
+          </template>
         </p>
 
         <div v-if="openRequestsLoading" class="marketplace-page__skeletons">
@@ -300,7 +285,7 @@ onMounted(async () => {
           <span v-if="!contractorsLoading && !contractorsError" class="marketplace-page__count">{{ filteredContractors.length }}</span>
         </h2>
         <p class="text-secondary marketplace-page__masters-subtitle">
-          {{ t('marketplace.contractorsSubtitle') }}
+          {{ city ? t('marketplace.contractorsInCity', { city: locationDisplayName(city, locale) }) : t('marketplace.contractorsSubtitle') }}
         </p>
       </div>
 
@@ -465,10 +450,8 @@ onMounted(async () => {
   font-weight: 600;
 }
 
-/* Filters row — "Фильтры" (MarketplaceFilters.vue, не изменён) + "Локация"
-   рядом, тот же ряд (см. задание: "[ Фильтры ]  [ Локация ▼ ]"). На
-   mobile — оба элемента компактны, MarketplaceFilters сам сворачивается в
-   одну кнопку-триггер на этой ширине (см. его собственный breakpoint). */
+/* Filters row — "Фильтры" (MarketplaceFilters.vue); на mobile он сам
+   сворачивается в одну кнопку-триггер (см. его собственный breakpoint). */
 .marketplace-page__filter-row {
   display: flex;
   flex-wrap: wrap;
@@ -476,52 +459,6 @@ onMounted(async () => {
   justify-content: space-between;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
-}
-
-/* Простой flex-ряд (иконка + select + иконка-шеврон), без absolute-хаков —
-   визуальный текст берётся из самого <select> (его выбранной option). */
-.marketplace-page__location-filter {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 44px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-button);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  max-width: 100%;
-}
-
-.marketplace-page__location-pin {
-  flex-shrink: 0;
-}
-
-.marketplace-page__location-select {
-  min-width: 0;
-  max-width: 160px;
-  border: none;
-  background: none;
-  font-family: var(--font-family);
-  font-size: var(--font-small-size);
-  color: var(--color-text);
-  appearance: none;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.marketplace-page__location-select:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.marketplace-page__location-chevron {
-  flex-shrink: 0;
-  transform: rotate(-90deg);
-  pointer-events: none;
-  color: var(--color-text-muted);
 }
 
 .marketplace-page__count-text {

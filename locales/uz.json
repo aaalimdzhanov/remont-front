@@ -532,6 +532,7 @@
     "myRequestsEmpty": "Sizda hali arizalar yo'q. Loyiha ishini «Ishlar» sahifasidan birjaga joylashtiring.",
     "contractorsHeading": "Platformadagi ustalar",
     "contractorsSubtitle": "Vazifangiz uchun mutaxassis toping",
+    "contractorsInCity": "Avval {city} shahridagi ustalar, keyin — shahri ko‘rsatilmaganlar",
     "filters": "Filtrlar",
     "contractorsLoadError": "Ustalarni yuklab bo'lmadi.",
     "contractorsEmptyTitle": "Hozircha ustalar yo'q",

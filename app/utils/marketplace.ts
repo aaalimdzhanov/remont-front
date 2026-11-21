@@ -279,6 +279,23 @@ export function filterContractorsByWorkType(
   return contractors.filter(c => c.services.some(s => s.workTypeId === workTypeId))
 }
 
+// Мастера по городу из шапки (общий выбор для «Заявок» и «Мастеров»).
+// null — весь Узбекистан, без фильтра. Иначе: сначала мастера из этого
+// города (в прежнем порядке), затем те, кто город не указал — они могут
+// работать и здесь, скрывать их нечестно; мастера из других городов —
+// не показываются.
+export function filterContractorsByCity(
+  contractors: PublicContractorProfile[],
+  city: string | null,
+): PublicContractorProfile[] {
+  if (!city) return contractors
+  const cityOf = (c: PublicContractorProfile) => c.location?.city.trim() ?? ''
+  return [
+    ...contractors.filter(c => cityOf(c) === city),
+    ...contractors.filter(c => cityOf(c) === ''),
+  ]
+}
+
 // ---- Location (Location/Address v1) ----
 // city/district — оба необязательные строки на backend (locationResponse,
 // см. api/types.ts Location), сюда попадает только уже нормализованный

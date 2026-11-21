@@ -665,8 +665,10 @@ export function useMarketplace() {
     requestFilters.value = { ...requestFilters.value, ...patch }
   }
 
+  // Город — общий выбор в шапке (useMarketplaceCity), а не фильтр за
+  // кнопкой "Фильтры": "Сбросить" его не трогает.
   function resetRequestFilters(): void {
-    requestFilters.value = defaultRequestFilters()
+    requestFilters.value = { ...defaultRequestFilters(), city: requestFilters.value.city }
   }
 
   // Статус заявки по конкретной работе (для карточки ProjectWork) — 'none',

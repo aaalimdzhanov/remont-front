@@ -11,6 +11,7 @@ import {
   isValidPriceValue,
   contractorCardPriceLabel,
   contractorServicesLabel,
+  filterContractorsByCity,
   filterContractorsByWorkType,
   formatLocation,
   marketplaceRequestStatusLabel,
@@ -365,5 +366,19 @@ describe('formatLocation', () => {
 
   it('trims whitespace-only fields the same as empty', () => {
     expect(formatLocation({ city: '  ', district: 'Юнусабад' })).toBe('Юнусабад')
+  })
+})
+
+describe('filterContractorsByCity', () => {
+  const c = (id: string, city: string | null) => ({ id, location: city === null ? null : { city, district: '' } }) as unknown as PublicContractorProfile
+
+  it('same city first, then masters without a city; other cities hidden', () => {
+    const list = [c('no-city', null), c('sam', 'Самарканд'), c('tash-1', 'Ташкент'), c('blank', '  '), c('tash-2', 'Ташкент')]
+    expect(filterContractorsByCity(list, 'Ташкент').map(x => x.id)).toEqual(['tash-1', 'tash-2', 'no-city', 'blank'])
+  })
+
+  it('no city selected — everyone, order unchanged', () => {
+    const list = [c('a', null), c('b', 'Бухара')]
+    expect(filterContractorsByCity(list, null)).toBe(list)
   })
 })

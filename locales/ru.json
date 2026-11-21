@@ -532,6 +532,7 @@
     "myRequestsEmpty": "У вас пока нет заявок. Разместите работу проекта на бирже со страницы «Работы».",
     "contractorsHeading": "Мастера на платформе",
     "contractorsSubtitle": "Найдите специалиста для своей задачи",
+    "contractorsInCity": "Сначала мастера из города {city}, затем — без указанного города",
     "filters": "Фильтры",
     "contractorsLoadError": "Не удалось загрузить мастеров.",
     "contractorsEmptyTitle": "Пока нет мастеров",

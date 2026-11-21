@@ -33,6 +33,7 @@
 // показывает только Войти/Регистрация, язык должен работать независимо от
 // auth), высота ряда не меняется (.app-header__top min-height:40px уже
 // рассчитан на контент такого масштаба).
+const route = useRoute()
 </script>
 
 <template>
@@ -43,6 +44,9 @@
       </NuxtLink>
 
       <div class="app-header__actions">
+        <!-- Город — только на главной: фильтрует её «Заявки» и «Мастеров»
+             (AppLocationSwitch / useMarketplaceCity). -->
+        <AppLocationSwitch v-if="route.path === '/marketplace'" />
         <AppLangSwitch />
         <AppProfileMenu />
       </div>
@@ -90,7 +94,8 @@
 }
 
 .app-header__actions {
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
   margin-left: auto;
   display: flex;
   align-items: center;
