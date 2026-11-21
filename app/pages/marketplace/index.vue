@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { marketplaceTabFromQuery, marketplaceTabQueryValue, marketplaceTabs, type MarketplaceTab } from '~/utils/marketplaceTabs'
 // /marketplace — публичная биржа заявок. Public Marketplace v1: /marketplace
 // не требует auth — гость видит обе вкладки без сессии (backend: GET
 // /marketplace/requests/open и GET /contractors — оба публичные, см.
@@ -22,9 +23,12 @@
 // 5-шаговый wizard (оба удалены): конструктор теперь — необязательный шаг
 // "уточнить смету" внутри калькулятора, а не входная дверь. Мастерам
 // (contractor mode) калькулятор не показывается — им нужна лента заявок.
-// Под калькулятором — компактный промо-слайдер (PromoSlider.vue): гостю и
-// клиенту — конструктор, гостю ещё "Вы мастер?", мастеру — акции для
-// мастеров.
+//
+// Сразу под баннером — вкладки «Калькулятор» / «Заявки» / «Мастера»
+// (utils/marketplaceTabs.ts): калькулятор — первая вкладка и вид по
+// умолчанию, у мастера вкладок две. В самом низу, под содержимым вкладки, —
+// компактный промо-слайдер (PromoSlider.vue): гостю и клиенту —
+// конструктор, гостю ещё "Вы мастер?", мастеру — акции для мастеров.
 //
 // Что НЕ изменилось: сами composables/API/маршруты/бизнес-логика заявок,
 // офферов, фильтров (только один новый client-side фильтр — city, см.
@@ -66,23 +70,41 @@ const { contractors, contractorsLoading, contractorsError, fetchContractors, ret
 
 const activeFilterCount = computed(() => countActiveRequestFilters(requestFilters.value))
 
-// ---- Tabs: «Заявки» / «Мастера» (см. задание, секция 16) ----
-// Состояние — query-параметр ?tab=masters, не новый store/Pinia. По
-// умолчанию (нет query или любое другое значение) — "requests", как и
-// требует задание ("если пользователь открывает /marketplace — по
-// умолчанию Заявки"). navigateTo({ replace:true }) на том же route меняет
-// только query — Nuxt не перемонтирует страницу и не делает full reload
-// (проверено в Chromium QA), никакого нового route не создано.
-type MarketplaceTab = 'requests' | 'masters'
+// ---- Вкладки «Калькулятор» / «Заявки» / «Мастера» ----
+// Состояние — query-параметр ?tab= (см. utils/marketplaceTabs.ts), не
+// store. navigateTo({ replace:true }) на том же route меняет только query —
+// Nuxt не перемонтирует страницу и не делает full reload.
 const route = useRoute()
-const activeTab = computed<MarketplaceTab>(() => (route.query.tab === 'masters' ? 'masters' : 'requests'))
+const tabs = computed(() => marketplaceTabs(isContractor.value))
+const activeTab = computed<MarketplaceTab>(() => marketplaceTabFromQuery(route.query.tab, isContractor.value))
+
+const TAB_LABEL_KEYS: Record<MarketplaceTab, string> = {
+  calculator: 'marketplace.tabCalculator',
+  requests: 'marketplace.tabRequests',
+  masters: 'marketplace.tabContractors',
+}
+
+const TAB_ICONS = {
+  calculator: 'calculator',
+  requests: 'list',
+  masters: 'hammer',
+} as const satisfies Record<MarketplaceTab, string>
 
 function setTab(tab: MarketplaceTab): Promise<void> {
   if (activeTab.value === tab) return Promise.resolve()
   const query = { ...route.query }
-  if (tab === 'masters') query.tab = 'masters'
+  const value = marketplaceTabQueryValue(tab, isContractor.value)
+  if (value) query.tab = value
   else delete query.tab
   return navigateTo({ path: route.path, query }, { replace: true }) as Promise<void>
+}
+
+// Кнопка "Рассчитать стоимость" в баннере: открыть вкладку калькулятора
+// (если открыта другая) и прокрутить к вкладкам — калькулятор сразу под ними.
+async function openCalculator() {
+  await setTab('calculator')
+  await nextTick()
+  document.getElementById('marketplace-sections')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 // ---- «Мастера»: client-side фильтр по виду работы (см. задание, секция 6:
@@ -138,7 +160,7 @@ onMounted(async () => {
          предложения" в AppModeNav, повторять там же ссылку не нужно). -->
     <!-- Гость/клиент: баннер первого экрана с кнопкой к калькулятору (он
          сразу под баннером). Мастер: прежний заголовок "Биржа". -->
-    <MarketplaceHeroBanner v-if="!isContractor && heroBannerVisible" :show-my-offers="isAuthenticated" />
+    <MarketplaceHeroBanner v-if="!isContractor && heroBannerVisible" :show-my-offers="isAuthenticated" @calculate="openCalculator" />
 
     <div v-else class="marketplace-page__hero">
       <div class="marketplace-page__hero-text">
@@ -155,36 +177,29 @@ onMounted(async () => {
       </NuxtLink>
     </div>
 
-    <!-- Калькулятор — см. doc comment в script. -->
-    <RenovationQuickEstimate v-if="!isContractor" />
-
-    <!-- Промо-слайдер — после калькулятора и компактнее его; содержимое по
-         роли (см. PromoSlider.vue / utils/promoSlides.ts). У мастера
-         калькулятора нет, так что слайдер у него первый. -->
-    <PromoSlider :audience="promoAudienceValue" />
-
-    <!-- Tabs — см. задание, секция 1/10: "визуально понятные переключатели",
-         "НЕ две огромные кнопки", "именно tabs/navigation". -->
+    <!-- Вкладки — сразу под баннером, классические: активная вкладка
+         сливается с белой панелью содержимого под ней (см. стили
+         .marketplace-page__tabs / __panel). -->
+    <div class="marketplace-page__tabbed">
     <nav id="marketplace-sections" class="marketplace-page__tabs" :aria-label="t('marketplace.sectionAriaLabel')">
       <button
+        v-for="tab in tabs"
+        :key="tab"
         type="button"
         class="marketplace-page__tab"
-        :class="{ 'marketplace-page__tab--active': activeTab === 'requests' }"
-        :aria-current="activeTab === 'requests' ? 'page' : undefined"
-        @click="setTab('requests')"
+        :class="{ 'marketplace-page__tab--active': activeTab === tab }"
+        :aria-current="activeTab === tab ? 'page' : undefined"
+        @click="setTab(tab)"
       >
-        {{ t('marketplace.tabRequests') }}
-      </button>
-      <button
-        type="button"
-        class="marketplace-page__tab"
-        :class="{ 'marketplace-page__tab--active': activeTab === 'masters' }"
-        :aria-current="activeTab === 'masters' ? 'page' : undefined"
-        @click="setTab('masters')"
-      >
-        {{ t('marketplace.tabContractors') }}
+        <UiIcon :name="TAB_ICONS[tab]" :size="18" class="marketplace-page__tab-icon" />
+        {{ t(TAB_LABEL_KEYS[tab]) }}
       </button>
     </nav>
+
+    <div class="marketplace-page__panel">
+    <!-- Калькулятор — v-show, не v-if: введённые площадь и параметры не
+         сбрасываются, если заглянуть в «Мастера» и вернуться. -->
+    <RenovationQuickEstimate v-if="!isContractor" v-show="activeTab === 'calculator'" />
 
     <template v-if="activeTab === 'requests'">
       <NuxtLink v-if="showContractorOnboardingBanner" to="/marketplace/contractor" class="marketplace-page__onboarding">
@@ -278,7 +293,7 @@ onMounted(async () => {
          без auth, тот же уже загруженный `contractors` (см. onMounted
          fetchContractors() выше) — переключение вкладки НЕ делает новый
          API-запрос. -->
-    <section v-else class="marketplace-page__section marketplace-page__masters">
+    <section v-else-if="activeTab === 'masters'" class="marketplace-page__section marketplace-page__masters">
       <div class="marketplace-page__masters-head">
         <h2 class="text-h3 marketplace-page__section-title">
           {{ t('marketplace.contractorsHeading') }}
@@ -338,6 +353,12 @@ onMounted(async () => {
         @close="showContractorFilterSheet = false"
       />
     </section>
+    </div>
+    </div>
+
+    <!-- Промо-слайдер — в самом низу, под содержимым вкладки; содержимое по
+         роли (см. PromoSlider.vue / utils/promoSlides.ts). -->
+    <PromoSlider :audience="promoAudienceValue" />
   </main>
 </template>
 
@@ -567,48 +588,102 @@ onMounted(async () => {
   }
 }
 
-/* ---- Tabs: «Заявки» / «Мастера» (см. задание, секция 1) — именно
-   navigation-переключатели (underline на активной), не две большие
-   кнопки. */
+/* ---- Вкладки «Калькулятор» / «Заявки» / «Мастера» — классические
+   вкладки: равные колонки на всю ширину, подписи по центру. Неактивные —
+   серые «корешки», активная — белая, с рамкой сверху и по бокам, и без
+   нижней границы: сливается с белой панелью содержимого под ней. На
+   телефонах (<480px) иконки прячутся — иначе три вкладки не помещаются. */
+.marketplace-page__tabbed {
+  display: flex;
+  flex-direction: column;
+}
+
 .marketplace-page__tabs {
   /* Якорь "Найти мастера" (#marketplace-sections) — небольшой зазор сверху. */
   scroll-margin-top: var(--space-4);
   display: flex;
-  gap: var(--space-5);
-  border-bottom: 1px solid var(--color-border);
+  gap: 4px;
 }
 
 .marketplace-page__tab {
-  position: relative;
-  padding: var(--space-3) 0;
-  min-height: 44px;
-  border: none;
-  background: none;
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-bottom: none;
+  border-radius: var(--radius-card-lg) var(--radius-card-lg) 0 0;
+  background: var(--color-surface-subtle);
   font-family: var(--font-family);
-  font-size: var(--font-body-lg-size);
-  font-weight: 500;
+  font-size: var(--font-body-size);
+  font-weight: 600;
+  white-space: nowrap;
   color: var(--color-text-secondary);
   cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
 
 .marketplace-page__tab:hover {
   color: var(--color-text);
 }
 
-.marketplace-page__tab--active {
-  color: var(--color-graphite);
-  font-weight: 600;
+.marketplace-page__tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
-.marketplace-page__tab--active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--color-primary);
-  border-radius: 999px 999px 0 0;
+/* Активная: белая, с оранжевой полосой сверху; заходит на 1px вниз и
+   закрывает собой верхнюю границу панели — так вкладка и панель одно целое. */
+.marketplace-page__tab--active {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -1px;
+  padding-bottom: 1px;
+  background: var(--color-surface);
+  color: var(--color-graphite);
+  box-shadow: inset 0 3px 0 var(--color-primary);
+}
+
+.marketplace-page__tab--active .marketplace-page__tab-icon {
+  color: var(--color-primary);
+}
+
+.marketplace-page__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-card-lg) var(--radius-card-lg);
+  background: var(--color-surface);
+}
+
+/* Калькулятор — своя карточка; в панели рамка и отступы уже есть. */
+.marketplace-page__panel :deep(.quick-estimate) {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+}
+
+@media (max-width: 479px) {
+  .marketplace-page__tab-icon {
+    display: none;
+  }
+
+  .marketplace-page__panel {
+    padding: var(--space-4) var(--space-3);
+  }
+}
+
+@media (min-width: 768px) {
+  .marketplace-page__tab {
+    min-height: 52px;
+    font-size: var(--font-body-lg-size);
+  }
 }
 
 /* ---- «Мастера» — вертикальный список (см. задание, секция 4/15: "это НЕ

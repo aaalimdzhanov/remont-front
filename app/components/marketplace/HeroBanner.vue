@@ -26,9 +26,13 @@ const { banner } = useHeroBanner()
 
 const view = computed(() => heroBannerView(props.content ?? banner.value ?? DEFAULT_HERO_BANNER, props.lang ?? locale.value))
 
+// Калькулятор — вкладка главной: открыть её и прокрутить решает страница
+// (pages/marketplace/index.vue openCalculator).
+const emit = defineEmits<{ calculate: [] }>()
+
 function scrollToCalculator() {
   if (props.preview) return
-  document.getElementById('quick-estimate')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  emit('calculate')
 }
 </script>
 

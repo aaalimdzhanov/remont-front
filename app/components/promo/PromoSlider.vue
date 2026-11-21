@@ -107,7 +107,8 @@ function linkAttrs(link: string): Record<string, string> {
 }
 
 const mastersLink = { path: '/marketplace', query: { tab: 'masters' }, hash: '#marketplace-sections' }
-const requestsLink = { path: '/marketplace', hash: '#marketplace-sections' }
+// ?tab=requests явно: без него у гостя и клиента открылся бы калькулятор.
+const requestsLink = { path: '/marketplace', query: { tab: 'requests' }, hash: '#marketplace-sections' }
 
 // CTA зависит не только от слайда, но и от того, кто смотрит.
 function ctaFor(id: PromoSlideId): { to: string | typeof mastersLink | typeof requestsLink, labelKey: string } {
