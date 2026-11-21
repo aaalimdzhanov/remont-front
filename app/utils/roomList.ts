@@ -9,6 +9,15 @@ import type { RoomType } from '~/types/building'
 import { MIN_ROOM_SIZE } from '~/geometry/snapping'
 import { AUTO_DOOR_MIN_WALL, PASS_COST } from '~/geometry/autoOpenings'
 
+// "Комнаты" в подписях ("2 комнаты") — жилые, как в "2-комнатной квартире":
+// кухня, санузел и коридор не считаются. Иначе типовая двушка из шаблона
+// показывалась как "5 комнат", а в калькуляторе человек выбирал "2".
+const LIVING_ROOM_TYPES: ReadonlySet<RoomType> = new Set(['living_room', 'bedroom'])
+
+export function countLivingRooms(rooms: readonly { type: RoomType }[]): number {
+  return rooms.filter(r => LIVING_ROOM_TYPES.has(r.type)).length
+}
+
 export const ROOM_LIST_TYPES: readonly RoomType[] = ['living_room', 'bedroom', 'kitchen', 'bathroom', 'hallway', 'other']
 
 export const ROOM_SIDE_MIN = MIN_ROOM_SIZE

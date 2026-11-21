@@ -6,6 +6,7 @@
 // там карточка и так видна в сайдбаре.
 import { PLAN_ESTIMATE_KEY } from '~/composables/usePlanEstimate'
 import { formatRenovationMillions } from '~/utils/renovationEstimate'
+import { countLivingRooms } from '~/utils/roomList'
 
 const emit = defineEmits<{ open: [] }>()
 
@@ -13,7 +14,8 @@ const { result, loading, planArea, areaOutOfRange } = inject(PLAN_ESTIMATE_KEY)!
 const { document: buildingDocument } = useBuilding()
 const { t, locale } = useI18n()
 
-const roomCount = computed(() => buildingDocument.value.calculated.statistics.roomCount)
+// Жилые комнаты, а не все помещения: типовая двушка — "2 комнаты", не "5".
+const roomCount = computed(() => countLivingRooms(buildingDocument.value.building.rooms))
 
 const priceText = computed(() => {
   if (areaOutOfRange.value) return t('builder.planEstimate.areaOutOfRangeShort')
@@ -26,10 +28,12 @@ const priceText = computed(() => {
   })
 })
 
-const metaText = computed(() => t('builder.planEstimate.barMeta', {
-  area: (planArea.value ?? 0).toLocaleString('ru-RU'),
-  rooms: t('quickEstimate.roomsCount', { count: roomCount.value }, roomCount.value),
-}))
+// Без жилых комнат (только кухня/санузел) — одна площадь, без "0 комнат".
+const metaText = computed(() => {
+  const area = `${(planArea.value ?? 0).toLocaleString('ru-RU')} ${t('builder.unit.m2')}`
+  if (roomCount.value === 0) return area
+  return `${area} · ${t('quickEstimate.roomsCount', { count: roomCount.value }, roomCount.value)}`
+})
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isRoomListValid, layoutRoomList, nextRoomName, roomListArea, roomListNames, roomListTemplate, ROOM_LIST_MAX, validateRoomSide, layoutGaps, layoutWalkThroughs } from '~/utils/roomList'
+import { countLivingRooms, isRoomListValid, ROOM_TEMPLATE_COUNTS, layoutRoomList, nextRoomName, roomListArea, roomListNames, roomListTemplate, ROOM_LIST_MAX, validateRoomSide, layoutGaps, layoutWalkThroughs } from '~/utils/roomList'
 import { isRectanglesIntersecting } from '~/geometry/validation'
 
 function bounds(p: { x: number, z: number, width: number, length: number }) {
@@ -240,5 +240,21 @@ describe('layoutWalkThroughs', () => {
   it('is 0 without types', () => {
     const layout = { width: 8, length: 4, placements: [at(0, 0, 0, 2, 4), at(1, 2, 0, 3, 4), at(2, 5, 0, 3, 4)] }
     expect(layoutWalkThroughs(layout, [])).toBe(0)
+  })
+})
+
+// "2 комнаты" в подписях — жилые, как в калькуляторе: шаблон двушки содержит
+// 5 помещений (гостиная, спальня, кухня, санузел, коридор), но это 2 комнаты.
+describe('countLivingRooms', () => {
+  it('counts only living rooms and bedrooms, matching the template size', () => {
+    for (const n of ROOM_TEMPLATE_COUNTS) {
+      const template = roomListTemplate(n)
+      expect(template.length).toBeGreaterThan(n)
+      expect(countLivingRooms(template)).toBe(n)
+    }
+  })
+
+  it('is 0 for a plan with only service rooms', () => {
+    expect(countLivingRooms([{ type: 'kitchen' }, { type: 'bathroom' }, { type: 'hallway' }, { type: 'other' }])).toBe(0)
   })
 })

@@ -10,6 +10,7 @@
 // родителя (emit) выполнить rename/delete/open.
 import type { Project, ProjectSummary } from '~/api/types'
 import { formatShortDate, localeTag } from '~/utils/i18nFormat'
+import { countLivingRooms } from '~/utils/roomList'
 
 const props = defineProps<{ project: ProjectSummary, detail: Project | null, loading: boolean }>()
 const emit = defineEmits<{ open: [], delete: [], rename: [name: string] }>()
@@ -21,7 +22,8 @@ const { t, locale } = useI18n()
 // .building.calculated — уже посчитанная статистика (Geometry/Calculation
 // Engine), ничего здесь заново не считается.
 const area = computed(() => props.detail?.building.calculated.areas.floor ?? null)
-const roomCount = computed(() => props.detail?.building.building.rooms.length ?? null)
+// Жилые комнаты (как "2-комнатная"), не все помещения.
+const roomCount = computed(() => props.detail ? countLivingRooms(props.detail.building.building.rooms) : null)
 
 function formatUpdatedAt(iso: string): string {
   let date: Date
@@ -124,7 +126,7 @@ function handleDelete() {
       </div>
 
       <p v-if="area !== null && roomCount !== null" class="project-card__meta text-caption text-muted">
-        {{ area.toFixed(0) }} {{ t('builder.unit.m2') }} &nbsp;·&nbsp; {{ t('projects.roomsCount', { count: roomCount }, roomCount) }}
+        {{ area.toFixed(0) }} {{ t('builder.unit.m2') }}<template v-if="roomCount > 0"> &nbsp;·&nbsp; {{ t('projects.roomsCount', { count: roomCount }, roomCount) }}</template>
       </p>
 
       <p class="project-card__date text-caption text-muted">

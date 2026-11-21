@@ -24,6 +24,14 @@ const {
 
 // Черновик плана живёт в localStorage — читаем только на клиенте.
 const draftSummary = ref<DraftSummary | null>(null)
+// Жилые комнаты, как в выборе "2 комнаты" выше; если их нет (нарисована
+// только кухня) — площадь, а не "0 комнат".
+const draftSummaryText = computed(() => {
+  const summary = draftSummary.value
+  if (!summary) return ''
+  if (summary.livingRoomCount > 0) return t('quickEstimate.roomsCount', { count: summary.livingRoomCount }, summary.livingRoomCount)
+  return `${Math.round(summary.areaM2).toLocaleString('ru-RU')} ${t('builder.unit.m2')}`
+})
 
 onMounted(() => {
   draftSummary.value = loadDraftSummary()
@@ -404,7 +412,7 @@ const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverri
              она в карточке сметы внутри конструктора. -->
         <NuxtLink :to="builderLink" class="btn btn-primary quick-estimate__cta">
           <UiIcon name="grid-2d" :size="18" />
-          {{ draftSummary ? t('quickEstimate.continuePlan', { rooms: t('quickEstimate.roomsCount', { count: draftSummary.roomCount }, draftSummary.roomCount) }) : t('quickEstimate.refineInBuilder') }}
+          {{ draftSummary ? t('quickEstimate.continuePlan', { rooms: draftSummaryText }) : t('quickEstimate.refineInBuilder') }}
         </NuxtLink>
         <p class="text-small text-secondary quick-estimate__cta-hint">
           {{ t('quickEstimate.refineHint') }}

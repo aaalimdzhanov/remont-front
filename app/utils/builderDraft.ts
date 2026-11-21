@@ -13,6 +13,7 @@
 // ровно то, что нужно для восстановления Builder. НЕ секрет и НЕ access
 // token (тот этим модулем не трогается вообще).
 import type { BuildingDocument } from '~/types/building'
+import { countLivingRooms } from '~/utils/roomList'
 
 const STORAGE_KEY = 'ishonchliusta:builder-draft'
 
@@ -67,7 +68,8 @@ export function syncDraftToStorage(doc: BuildingDocument): void {
 }
 
 export interface DraftSummary {
-  roomCount: number
+  // Жилые комнаты (countLivingRooms), не все помещения.
+  livingRoomCount: number
   areaM2: number
 }
 
@@ -80,5 +82,5 @@ export interface DraftSummary {
 export function loadDraftSummary(): DraftSummary | null {
   const doc = loadDraftFromStorage()
   if (!doc || !isMeaningfulDraft(doc)) return null
-  return { roomCount: doc.building.rooms.length, areaM2: doc.calculated.areas.floor }
+  return { livingRoomCount: countLivingRooms(doc.building.rooms), areaM2: doc.calculated.areas.floor }
 }
