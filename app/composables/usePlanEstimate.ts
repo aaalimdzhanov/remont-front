@@ -21,6 +21,10 @@ export function usePlanEstimate(params: {
   estimate.setPropertyType(params.initial.propertyType)
   estimate.setRepairType(params.initial.repairType)
   estimate.finishLevel.value = params.initial.finishLevel
+  // Правки состояния/работ из калькулятора — после setRepairType, который
+  // сбрасывает их на пресет.
+  if (params.initial.condition) estimate.condition.value = params.initial.condition
+  if (params.initial.works) estimate.works.value = [...params.initial.works]
 
   // floorArea 0 (пустой план) → null → запрос не отправляется, цена скрыта.
   watch(params.floorArea, area => estimate.setArea(planEstimateArea(area)), { immediate: true })

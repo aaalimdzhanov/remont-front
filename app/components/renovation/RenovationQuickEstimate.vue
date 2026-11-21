@@ -82,12 +82,13 @@ function scrollToResult() {
 
 // Ссылка в конструктор переносит выбор отсюда: число комнат — шаблон списка
 // комнат (не нужен, если есть свой черновик — человек продолжает его),
-// тип жилья/вид ремонта/отделка — стартовые параметры "Сметы по плану".
+// тип жилья/вид ремонта/отделка (и правки состояния/работ, если были) —
+// стартовые параметры "Сметы по плану".
 const builderLink = computed(() => ({
   path: '/projects/draft',
   query: {
     ...(draftSummary.value ? {} : { rooms: String(rooms.value) }),
-    ...planEstimateQuery({ propertyType: propertyType.value, repairType: repairType.value, finishLevel: finishLevel.value }),
+    ...planEstimateQuery({ propertyType: propertyType.value, repairType: repairType.value, finishLevel: finishLevel.value, condition: condition.value, works: works.value }),
   },
 }))
 

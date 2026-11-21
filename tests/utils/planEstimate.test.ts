@@ -17,6 +17,27 @@ describe('parsePlanEstimateQuery', () => {
   })
 })
 
+describe('condition/works from the calculator', () => {
+  const base = { propertyType: 'apartment', repairType: 'cosmetic', finishLevel: 'standard' } as const
+
+  it('leaves them out of the link when they match the repair preset', () => {
+    const query = planEstimateQuery({ ...base, condition: 'secondary', works: ['floor', 'walls', 'ceiling'] })
+    expect(query).toEqual({ type: 'apartment', repair: 'cosmetic', finish: 'standard' })
+  })
+
+  it('round-trips customized values (works in canonical order)', () => {
+    const query = planEstimateQuery({ ...base, condition: 'shell', works: ['plumbing', 'walls'] })
+    expect(query).toMatchObject({ cond: 'shell', works: 'walls,plumbing' })
+    expect(parsePlanEstimateQuery(query)).toEqual({ ...base, condition: 'shell', works: ['walls', 'plumbing'] })
+  })
+
+  it('drops junk and an empty works list instead of failing', () => {
+    expect(parsePlanEstimateQuery({ cond: 'ruins', works: 'pool,,' })).toEqual(DEFAULT_PLAN_ESTIMATE_OPTIONS)
+    expect(parsePlanEstimateQuery({ works: 'doors,pool' })).toEqual({ ...DEFAULT_PLAN_ESTIMATE_OPTIONS, works: ['doors'] })
+    expect(planEstimateQuery({ ...base, condition: 'shell', works: [] })).not.toHaveProperty('cond')
+  })
+})
+
 describe('planEstimateArea', () => {
   it('rounds to 0.1 m² and rejects empty/out-of-range plans', () => {
     expect(planEstimateArea(55.549)).toBe(55.5)

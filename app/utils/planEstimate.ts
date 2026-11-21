@@ -3,14 +3,18 @@
 // планом в запросе: пол/потолок/стены — из геометрии плана, двери/окна — из
 // плана, если они нарисованы, иначе по нормам (см. remon-back
 // renovationestimate.Calculate, result.basis).
-import type { RenovationEstimateBasis, RenovationFinishLevel, RenovationPropertyType } from '~/api/types'
+import type { RenovationCondition, RenovationEstimateBasis, RenovationFinishLevel, RenovationPropertyType, RenovationWorkType } from '~/api/types'
 import { isValidRenovationArea } from '~/utils/renovationEstimate'
-import { QUICK_REPAIR_TYPES, type QuickRepairType } from '~/utils/quickEstimate'
+import { isCustomizedPreset, QUICK_REPAIR_TYPES, QUICK_WORK_TYPES, type QuickRepairType } from '~/utils/quickEstimate'
 
 export interface PlanEstimateOptions {
   propertyType: RenovationPropertyType
   repairType: QuickRepairType
   finishLevel: RenovationFinishLevel
+  // Правки из "Уточнить параметры" калькулятора поверх пресета вида ремонта.
+  // Нет поля — берётся пресет (см. REPAIR_PRESETS).
+  condition?: RenovationCondition
+  works?: RenovationWorkType[]
 }
 
 export const DEFAULT_PLAN_ESTIMATE_OPTIONS: PlanEstimateOptions = {
@@ -21,6 +25,7 @@ export const DEFAULT_PLAN_ESTIMATE_OPTIONS: PlanEstimateOptions = {
 
 const PROPERTY_TYPES: readonly RenovationPropertyType[] = ['apartment', 'house']
 const FINISH_LEVELS: readonly RenovationFinishLevel[] = ['economy', 'standard', 'premium']
+const CONDITIONS: readonly RenovationCondition[] = ['shell', 'pre_finish', 'secondary', 'major_repair']
 
 function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
   const v = Array.isArray(value) ? value[0] : value
@@ -29,16 +34,37 @@ function pick<T extends string>(value: unknown, allowed: readonly T[], fallback:
 
 // ?type=&repair=&finish= — из калькулятора (те же параметры, что человек уже
 // выбрал там). Мусор в query → значения по умолчанию, не ошибка.
+// ?cond=&works=walls,floor — только если человек менял пресет. Неизвестные
+// работы отбрасываются; пустой список (смета без работ не считается) — как
+// будто параметра нет.
 export function parsePlanEstimateQuery(query: Record<string, unknown>): PlanEstimateOptions {
-  return {
+  const options: PlanEstimateOptions = {
     propertyType: pick(query.type, PROPERTY_TYPES, DEFAULT_PLAN_ESTIMATE_OPTIONS.propertyType),
     repairType: pick(query.repair, QUICK_REPAIR_TYPES, DEFAULT_PLAN_ESTIMATE_OPTIONS.repairType),
     finishLevel: pick(query.finish, FINISH_LEVELS, DEFAULT_PLAN_ESTIMATE_OPTIONS.finishLevel),
   }
+  const cond = Array.isArray(query.cond) ? query.cond[0] : query.cond
+  if (typeof cond === 'string' && (CONDITIONS as readonly string[]).includes(cond)) options.condition = cond as RenovationCondition
+  const rawWorks = Array.isArray(query.works) ? query.works[0] : query.works
+  if (typeof rawWorks === 'string') {
+    const listed = rawWorks.split(',')
+    const works = QUICK_WORK_TYPES.filter(w => listed.includes(w))
+    if (works.length > 0) options.works = works
+  }
+  return options
 }
 
+// condition/works попадают в ссылку только вместе и только когда отличаются
+// от пресета: обычная ссылка остаётся короткой, а сброс к пресету в
+// калькуляторе не тащит в конструктор старые правки.
 export function planEstimateQuery(options: PlanEstimateOptions): Record<string, string> {
-  return { type: options.propertyType, repair: options.repairType, finish: options.finishLevel }
+  const query: Record<string, string> = { type: options.propertyType, repair: options.repairType, finish: options.finishLevel }
+  if (options.condition && options.works && options.works.length > 0
+    && isCustomizedPreset(options.repairType, options.condition, options.works)) {
+    query.cond = options.condition
+    query.works = QUICK_WORK_TYPES.filter(w => options.works!.includes(w)).join(',')
+  }
+  return query
 }
 
 // Площадь пола плана → площадь для расчёта: округление до 0,1 м², null —

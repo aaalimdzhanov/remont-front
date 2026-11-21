@@ -48,6 +48,12 @@ describe('usePlanEstimate', () => {
     expect(e.request.value!.works).toHaveLength(6)
   })
 
+  it('keeps condition/works customized in the calculator (applied after the repair preset)', () => {
+    const e = usePlanEstimate({ floorArea: () => 60, initial: { ...initial, condition: 'shell', works: ['walls', 'plumbing'] }, debounceMs: DEBOUNCE })
+    expect(e.request.value).toMatchObject({ condition: 'shell', works: ['walls', 'plumbing'] })
+    expect(e.isCustomized.value).toBe(true)
+  })
+
   it('follows plan edits and re-requests the price', async () => {
     const floor = ref(40)
     const e = usePlanEstimate({ floorArea: () => floor.value, initial, debounceMs: DEBOUNCE })
