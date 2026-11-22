@@ -25,6 +25,8 @@ const LINKS = [
 onMounted(() => {
   void loadCatalog()
 })
+
+useStableScrollbar()
 </script>
 
 <template>

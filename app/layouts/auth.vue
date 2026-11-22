@@ -18,6 +18,8 @@
 // вообще (свой собственный минимальный header), поэтому переключатель
 // добавлен прямо сюда же, рядом с логотипом. Ничего в самих
 // login.vue/register.vue (SMS flow, валидация, redirect) не трогалось.
+
+useStableScrollbar()
 </script>
 
 <template>

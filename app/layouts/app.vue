@@ -3,6 +3,10 @@
      самим flex-column .app-shell (min-height:100vh) + flex:1 на
      .app-shell__content — короткая страница всё равно получает footer внизу
      viewport, без position-хаков на самом footer. -->
+<script setup lang="ts">
+useStableScrollbar()
+</script>
+
 <template>
   <div class="app-shell">
     <AppHeader />

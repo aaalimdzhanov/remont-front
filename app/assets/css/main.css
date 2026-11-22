@@ -99,6 +99,13 @@ body,
   height: 100%;
 }
 
+/* Обычные страницы: место под полосу прокрутки зарезервировано, ширина не
+   прыгает при смене высоты (класс ставят layout'ы, см.
+   composables/useStableScrollbar.ts). */
+html.stable-scrollbar {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   padding: 0;

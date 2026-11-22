@@ -13,6 +13,10 @@
      fixed-позиционированная toolbar-разметка на весь viewport, где
      обычный document-flow footer сломал бы инструмент; те страницы
      сознательно остаются вообще без layout, как и раньше. -->
+<script setup lang="ts">
+useStableScrollbar()
+</script>
+
 <template>
   <div class="public-shell">
     <div class="public-shell__content">
