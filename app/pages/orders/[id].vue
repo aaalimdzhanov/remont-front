@@ -76,6 +76,8 @@ const viewerRole = computed<'client' | 'contractor' | null>(() => {
   return null
 })
 
+const contact = computed(() => (currentOrder.value ? orderContact(currentOrder.value, viewerRole.value) : null))
+
 const availableActions = computed(() => (currentOrder.value ? getAvailableOrderActions(currentOrder.value.status) : []))
 
 const pendingAction = ref<OrderActionConfig | null>(null)
@@ -218,6 +220,21 @@ async function handleReviewSubmit(rating: number, comment: string) {
       </section>
 
       <OrderContractorCard :contractor="currentOrder.contractor" />
+
+      <!-- Связь: сделка заключена — стороны видят телефоны друг друга
+           (у отменённого заказа блока нет, см. utils/order.ts orderContact). -->
+      <section v-if="contact" class="order-page__contact">
+        <p class="text-caption text-muted order-page__contact-label">
+          {{ t(contact.party === 'contractor' ? 'orders.contactContractor' : 'orders.contactClient') }}
+        </p>
+        <a v-if="contact.phone" :href="telHref(contact.phone)" class="btn btn-primary order-page__call">
+          <UiIcon name="phone" :size="18" />
+          {{ t('orders.call') }} {{ contact.phone }}
+        </a>
+        <p v-else class="text-secondary order-page__contact-empty">
+          {{ t('orders.contractorNoPhone') }}
+        </p>
+      </section>
 
       <p v-if="successMessage" class="order-page__success">
         <UiIcon name="check" :size="16" />
@@ -399,6 +416,29 @@ async function handleReviewSubmit(rating: number, comment: string) {
   font-weight: 700;
   font-size: var(--font-h3-size);
   color: var(--color-text);
+}
+
+.order-page__contact {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.order-page__contact-label,
+.order-page__contact-empty {
+  margin: 0;
+}
+
+.order-page__call {
+  align-self: flex-start;
+  gap: var(--space-2);
+}
+
+@media (max-width: 639px) {
+  .order-page__call {
+    align-self: stretch;
+  }
 }
 
 .order-page__success {

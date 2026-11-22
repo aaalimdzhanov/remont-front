@@ -680,6 +680,10 @@ export interface OrderContractorSummaryDto {
   description: string
   rating?: number | null
   reviews_count: number
+  // Телефоны сторон — только в GET /orders/{id} и только самим сторонам
+  // заказа (сделка заключена, нужна связь). null — заказ отменён или мастер
+  // не указал телефон в профиле. См. remon-back order_dto.go.
+  phone?: string | null
 }
 
 export interface OrderContractorSummary {
@@ -688,6 +692,12 @@ export interface OrderContractorSummary {
   description: string | null
   rating: number | null
   reviewsCount: number
+  phone: string | null
+}
+
+export interface OrderClientSummaryDto {
+  // Телефон аккаунта клиента; null — заказ отменён.
+  phone: string | null
 }
 
 export interface OrderDto {
@@ -704,6 +714,7 @@ export interface OrderDto {
   created_at: string
   updated_at: string
   contractor?: OrderContractorSummaryDto | null
+  client?: OrderClientSummaryDto | null
 }
 
 export interface Order {
@@ -722,6 +733,8 @@ export interface Order {
   // null — либо backend не прислал contractor (ListMine/Create/UpdateStatus,
   // см. выше), либо честный defensive edge case на single-order GET.
   contractor: OrderContractorSummary | null
+  // Только из GET /orders/{id}; в списке и других ответах — null.
+  clientPhone: string | null
 }
 
 // ---- Review (Marketplace Review & Rating v1) ----

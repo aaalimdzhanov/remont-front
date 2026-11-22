@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getAvailableOrderActions, isTerminalOrderStatus, orderStatusClass, orderStatusLabel } from '~/utils/order'
+import { getAvailableOrderActions, isTerminalOrderStatus, orderContact, orderStatusClass, orderStatusLabel, telHref } from '~/utils/order'
 
 const t = (key: string) => key
 
@@ -66,5 +66,28 @@ describe('getAvailableOrderActions — mirrors domain/order.go transitions, neve
     const completeAction = getAvailableOrderActions('in_progress').find(a => a.action === 'complete')!
     expect(completeAction.confirmTitleKey).toBe('orders.actions.complete.confirmTitle')
     expect(completeAction.danger).toBe(false)
+  })
+})
+
+describe('orderContact', () => {
+  const contractor = { id: 'c', name: 'Азиз', description: null, rating: null, reviewsCount: 0, phone: '+998902220000' }
+  const live = { status: 'in_progress' as const, contractor, clientPhone: '+998901110000' }
+
+  it('client sees the master\'s phone, master sees the client\'s', () => {
+    expect(orderContact(live, 'client')).toEqual({ party: 'contractor', phone: '+998902220000' })
+    expect(orderContact(live, 'contractor')).toEqual({ party: 'client', phone: '+998901110000' })
+  })
+
+  it('no block for a cancelled order or an unknown viewer', () => {
+    expect(orderContact({ ...live, status: 'cancelled' }, 'client')).toBeNull()
+    expect(orderContact(live, null)).toBeNull()
+  })
+
+  it('a master without a phone in the profile — block with phone: null (shown as a note)', () => {
+    expect(orderContact({ ...live, contractor: { ...contractor, phone: null } }, 'client')).toEqual({ party: 'contractor', phone: null })
+  })
+
+  it('telHref keeps only + and digits', () => {
+    expect(telHref('+998 90 111-00-00')).toBe('tel:+998901110000')
   })
 })

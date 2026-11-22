@@ -36,8 +36,10 @@ function toOrder(dto: OrderDto): Order {
           // reviews_count === 0 — см. api/types.ts.
           rating: dto.contractor.rating ?? null,
           reviewsCount: dto.contractor.reviews_count,
+          phone: dto.contractor.phone ?? null,
         }
       : null,
+    clientPhone: dto.client?.phone ?? null,
   }
 }
 

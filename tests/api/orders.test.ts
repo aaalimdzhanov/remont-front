@@ -43,6 +43,7 @@ const order = {
   // order_dto.go — только single-order GET использует orderDetailResponse)
   // — toOrder() нормализует отсутствие в null, а не undefined.
   contractor: null,
+  clientPhone: null,
 }
 
 describe('order api methods (см. order_handler.go — реальный backend contract)', () => {
@@ -98,16 +99,26 @@ describe('Order Party Details v1 — contractor summary (только GET /order
   it('getOrder parses contractor.id/name/description/rating/reviewsCount onto Order.contractor', async () => {
     apiFetchMock.mockResolvedValueOnce(dtoWithContractor)
     const result = await getOrder('o1')
-    expect(result.contractor).toEqual({ id: 'ct1', name: 'Азиз', description: 'Плитка, 5 лет опыта', rating: 4.8, reviewsCount: 12 })
+    expect(result.contractor).toEqual({ id: 'ct1', name: 'Азиз', description: 'Плитка, 5 лет опыта', rating: 4.8, reviewsCount: 12, phone: null })
   })
 
-  it('never surfaces phone or any other Contractor field beyond id/name/description/rating/reviewsCount', async () => {
+  it('surfaces only id/name/description/rating/reviewsCount/phone of the Contractor (never status/user_id)', async () => {
     apiFetchMock.mockResolvedValueOnce(dtoWithContractor)
     const result = await getOrder('o1')
-    expect(Object.keys(result.contractor!).sort()).toEqual(['description', 'id', 'name', 'rating', 'reviewsCount'])
-    expect(result.contractor).not.toHaveProperty('phone')
+    expect(Object.keys(result.contractor!).sort()).toEqual(['description', 'id', 'name', 'phone', 'rating', 'reviewsCount'])
     expect(result.contractor).not.toHaveProperty('status')
     expect(result.contractor).not.toHaveProperty('user_id')
+  })
+
+  it('maps both parties\' phones from the order detail (null when absent — list/cancelled)', async () => {
+    apiFetchMock.mockResolvedValueOnce({ ...dtoWithContractor, contractor: { ...dtoWithContractor.contractor, phone: '+998902220000' }, client: { phone: '+998901110000' } })
+    const result = await getOrder('o1')
+    expect(result.contractor?.phone).toBe('+998902220000')
+    expect(result.clientPhone).toBe('+998901110000')
+    apiFetchMock.mockResolvedValueOnce(dtoWithContractor)
+    const bare = await getOrder('o1')
+    expect(bare.contractor?.phone).toBeNull()
+    expect(bare.clientPhone).toBeNull()
   })
 })
 

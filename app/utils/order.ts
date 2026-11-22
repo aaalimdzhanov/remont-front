@@ -4,7 +4,7 @@
 // предлагает пользователю кнопки, соответствующие текущему status; сам
 // переход всегда подтверждает backend (409 invalid_order_transition, если
 // он всё же недопустим — см. api/orders.ts).
-import type { OrderContractorSummary, OrderStatus } from '~/api/types'
+import type { Order, OrderContractorSummary, OrderStatus } from '~/api/types'
 
 // t — переданный вызывающим компонентом useI18n().t (см. тот же паттерн в
 // utils/marketplace.ts).
@@ -100,7 +100,7 @@ export function isTerminalOrderStatus(status: OrderStatus): boolean {
 // создании профиля, см. remont-back), но здесь всё равно defensive fallback
 // на случай пустой строки/whitespace (см. задание: "Если имя отсутствует —
 // 'Мастер'").
-export function contractorDisplayName(contractor: OrderContractorSummary | null, t: (key: string) => string): string {
+export function contractorDisplayName(contractor: Pick<OrderContractorSummary, 'name'> | null, t: (key: string) => string): string {
   const name = contractor?.name?.trim()
   return name ? name : t('contractors.fallbackName')
 }
@@ -108,7 +108,26 @@ export function contractorDisplayName(contractor: OrderContractorSummary | null,
 // null — либо контрактора нет вообще, либо description пустой/whitespace —
 // в обоих случаях OrderContractorCard.vue просто не показывает строку
 // описания (v-if), а не пустой абзац.
-export function contractorDescription(contractor: OrderContractorSummary | null): string | null {
+export function contractorDescription(contractor: Pick<OrderContractorSummary, 'description'> | null): string | null {
   const description = contractor?.description?.trim()
   return description ? description : null
+}
+
+// Чей телефон показать на странице заказа: клиенту — мастера, мастеру —
+// клиента. null — роль не определена (не сторона заказа) или заказ отменён.
+// phone: null при живом заказе — у мастера в профиле нет телефона: это
+// честно показываем, а не прячем блок.
+export function orderContact(
+  order: Pick<Order, 'status' | 'contractor' | 'clientPhone'>,
+  viewerRole: 'client' | 'contractor' | null,
+): { party: 'contractor' | 'client', phone: string | null } | null {
+  if (!viewerRole || order.status === 'cancelled') return null
+  return viewerRole === 'client'
+    ? { party: 'contractor', phone: order.contractor?.phone ?? null }
+    : { party: 'client', phone: order.clientPhone }
+}
+
+// tel:-ссылка: только + и цифры ("+998 90 111-00-00" → "tel:+998901110000").
+export function telHref(phone: string): string {
+  return `tel:${phone.replace(/[^\d+]/g, '')}`
 }
