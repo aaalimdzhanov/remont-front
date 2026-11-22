@@ -145,17 +145,8 @@ async function handleLogout() {
         {{ maskedPhone }}
       </p>
 
-      <NuxtLink
-        v-if="isContractor"
-        to="/marketplace/contractor"
-        class="profile-menu__link"
-        role="menuitem"
-        @click="close"
-      >
-        <UiIcon name="hammer" :size="16" />
-        {{ t('navigation.masterProfile') }}
-      </NuxtLink>
-
+      <!-- «Профиль» мастера здесь не дублируется — он в шапке (AppModeNav);
+           в этом меню только аккаунт: телефон, режим, админка, пароль, выход. -->
       <NuxtLink
         v-if="isAdmin"
         to="/admin"
