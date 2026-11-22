@@ -136,6 +136,7 @@
     "requests": "Arizalar",
     "myRequests": "Mening arizalarim",
     "myOrders": "Mening buyurtmalarim",
+    "masterProfile": "Profil",
     "offers": "Takliflar",
     "orders": "Buyurtmalar",
     "services": "Xizmatlar",
@@ -591,7 +592,37 @@
     "orderCreatedTitle": "Buyurtma yaratildi",
     "creatingOrder": "Buyurtma yaratilmoqda…",
     "retryCreateOrder": "Buyurtma yaratishni qayta urinish",
-    "offerAcceptedSuccess": "Taklif qabul qilindi."
+    "offerAcceptedSuccess": "Usta tanlandi."
+  },
+  "works": {
+    "title": "Mening ishlarim",
+    "tabActive": "Faol",
+    "tabFinished": "Yakunlangan",
+    "untitled": "Ish",
+    "sentAt": "{date} dagi taklif",
+    "withdraw": "Taklifni qaytarib olish",
+    "empty": "Bu yerda ishlaringiz bo‘ladi: birjadagi arizaga javob bering — mijoz narxingizni ko‘radi.",
+    "emptyCta": "Arizalarni ochish",
+    "noneActive": "Faol ishlar yo‘q.",
+    "noneFinished": "Yakunlangan ishlar hali yo‘q.",
+    "stage": {
+      "sent": "Taklif yuborildi",
+      "chosen": "Sizni tanlashdi",
+      "in_progress": "Jarayonda",
+      "completed": "Bajarildi",
+      "cancelled": "Bekor qilindi",
+      "not_chosen": "Boshqasini tanlashdi",
+      "withdrawn": "Taklif qaytarib olindi"
+    },
+    "cta": {
+      "sent": "Arizani ochish",
+      "chosen": "Buyurtmani ochish",
+      "in_progress": "Buyurtmani ochish",
+      "completed": "Buyurtmani ochish",
+      "cancelled": "Batafsil",
+      "not_chosen": "Batafsil",
+      "withdrawn": "Batafsil"
+    }
   },
   "deals": {
     "title": "Mening buyurtmalarim",
@@ -632,7 +663,7 @@
     "noneInTab": "Bu bo'limda hali arizalar yo'q."
   },
   "offers": {
-    "accept": "Qabul qilish",
+    "accept": "Tanlash",
     "reject": "Rad etish",
     "withdraw": "Qaytarib olish",
     "quotedComment": "«{comment}»",
@@ -678,7 +709,7 @@
     "call": "Qo‘ng‘iroq qilish",
     "contractorNoPhone": "Usta profilida telefon ko‘rsatmagan.",
     "contractorUnavailable": "Usta haqida ma'lumot mavjud emas.",
-    "emptyContractor": "Qabul qilingan takliflar shu yerda buyurtmaga aylanadi.",
+    "emptyContractor": "Mijoz taklifingizni tanlaganda, bu yerda buyurtma paydo bo‘ladi.",
     "emptyClient": "Usta ishingizni qabul qilib, buyurtma yaratilganda, u shu yerda paydo bo'ladi.",
     "emptyPrefix": "Hozircha buyurtmalar yo'q.",
     "loadErrorList": "Buyurtmalarni yuklab bo'lmadi.",

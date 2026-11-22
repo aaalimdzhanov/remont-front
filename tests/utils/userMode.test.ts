@@ -17,14 +17,14 @@ describe('getUserModeNavItems — 6. client / 7. contractor navigation (only rea
     expect(items.map(i => i.labelKey)).toEqual(['navigation.projects', 'navigation.myOrders', 'navigation.reviews'])
   })
 
-  it('contractor mode: Предложения/Заказы/Услуги/Отзывы, matching real marketplace/orders/reviews routes', () => {
+  it('contractor mode: Мои работы/Профиль/Отзывы, matching real routes', () => {
     const items = getUserModeNavItems('contractor')
     // Navigation split v2: "Заявки" (-> /marketplace) убран из nav мастера —
     // дублировал назначение логотипа (тот уже ведёт на /marketplace для
     // любого пользователя). /marketplace как route не удалён, просто
     // больше не дублируется отдельным nav item.
-    expect(items.map(i => i.to)).toEqual(['/marketplace/offers', '/orders', '/marketplace/contractor', '/reviews'])
-    expect(items.map(i => i.labelKey)).toEqual(['navigation.offers', 'navigation.orders', 'navigation.services', 'navigation.reviews'])
+    expect(items.map(i => i.to)).toEqual(['/marketplace/offers', '/marketplace/contractor', '/reviews'])
+    expect(items.map(i => i.labelKey)).toEqual(['navigation.myWorks', 'navigation.masterProfile', 'navigation.reviews'])
   })
 
   it('never points at invented /client/* or /contractor/* routes (см. задание, секция ROUTING)', () => {

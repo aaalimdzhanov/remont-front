@@ -99,10 +99,12 @@ const CLIENT_NAV_ITEMS: UserModeNavItem[] = [
 // один и тот же route рядом друг с другом. /marketplace остаётся
 // единственным местом, где мастер смотрит открытые заявки — просто
 // достижимым через логотип, а не ещё и через отдельный nav item.
+// «Мои работы» (/marketplace/offers) — отклики и заказы по ним одним
+// списком (utils/masterDeals.ts); отдельный пункт «Заказы» убран. «Профиль»
+// (раньше «Услуги») — та же страница профиля мастера: услуги там лишь часть.
 const CONTRACTOR_NAV_ITEMS: UserModeNavItem[] = [
-  { labelKey: 'navigation.offers', to: '/marketplace/offers', icon: 'coins' },
-  { labelKey: 'navigation.orders', to: '/orders', icon: 'list' },
-  { labelKey: 'navigation.services', to: '/marketplace/contractor', icon: 'hammer' },
+  { labelKey: 'navigation.myWorks', to: '/marketplace/offers', icon: 'list' },
+  { labelKey: 'navigation.masterProfile', to: '/marketplace/contractor', icon: 'hammer' },
   { labelKey: 'navigation.reviews', to: '/reviews', icon: 'star' },
 ]
 

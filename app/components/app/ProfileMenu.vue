@@ -152,8 +152,8 @@ async function handleLogout() {
         role="menuitem"
         @click="close"
       >
-        <UiIcon name="camera" :size="16" />
-        {{ t('navigation.myWorks') }}
+        <UiIcon name="hammer" :size="16" />
+        {{ t('navigation.masterProfile') }}
       </NuxtLink>
 
       <NuxtLink

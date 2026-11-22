@@ -1,36 +1,42 @@
 <script setup lang="ts">
-// /marketplace/offers — "Мои предложения" (contractor-сценарий).
-// GET /api/v1/offers/mine. Название работы показывается ТОЛЬКО если оно
-// реально встречалось в открытом списке за эту сессию (requestTitleCache,
-// см. useMarketplace.ts) — MarketplaceOffer сам по себе work_type не
-// содержит, а get-by-id для заявки у backend нет вообще.
-// layout:'app' — тот же общий AppHeader.vue, что и на /orders и /reviews (см.
-// правку "Header consistency"): раньше страница рисовала собственный
-// back-link "← Биржа заявок"+AppProfileMenu+AppModeNav вместо общего header —
-// единственная точка возврата в публичную биржу теперь логотип (AppHeader),
-// не текстовая стрелка.
+// «Мои работы» (мастер, 2026-11): раньше «Предложения» — список откликов, а
+// заказы по ним жили отдельно в «Заказах». Теперь одна карточка на отклик с
+// этапом всей сделки: отклик отправлен → вас выбрали → в работе →
+// выполнено (utils/masterDeals.ts, MasterDealCard.vue). Route прежний.
+// Название работы — из публичной заявки (loadRequestTitle), у отклика его
+// нет.
+import { buildMasterDeals } from '~/utils/masterDeals'
+
 definePageMeta({ middleware: 'auth', layout: 'app' })
 
 const { t } = useI18n()
-useHead({ title: computed(() => t('offers.myOffers')) })
+useHead({ title: computed(() => t('works.title')) })
 
-const { myOffers, myOffersLoading, myOffersError, requestTitleCache, offerActionId, offerActionError, loadMyOffers, setOfferStatus } = useMarketplace()
-const { fetchOrders, findOrderByRequestId } = useOrders()
+const { myOffers, myOffersLoading, myOffersError, requestTitleCache, offerActionId, offerActionError, loadMyOffers, loadRequestTitle, setOfferStatus } = useMarketplace()
+const { orders, fetchOrders } = useOrders()
+
+async function load() {
+  await Promise.all([loadMyOffers(), fetchOrders()])
+  for (const offer of myOffers.value) void loadRequestTitle(offer.marketplaceRequestId)
+}
 
 onMounted(() => {
-  void loadMyOffers()
-  // Заказ по принятому предложению (см. OfferCard.vue "Заказ" ссылка) —
-  // Offer сам по себе order_id не содержит, находим через реальный GET
-  // /orders, не выдумываем (см. задание, секция OFFER CARD).
-  void fetchOrders()
+  void load()
 })
+
+const deals = computed(() => buildMasterDeals(myOffers.value, orders.value))
+
+type WorksTab = 'active' | 'finished'
+const activeTab = ref<WorksTab>('active')
+const TABS: { id: WorksTab, labelKey: string }[] = [
+  { id: 'active', labelKey: 'works.tabActive' },
+  { id: 'finished', labelKey: 'works.tabFinished' },
+]
+const filteredDeals = computed(() => deals.value.filter(d => (activeTab.value === 'active' ? d.active : !d.active)))
+const countIn = (tab: WorksTab) => deals.value.filter(d => (tab === 'active' ? d.active : !d.active)).length
 
 function titleFor(marketplaceRequestId: string): string | null {
   return requestTitleCache.value[marketplaceRequestId]?.workType ?? null
-}
-
-function orderIdFor(marketplaceRequestId: string): string | null {
-  return findOrderByRequestId(marketplaceRequestId)?.id ?? null
 }
 
 async function handleWithdraw(offerId: string) {
@@ -41,8 +47,23 @@ async function handleWithdraw(offerId: string) {
 <template>
   <main class="my-offers-page">
     <h1 class="text-h1 my-offers-page__title">
-      {{ t('offers.myOffers') }}
+      {{ t('works.title') }}
     </h1>
+
+    <nav class="my-offers-page__tabs" :aria-label="t('works.title')">
+      <button
+        v-for="tab in TABS"
+        :key="tab.id"
+        type="button"
+        class="my-offers-page__tab"
+        :class="{ 'my-offers-page__tab--active': activeTab === tab.id }"
+        :aria-current="activeTab === tab.id ? 'page' : undefined"
+        @click="activeTab = tab.id"
+      >
+        {{ t(tab.labelKey) }}
+        <span v-if="countIn(tab.id) > 0" class="my-offers-page__tab-count">{{ countIn(tab.id) }}</span>
+      </button>
+    </nav>
 
     <div v-if="myOffersLoading" class="my-offers-page__skeletons">
       <div v-for="n in 3" :key="n" class="my-offers-page__skeleton" />
@@ -52,28 +73,35 @@ async function handleWithdraw(offerId: string) {
       <p class="text-secondary">
         {{ t('offers.loadError') }}
       </p>
-      <button type="button" class="btn btn-secondary" @click="loadMyOffers">
+      <button type="button" class="btn btn-secondary" @click="load">
         {{ t('common.retry') }}
       </button>
     </div>
 
-    <p v-else-if="myOffers.length === 0" class="text-secondary my-offers-page__empty">
-      {{ t('offers.empty') }}
+    <div v-else-if="deals.length === 0" class="my-offers-page__empty">
+      <p class="text-secondary">
+        {{ t('works.empty') }}
+      </p>
+      <NuxtLink :to="{ path: '/marketplace', query: { tab: 'requests' } }" class="btn btn-primary">
+        {{ t('works.emptyCta') }}
+      </NuxtLink>
+    </div>
+
+    <p v-else-if="filteredDeals.length === 0" class="text-secondary my-offers-page__empty">
+      {{ t(activeTab === 'active' ? 'works.noneActive' : 'works.noneFinished') }}
     </p>
 
     <div v-else class="my-offers-page__list">
       <p v-if="offerActionError" class="my-offers-page__error">
         {{ offerActionError.message }}
       </p>
-      <MarketplaceOfferCard
-        v-for="offer in myOffers"
-        :key="offer.id"
-        :offer="offer"
-        mode="mine"
-        :title="titleFor(offer.marketplaceRequestId)"
-        :busy="offerActionId === offer.id"
-        :order-id="orderIdFor(offer.marketplaceRequestId)"
-        @withdraw="handleWithdraw(offer.id)"
+      <MarketplaceMasterDealCard
+        v-for="deal in filteredDeals"
+        :key="deal.offer.id"
+        :deal="deal"
+        :title="titleFor(deal.offer.marketplaceRequestId)"
+        :busy="offerActionId === deal.offer.id"
+        @withdraw="handleWithdraw(deal.offer.id)"
       />
     </div>
   </main>
@@ -88,6 +116,49 @@ async function handleWithdraw(offerId: string) {
 
 .my-offers-page__title {
   margin: 0 0 var(--space-5);
+}
+
+.my-offers-page__tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.my-offers-page__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-family: var(--font-family);
+  font-size: var(--font-small-size);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.my-offers-page__tab--active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.my-offers-page__tab-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  font-size: var(--font-caption-size);
+  line-height: 20px;
+}
+
+.my-offers-page__tab--active .my-offers-page__tab-count {
+  background: rgb(255 255 255 / 0.25);
+  color: #fff;
 }
 
 .my-offers-page__list {
@@ -126,6 +197,10 @@ async function handleWithdraw(offerId: string) {
 }
 
 .my-offers-page__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
   padding: var(--space-6);
   text-align: center;
   border: 1px dashed var(--color-border-strong);
