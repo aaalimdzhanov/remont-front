@@ -30,6 +30,7 @@ function toContractor(dto: ContractorDto): Contractor {
     description: dto.description,
     phone: dto.phone,
     status: dto.status,
+    location: dto.location ?? null,
     profilePhotoUrl: dto.profile_photo_url,
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,

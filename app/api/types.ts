@@ -429,6 +429,9 @@ export interface CreateContractorPayload {
   name: string
   description: string
   phone: string
+  // Город/район, где мастер работает (backend: service_location). PUT —
+  // полная замена: null очищает, поэтому при правке отправляем текущий.
+  location: Location | null
 }
 
 // profile_photo_url (Contractor Profile Photo v1, см. contractor_photo_handler.go
@@ -443,6 +446,7 @@ export interface ContractorDto {
   description: string
   phone: string
   status: string
+  location: Location | null
   profile_photo_url: string | null
   created_at: string
   updated_at: string
@@ -454,6 +458,7 @@ export interface Contractor {
   description: string
   phone: string
   status: string
+  location: Location | null
   profilePhotoUrl: string | null
   createdAt: string
   updatedAt: string

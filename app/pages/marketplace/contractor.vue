@@ -46,6 +46,10 @@ const {
 const name = ref('')
 const description = ref('')
 const phone = ref('+998')
+// Где работает: без города мастер при выборе города в шапке главной уходит
+// в конец списка (см. utils/marketplace.ts filterContractorsByCity).
+const locationCity = ref('')
+const locationDistrict = ref('')
 const saveSuccess = ref(false)
 
 // Профиль ещё не проверялся (undefined) либо уже загружен — форма
@@ -58,6 +62,8 @@ watch(contractor, (value) => {
     name.value = value.name
     description.value = value.description
     phone.value = value.phone || '+998'
+    locationCity.value = value.location?.city ?? ''
+    locationDistrict.value = value.location?.district ?? ''
     formInitialized.value = true
   }
 }, { immediate: true })
@@ -77,7 +83,8 @@ const isValid = computed(() => name.value.trim() !== '' && phone.value.trim() !=
 async function handleSave() {
   if (!isValid.value || isSavingContractor.value || contractorLoading.value) return
   saveSuccess.value = false
-  const payload = { name: name.value.trim(), description: description.value.trim(), phone: phone.value.trim() }
+  const location = locationCity.value ? { city: locationCity.value, district: locationDistrict.value } : null
+  const payload = { name: name.value.trim(), description: description.value.trim(), phone: phone.value.trim(), location }
   const wasNew = isNewProfile.value
   const ok = wasNew
     ? await createContractorProfile(payload)
@@ -287,6 +294,14 @@ async function handleConfirmDeletePhoto() {
             <span class="field__label">{{ t('contractorProfile.phoneLabel') }}</span>
             <input v-model="phone" type="tel" inputmode="tel" class="input" :placeholder="t('contractorProfile.phonePlaceholder')" :disabled="isSavingContractor">
           </label>
+
+          <div class="contractor-page__location">
+            <span class="field__label">{{ t('contractorProfile.locationLabel') }}</span>
+            <p class="text-caption text-muted contractor-page__location-hint">
+              {{ t('contractorProfile.locationHint') }}
+            </p>
+            <ProjectLocationFields v-model:city="locationCity" v-model:district="locationDistrict" />
+          </div>
 
           <label class="field">
             <span class="field__label">{{ t('contractorProfile.aboutLabel') }}</span>
@@ -504,6 +519,16 @@ async function handleConfirmDeletePhoto() {
 </template>
 
 <style scoped>
+.contractor-page__location {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.contractor-page__location-hint {
+  margin: calc(-1 * var(--space-1)) 0 0;
+}
+
 .contractor-page {
   max-width: 560px;
   margin: 0 auto;

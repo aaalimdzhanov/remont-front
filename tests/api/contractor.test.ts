@@ -44,8 +44,13 @@ describe('contractor api methods', () => {
     const result = await getContractorOrNull()
     expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/contractor')
     expect(result).toEqual({
-      id: 'c1', name: 'Азиз', description: 'Плитка', phone: '+998901234567', status: 'active', profilePhotoUrl: null, createdAt: 'c1', updatedAt: 'u1',
+      id: 'c1', name: 'Азиз', description: 'Плитка', phone: '+998901234567', status: 'active', location: null, profilePhotoUrl: null, createdAt: 'c1', updatedAt: 'u1',
     })
+  })
+
+  it('getContractorOrNull maps the service location (city/district)', async () => {
+    apiFetchMock.mockResolvedValueOnce({ ...dto, location: { city: 'Ташкент', district: 'Юнусабадский' } })
+    expect((await getContractorOrNull())?.location).toEqual({ city: 'Ташкент', district: 'Юнусабадский' })
   })
 
   it('getContractorOrNull maps a real profile_photo_url through as-is (backend-generated URL, never rebuilt on frontend)', async () => {

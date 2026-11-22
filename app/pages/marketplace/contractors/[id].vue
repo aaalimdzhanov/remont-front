@@ -14,17 +14,27 @@
 // пользователь; ранее эта страница была недостижима без сессии, хотя и
 // backend, и сам компонент уже были к этому готовы.
 //
-// layout:'public' (Footer v1) — эта страница не использует layout:'app'
-// (свой inline back-link-header, не AppHeader, см. template ниже) — здесь
-// только Footer добавлен, никакой другой layout не даёт. См.
-// layouts/public.vue.
-definePageMeta({ layout: 'public' })
+// layout:'app' — та же шапка, что на главной (логотип, язык, меню): раньше
+// здесь был свой урезанный header без смены языка. Назад — во вкладку
+// «Мастера», откуда сюда приходят.
+//
+// Внизу — что делать дальше: клиенту — рассчитать стоимость и разместить
+// заявку (напрямую мастеру заказ не отправить: сделки идут через заявки, а
+// телефон мастера публично не показывается). Мастеру, открывшему свой
+// профиль, — "так вас видят клиенты" и ссылка на редактирование.
+definePageMeta({ layout: 'app' })
 
 const route = useRoute()
 const contractorId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
 
 const { contractor, isLoading, error, fetchContractor } = usePublicContractor()
 const { t, locale } = useI18n()
+const { isAuthenticated } = useAuth()
+const { isContractor } = useUserMode()
+// Свой профиль мастера (не путать с contractor — открытым публичным).
+const { contractor: myProfile, loadContractor } = useMarketplace()
+const isOwnProfile = computed(() => !!myProfile.value && !!contractor.value && myProfile.value.id === contractor.value.id)
+const mastersLink = { path: '/marketplace', query: { tab: 'masters' } }
 
 const locationLabel = computed(() => (contractor.value ? formatLocation(contractor.value.location, locale.value) : null))
 
@@ -39,18 +49,16 @@ useHead({ title: computed(() => t('contractorProfile.title')) })
 
 onMounted(() => {
   void fetchContractor(contractorId.value)
+  if (isAuthenticated.value && myProfile.value === undefined) void loadContractor()
 })
 </script>
 
 <template>
   <main class="public-contractor-page">
-    <div class="public-contractor-page__header">
-      <NuxtLink to="/marketplace" class="public-contractor-page__back">
-        <UiIcon name="chevron-left" :size="18" />
-        {{ t('navigation.marketplace') }}
-      </NuxtLink>
-      <AppProfileMenu />
-    </div>
+    <NuxtLink :to="mastersLink" class="public-contractor-page__back">
+      <UiIcon name="chevron-left" :size="18" />
+      {{ t('marketplace.tabContractors') }}
+    </NuxtLink>
 
     <h1 class="text-h1 public-contractor-page__title">
       {{ t('contractorProfile.title') }}
@@ -67,8 +75,8 @@ onMounted(() => {
       <p class="text-h3">
         {{ t('contractors.notFoundTitle') }}
       </p>
-      <NuxtLink to="/marketplace" class="btn btn-secondary">
-        {{ t('contractors.backToMarketplace') }}
+      <NuxtLink :to="mastersLink" class="btn btn-secondary">
+        {{ t('contractors.backToMasters') }}
       </NuxtLink>
     </div>
 
@@ -142,6 +150,33 @@ onMounted(() => {
         </h2>
         <MarketplacePortfolioGrid :items="contractor.portfolio" @open="(item) => (viewingPortfolioItem = item)" />
       </section>
+
+      <!-- Что дальше. Свой профиль — как его видят клиенты; клиенту и
+           гостю — путь к заявке; другому мастеру — ничего. -->
+      <section v-if="isOwnProfile" class="public-contractor-page__next public-contractor-page__next--own">
+        <p class="public-contractor-page__next-title">
+          {{ t('contractors.ownProfileTitle') }}
+        </p>
+        <p class="text-small text-secondary">
+          {{ t('contractors.ownProfileText') }}
+        </p>
+        <NuxtLink to="/marketplace/contractor" class="btn btn-secondary">
+          <UiIcon name="edit" :size="16" />
+          {{ t('contractors.ownProfileCta') }}
+        </NuxtLink>
+      </section>
+      <section v-else-if="!isContractor" class="public-contractor-page__next">
+        <p class="public-contractor-page__next-title">
+          {{ t('contractors.hireTitle') }}
+        </p>
+        <p class="text-small text-secondary">
+          {{ t('contractors.hireText') }}
+        </p>
+        <NuxtLink to="/marketplace" class="btn btn-primary">
+          <UiIcon name="calculator" :size="16" />
+          {{ t('contractors.hireCta') }}
+        </NuxtLink>
+      </section>
     </template>
 
     <MarketplacePortfolioImageViewer :item="viewingPortfolioItem" @close="viewingPortfolioItem = null" />
@@ -155,14 +190,6 @@ onMounted(() => {
   padding: var(--space-5) var(--space-4) var(--space-16);
 }
 
-.public-contractor-page__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
 .public-contractor-page__back {
   display: inline-flex;
   align-items: center;
@@ -170,6 +197,43 @@ onMounted(() => {
   font-size: var(--font-small-size);
   color: var(--color-text-secondary);
   text-decoration: none;
+}
+
+.public-contractor-page__next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
+  border-radius: var(--radius-card-lg);
+  background: var(--color-primary-subtle);
+}
+
+.public-contractor-page__next--own {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+
+.public-contractor-page__next p {
+  margin: 0;
+}
+
+.public-contractor-page__next .btn {
+  margin-top: var(--space-2);
+}
+
+.public-contractor-page__next-title {
+  font-weight: 600;
+  font-size: var(--font-body-lg-size);
+  color: var(--color-text);
+}
+
+@media (max-width: 639px) {
+  .public-contractor-page__next .btn {
+    width: 100%;
+  }
 }
 
 .public-contractor-page__title {

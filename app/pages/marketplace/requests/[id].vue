@@ -61,6 +61,7 @@ const orderForThisRequest = computed(() => findOrderByRequestId(requestId.value)
 // location — тот же formatLocation(), что уже использует OpenRequestCard.vue
 // и PublicContractorCard.vue, без второго форматтера.
 const { t, locale } = useI18n()
+const { applyMode } = useUserMode()
 
 const locationLabel = computed(() => (requestDetail.value ? formatLocation(requestDetail.value.location, locale.value) : null))
 
@@ -127,8 +128,11 @@ function handleOfferCta() {
 }
 
 async function handleContractorSubmit(name: string, description: string, phone: string) {
-  const ok = await createContractorProfile({ name, description, phone })
+  // Город здесь не спрашиваем (быстрая форма перед откликом) — его можно
+  // добавить потом в профиле мастера. Создал профиль — режим мастера.
+  const ok = await createContractorProfile({ name, description, phone, location: null })
   if (ok) {
+    applyMode('contractor')
     showContractorSheet.value = false
     showOfferSheet.value = true
   }
