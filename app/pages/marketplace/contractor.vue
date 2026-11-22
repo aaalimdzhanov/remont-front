@@ -20,6 +20,7 @@ import type { ContractorService, PortfolioItem } from '~/api/types'
 definePageMeta({ middleware: 'auth', layout: 'app' })
 
 const { t } = useI18n()
+const { applyMode } = useUserMode()
 useHead({ title: computed(() => t('contractorProfile.title')) })
 
 const {
@@ -77,10 +78,14 @@ async function handleSave() {
   if (!isValid.value || isSavingContractor.value || contractorLoading.value) return
   saveSuccess.value = false
   const payload = { name: name.value.trim(), description: description.value.trim(), phone: phone.value.trim() }
-  const ok = isNewProfile.value
+  const wasNew = isNewProfile.value
+  const ok = wasNew
     ? await createContractorProfile(payload)
     : await updateContractorProfile(payload)
   if (ok) {
+    // Создал профиль — теперь он мастер: включаем режим мастера (шапка и
+    // меню переключатся), страницу не меняем — дальше услуги и портфолио.
+    if (wasNew) applyMode('contractor')
     saveSuccess.value = true
     if (contractor.value) {
       void loadServices()

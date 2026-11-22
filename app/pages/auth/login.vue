@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { getContractorOrNull } from '~/api/contractor'
+import { loginLanding } from '~/utils/userMode'
+
 definePageMeta({ middleware: 'guest', layout: 'auth' })
 
 const { t } = useI18n()
@@ -8,6 +11,7 @@ useHead({ title: computed(() => t('auth.loginTitle')) })
 // и восстановлении пароля (/auth/reset-password — туда же идут аккаунты,
 // созданные до появления паролей: backend отвечает им invalid_credentials).
 const { login, isAdmin, isLoading, error, clearError } = useAuth()
+const { applyMode } = useUserMode()
 const route = useRoute()
 
 function normalizePhone(raw: string): string {
@@ -19,9 +23,18 @@ async function handleSubmit(rawPhone: string, password: string) {
   // ?redirect= — см. задание "Public Marketplace v1", секция AUTH GATE:
   // гость, попавший сюда с /marketplace/requests/{id} через MarketplaceAuthGate,
   // должен после входа вернуться туда же, а не всегда на /projects.
-  // Без ?redirect= админ попадает в раздел каталога и тарифов, остальные —
-  // в проекты. Обязательную смену пароля перехватит password-change.global.
-  if (ok) await navigateTo(resolveAuthRedirect(route.query.redirect, isAdmin.value ? '/admin' : '/projects'))
+  // Без ?redirect= админ попадает в раздел каталога и тарифов, мастер — на
+  // биржу, остальные — в проекты. Обязательную смену пароля перехватит
+  // password-change.global.
+  // Есть профиль мастера — сразу режим мастера (см. utils/userMode.ts
+  // loginLanding). Ошибка проверки профиля вход не ломает: остаёмся клиентом.
+  if (!ok) return
+  const hasContractorProfile = await getContractorOrNull().then(c => c !== null, () => false)
+  const raw = route.query.redirect
+  const redirect = resolveAuthRedirect(raw, '') || null
+  const landing = loginLanding({ redirect, isAdmin: isAdmin.value, hasContractorProfile })
+  applyMode(landing.mode)
+  await navigateTo(landing.path)
 }
 </script>
 

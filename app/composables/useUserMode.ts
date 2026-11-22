@@ -38,6 +38,13 @@ export function useUserMode() {
     if (changed) await navigateTo(getModeHomeRoute(next), { replace: true })
   }
 
+  // Без перехода на домашнюю страницу режима — для случаев, когда
+  // вызывающий сам решает, куда идти (вход, создание профиля мастера).
+  function applyMode(next: UserMode): void {
+    mode.value = next
+    writeStoredUserMode(next)
+  }
+
   function toggleMode(): void {
     void setMode(mode.value === 'client' ? 'contractor' : 'client')
   }
@@ -54,6 +61,7 @@ export function useUserMode() {
     mode,
     isClient,
     isContractor,
+    applyMode,
     setMode,
     toggleMode,
     resetMode,

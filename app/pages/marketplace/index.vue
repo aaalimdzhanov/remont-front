@@ -111,6 +111,15 @@ async function openCalculator() {
 // "список work_type из services", "не придумывать backend-фильтрацию") ----
 const selectedContractorWorkTypeId = ref<string | null>(null)
 const contractorWorkTypeOptions = computed(() => uniqueContractorWorkTypes(contractors.value))
+// «Вы мастер?» на вкладке «Мастера»: гостю — регистрация и сразу
+// заполнение профиля мастера (?redirect=), вошедшему без профиля — сразу
+// профиль. У кого профиль уже есть (contractor !== null), блока нет; пока
+// профиль не проверен (undefined) — тоже нет, чтобы не мигал.
+const showBecomeMaster = computed(() => !isAuthenticated.value || contractor.value === null)
+const becomeMasterLink = computed(() => isAuthenticated.value
+  ? '/marketplace/contractor'
+  : { path: '/auth/register', query: { redirect: '/marketplace/contractor' } })
+
 // Город — общий выбор в шапке (useMarketplaceCity): сначала мастера из
 // него, затем без указанного города.
 const { city, restore: restoreCity } = useMarketplaceCity()
@@ -287,6 +296,24 @@ onMounted(async () => {
         <p class="text-secondary marketplace-page__masters-subtitle">
           {{ city ? t('marketplace.contractorsInCity', { city: locationDisplayName(city, locale) }) : t('marketplace.contractorsSubtitle') }}
         </p>
+      </div>
+
+      <!-- Привлечение мастеров: пока их мало, это главное на вкладке. -->
+      <div v-if="showBecomeMaster" class="marketplace-page__become-master">
+        <span class="marketplace-page__become-master-icon" aria-hidden="true">
+          <UiIcon name="hammer" :size="22" />
+        </span>
+        <div class="marketplace-page__become-master-text">
+          <p class="marketplace-page__become-master-title">
+            {{ t('marketplace.becomeMasterTitle') }}
+          </p>
+          <p class="text-small text-secondary">
+            {{ t('marketplace.becomeMasterText') }}
+          </p>
+        </div>
+        <NuxtLink :to="becomeMasterLink" class="btn btn-primary marketplace-page__become-master-cta">
+          {{ t('marketplace.becomeMasterCta') }}
+        </NuxtLink>
       </div>
 
       <button
@@ -623,6 +650,59 @@ onMounted(async () => {
   .marketplace-page__tab {
     min-height: 52px;
     font-size: var(--font-body-lg-size);
+  }
+}
+
+/* «Вы мастер?» — заметная, но не кричащая плашка: светлый фирменный фон,
+   иконка, текст и кнопка; на телефоне кнопка уходит под текст. */
+.marketplace-page__become-master {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
+  border-radius: var(--radius-card-lg);
+  background: var(--color-primary-subtle);
+}
+
+.marketplace-page__become-master-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.marketplace-page__become-master-text {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.marketplace-page__become-master-text p {
+  margin: 0;
+}
+
+.marketplace-page__become-master-title {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.marketplace-page__become-master-cta {
+  flex-shrink: 0;
+}
+
+@media (max-width: 639px) {
+  .marketplace-page__become-master-cta {
+    width: 100%;
   }
 }
 

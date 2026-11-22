@@ -123,6 +123,21 @@ export function getModeHomeRoute(mode: UserMode): string {
   return MODE_HOME_ROUTE[mode]
 }
 
+// Куда вести и в каком режиме открыть сайт сразу после входа. Режим
+// хранится только в браузере (а при выходе сбрасывается), поэтому мастер,
+// вошедший с другого устройства, иначе оказался бы клиентом: есть профиль
+// мастера — включаем режим мастера. Явный ?redirect= важнее домашней
+// страницы режима; админ без redirect — в админку.
+export function loginLanding(input: {
+  redirect: string | null
+  isAdmin: boolean
+  hasContractorProfile: boolean
+}): { mode: UserMode, path: string } {
+  const mode: UserMode = input.hasContractorProfile ? 'contractor' : 'client'
+  const home = input.isAdmin ? '/admin' : getModeHomeRoute(mode)
+  return { mode, path: input.redirect ?? home }
+}
+
 // ---- Contractor Profile Gate (см. задание, секция 7 и 17) ----
 // mode==='contractor' НИКОГДА не доказывает существование Contractor-профиля
 // — backend остаётся единственным источником истины. undefined = ещё не

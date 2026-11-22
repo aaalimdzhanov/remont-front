@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getUserModeNavItems, readStoredUserMode, shouldShowContractorOnboarding } from '~/utils/userMode'
+import { getUserModeNavItems, loginLanding, readStoredUserMode, shouldShowContractorOnboarding } from '~/utils/userMode'
 
 describe('readStoredUserMode — safe outside a browser client context', () => {
   it('returns null under Vitest (import.meta.client is falsy, no window/localStorage) instead of throwing', () => {
@@ -53,5 +53,24 @@ describe('shouldShowContractorOnboarding — 7. profile exists / 8. 404 → onbo
   it('never shows the contractor onboarding while in client mode, regardless of profile state', () => {
     expect(shouldShowContractorOnboarding('client', null)).toBe(false)
     expect(shouldShowContractorOnboarding('client', undefined)).toBe(false)
+  })
+})
+
+describe('loginLanding', () => {
+  it('a master (has a contractor profile) lands in contractor mode on the exchange', () => {
+    expect(loginLanding({ redirect: null, isAdmin: false, hasContractorProfile: true })).toEqual({ mode: 'contractor', path: '/marketplace' })
+  })
+
+  it('everyone else — client mode, projects', () => {
+    expect(loginLanding({ redirect: null, isAdmin: false, hasContractorProfile: false })).toEqual({ mode: 'client', path: '/projects' })
+  })
+
+  it('an explicit redirect wins over the mode home; the mode still follows the profile', () => {
+    expect(loginLanding({ redirect: '/marketplace/requests/r1', isAdmin: false, hasContractorProfile: true }))
+      .toEqual({ mode: 'contractor', path: '/marketplace/requests/r1' })
+  })
+
+  it('admins without a redirect go to the admin panel', () => {
+    expect(loginLanding({ redirect: null, isAdmin: true, hasContractorProfile: false }).path).toBe('/admin')
   })
 })
