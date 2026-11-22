@@ -83,10 +83,13 @@ export interface UserModeNavItem {
 // показывало "Мои заявки" вперемешку с чужими открытыми — теперь ведёт на
 // /my-requests, отдельную личную страницу ТОЛЬКО своих заявок (см.
 // pages/my-requests.vue).
+// «Мои заказы» (/my-requests) — одна сделка в одном месте: заявка, отклики
+// и заказ вместе (utils/clientDeals.ts). Отдельный пункт «Заказы» у клиента
+// убран — он дублировал ту же сделку на другом этапе; /orders/{id} по-
+// прежнему открывается из карточки.
 const CLIENT_NAV_ITEMS: UserModeNavItem[] = [
   { labelKey: 'navigation.projects', to: '/projects', icon: 'folder' },
-  { labelKey: 'navigation.myRequests', to: '/my-requests', icon: 'store' },
-  { labelKey: 'navigation.orders', to: '/orders', icon: 'list' },
+  { labelKey: 'navigation.myOrders', to: '/my-requests', icon: 'list' },
   { labelKey: 'navigation.reviews', to: '/reviews', icon: 'star' },
 ]
 

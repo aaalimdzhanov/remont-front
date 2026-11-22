@@ -36,6 +36,7 @@
 // карточка с подсказкой опубликовать со страницы «Работы» (см. задание,
 // секции DRAFT В PRIVATE UI/REQUEST DETAIL). Эта бизнес-логика не менялась.
 import type { MarketplaceRequestListItem } from '~/api/types'
+import type { ClientDeal } from '~/utils/clientDeals'
 // Bugfix (найден при QA переходов по карточкам этой задачи): :is="isDraft ?
 // 'div' : 'NuxtLink'" со строкой 'NuxtLink' рендерился как буквальный
 // нераспознанный тег <nuxtlink to="..."> без href и БЕЗ обработчика клика
@@ -48,7 +49,10 @@ import type { MarketplaceRequestListItem } from '~/api/types'
 // компонент (импорт из '#components'), а не его имя строкой.
 import { NuxtLink } from '#components'
 
-const props = defineProps<{ request: MarketplaceRequestListItem }>()
+// deal — «Мои заказы» (utils/clientDeals.ts): статус показывает этап всей
+// сделки (отклики, заказ), а не только заявки, и карточка ведёт на заказ,
+// если он есть. Без deal — прежний вид заявки.
+const props = defineProps<{ request: MarketplaceRequestListItem, deal?: ClientDeal }>()
 
 const { t, locale } = useI18n()
 const {
@@ -64,6 +68,16 @@ onMounted(() => {
 })
 
 const isDraft = computed(() => props.request.status === 'draft')
+const linkTo = computed(() => (props.deal ? props.deal.to : isDraft.value ? null : `/marketplace/requests/${props.request.id}`))
+
+const statusText = computed(() => {
+  const deal = props.deal
+  if (!deal) return marketplaceRequestStatusLabel(props.request.status, t)
+  if (deal.stage === 'offers' && deal.offersCount) return t('deals.offersCount', { count: deal.offersCount }, deal.offersCount)
+  return t(`deals.stage.${deal.stage}`)
+})
+const statusClass = computed(() => (props.deal ? `my-request-card__status--deal-${props.deal.stage}` : `my-request-card__status--${props.request.status}`))
+const ctaText = computed(() => (props.deal ? t(`deals.cta.${props.deal.stage}`) : t('marketplaceRequest.viewOffers')))
 
 const project = computed(() => projectPreviewCache.value[props.request.projectId])
 const projectWork = computed(() =>
@@ -85,8 +99,8 @@ const projectName = computed(() => project.value?.name ?? null)
 
 <template>
   <component
-    :is="isDraft ? 'div' : NuxtLink"
-    :to="isDraft ? undefined : `/marketplace/requests/${request.id}`"
+    :is="linkTo ? NuxtLink : 'div'"
+    :to="linkTo ?? undefined"
     class="my-request-card"
     :class="{ 'my-request-card--draft': isDraft }"
   >
@@ -100,8 +114,8 @@ const projectName = computed(() => project.value?.name ?? null)
           <p class="my-request-card__title">
             {{ workTypeName ?? quantityLabel }}
           </p>
-          <span class="my-request-card__status" :class="`my-request-card__status--${request.status}`">
-            {{ marketplaceRequestStatusLabel(request.status, t) }}
+          <span class="my-request-card__status" :class="statusClass">
+            {{ statusText }}
           </span>
         </div>
 
@@ -126,8 +140,8 @@ const projectName = computed(() => project.value?.name ?? null)
       <span v-if="isDraft" class="text-caption text-muted my-request-card__hint">
         {{ t('marketplaceRequest.publishHint') }}
       </span>
-      <span v-else class="btn btn-secondary btn-sm my-request-card__cta">
-        {{ t('marketplaceRequest.viewOffers') }}
+      <span v-else class="btn btn-sm my-request-card__cta" :class="deal?.stage === 'offers' ? 'btn-primary' : 'btn-secondary'">
+        {{ ctaText }}
       </span>
     </div>
   </component>
@@ -224,6 +238,17 @@ const projectName = computed(() => project.value?.name ?? null)
 .my-request-card__status--open { color: var(--color-success); background: var(--color-success-subtle); }
 .my-request-card__status--cancelled { color: var(--color-text-muted); background: var(--color-surface-subtle); }
 .my-request-card__status--closed { color: var(--color-text-secondary); background: var(--color-surface-subtle); }
+
+/* Этапы сделки («Мои заказы»): оранжевый — ждёт вашего действия (выбрать
+   мастера), зелёный — работа идёт/сделана, серый — ожидание или конец. */
+.my-request-card__status--deal-draft { color: var(--color-warning); background: var(--color-warning-subtle); }
+.my-request-card__status--deal-searching { color: var(--color-text-secondary); background: var(--color-surface-subtle); }
+.my-request-card__status--deal-offers { color: var(--color-primary-hover); background: var(--color-primary-subtle); }
+.my-request-card__status--deal-planned,
+.my-request-card__status--deal-in_progress { color: var(--color-success); background: var(--color-success-subtle); }
+.my-request-card__status--deal-completed { color: var(--color-success); background: var(--color-success-subtle); }
+.my-request-card__status--deal-cancelled,
+.my-request-card__status--deal-closed { color: var(--color-text-muted); background: var(--color-surface-subtle); }
 
 /* Вторичная информация (см. задание: "количество — не главный
    идентификатор") — показывается только когда над ней уже есть настоящее

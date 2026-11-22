@@ -135,6 +135,7 @@
     "marketplace": "Биржа",
     "requests": "Заявки",
     "myRequests": "Мои заявки",
+    "myOrders": "Мои заказы",
     "offers": "Предложения",
     "orders": "Заказы",
     "services": "Услуги",
@@ -591,6 +592,36 @@
     "creatingOrder": "Создаём заказ…",
     "retryCreateOrder": "Повторить создание заказа",
     "offerAcceptedSuccess": "Предложение принято."
+  },
+  "deals": {
+    "title": "Мои заказы",
+    "tabActive": "Активные",
+    "tabFinished": "Завершённые",
+    "empty": "Здесь будут ваши заказы: от поиска мастера до готовой работы.",
+    "emptyCta": "Рассчитать стоимость ремонта",
+    "noneActive": "Активных заказов нет.",
+    "noneFinished": "Завершённых заказов пока нет.",
+    "offersCount": "{count} отклик | {count} отклика | {count} откликов",
+    "stage": {
+      "draft": "Черновик",
+      "searching": "Ищем мастера",
+      "offers": "Есть отклики",
+      "planned": "Мастер выбран",
+      "in_progress": "В работе",
+      "completed": "Выполнено",
+      "cancelled": "Отменено",
+      "closed": "Закрыто"
+    },
+    "cta": {
+      "draft": "",
+      "searching": "Открыть заявку",
+      "offers": "Выбрать мастера",
+      "planned": "Открыть заказ",
+      "in_progress": "Открыть заказ",
+      "completed": "Открыть заказ",
+      "cancelled": "Подробнее",
+      "closed": "Подробнее"
+    }
   },
   "myRequests": {
     "tabAll": "Все",

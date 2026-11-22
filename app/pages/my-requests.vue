@@ -22,59 +22,68 @@
 // в реальных статусах backend нет отдельного "completed", а заводить для
 // каждого статуса отдельный таб задание не просило (примерная схема — 4
 // таба, реальных статусов — 4: draft/open/cancelled/closed).
+//
+// «Мои заказы» (2026-11): страница стала единым списком сделок клиента —
+// одна карточка на заявку, этап всей сделки статусом (ищем мастера → N
+// откликов → в работе → выполнено), см. utils/clientDeals.ts. Заказы
+// (GET /orders) и число откликов на открытые заявки подгружаются сюда же;
+// отдельный пункт «Заказы» у клиента в шапке убран. Route прежний.
+import { listOffersForRequest } from '~/api/marketplace'
+import { buildClientDeals, pendingOffersCount } from '~/utils/clientDeals'
+
 definePageMeta({ middleware: 'auth', layout: 'app' })
 
 const { t } = useI18n()
-useHead({ title: computed(() => t('marketplace.myRequestsHeading')) })
+useHead({ title: computed(() => t('deals.title')) })
 
 const { myRequests, myRequestsLoading, myRequestsError, loadMyRequests } = useMarketplace()
-const { isContractor } = useUserMode()
+const { orders, fetchOrders } = useOrders()
+
+// Число откликов, ждущих ответа, — только для открытых заявок (у них ещё
+// выбирают мастера). Ошибка одного запроса — просто без числа на карточке.
+const offersCountByRequest = ref<Record<string, number>>({})
+
+async function loadOffersCounts() {
+  const open = myRequests.value.filter(r => r.status === 'open')
+  const entries = await Promise.all(open.map(r =>
+    listOffersForRequest(r.id).then(offers => [r.id, pendingOffersCount(offers)] as const, () => null)))
+  offersCountByRequest.value = Object.fromEntries(entries.filter(e => e !== null))
+}
+
+async function load() {
+  await Promise.all([loadMyRequests(), fetchOrders()])
+  void loadOffersCounts()
+}
 
 onMounted(() => {
-  void loadMyRequests()
+  void load()
 })
 
-type StatusTab = 'all' | 'active' | 'completed' | 'draft'
-const activeTab = ref<StatusTab>('all')
+const deals = computed(() => buildClientDeals(myRequests.value, orders.value, offersCountByRequest.value))
 
-const STATUS_TABS: { id: StatusTab, labelKey: string }[] = [
-  { id: 'all', labelKey: 'myRequests.tabAll' },
-  { id: 'active', labelKey: 'myRequests.tabActive' },
-  { id: 'completed', labelKey: 'myRequests.tabCompleted' },
-  { id: 'draft', labelKey: 'myRequests.tabDraft' },
+type DealTab = 'active' | 'finished'
+const activeTab = ref<DealTab>('active')
+
+const DEAL_TABS: { id: DealTab, labelKey: string }[] = [
+  { id: 'active', labelKey: 'deals.tabActive' },
+  { id: 'finished', labelKey: 'deals.tabFinished' },
 ]
 
-const filteredRequests = computed(() => {
-  switch (activeTab.value) {
-    case 'active': return myRequests.value.filter(r => r.status === 'open')
-    case 'completed': return myRequests.value.filter(r => r.status === 'closed' || r.status === 'cancelled')
-    case 'draft': return myRequests.value.filter(r => r.status === 'draft')
-    default: return myRequests.value
-  }
-})
+const filteredDeals = computed(() => deals.value.filter(d => (activeTab.value === 'active' ? d.active : !d.active)))
+const countIn = (tab: DealTab) => deals.value.filter(d => (tab === 'active' ? d.active : !d.active)).length
 </script>
 
 <template>
   <main class="my-requests-page">
     <div class="my-requests-page__head">
       <h1 class="text-h1 my-requests-page__title">
-        {{ t('marketplace.myRequestsHeading') }}
+        {{ t('deals.title') }}
       </h1>
-      <!-- Та же вторичная ссылка, что и на /marketplace (см. задание,
-           секция 5: "можно разместить отдельной вкладкой" — вместо
-           дублирования уже существующей полноценной страницы
-           /marketplace/offers второй копией её UI, просто ссылка на неё;
-           видимость та же, что и там — contractor-режим уже видит
-           "Предложения" в собственной навигации). -->
-      <NuxtLink v-if="!isContractor" to="/marketplace/offers" class="btn btn-secondary my-requests-page__offers-link">
-        <UiIcon name="coins" :size="16" />
-        {{ t('offers.myOffers') }}
-      </NuxtLink>
     </div>
 
     <nav class="my-requests-page__tabs" :aria-label="t('myRequests.statusTabsAriaLabel')">
       <button
-        v-for="tab in STATUS_TABS"
+        v-for="tab in DEAL_TABS"
         :key="tab.id"
         type="button"
         class="my-requests-page__tab"
@@ -83,6 +92,7 @@ const filteredRequests = computed(() => {
         @click="activeTab = tab.id"
       >
         {{ t(tab.labelKey) }}
+        <span v-if="countIn(tab.id) > 0" class="my-requests-page__tab-count">{{ countIn(tab.id) }}</span>
       </button>
     </nav>
 
@@ -94,21 +104,26 @@ const filteredRequests = computed(() => {
       <p class="text-secondary">
         {{ t('marketplace.myRequestsLoadError') }}
       </p>
-      <button type="button" class="btn btn-secondary" @click="loadMyRequests">
+      <button type="button" class="btn btn-secondary" @click="load">
         {{ t('common.retry') }}
       </button>
     </div>
 
-    <p v-else-if="myRequests.length === 0" class="text-secondary my-requests-page__empty">
-      {{ t('marketplace.myRequestsEmpty') }}
-    </p>
+    <div v-else-if="deals.length === 0" class="my-requests-page__empty">
+      <p class="text-secondary">
+        {{ t('deals.empty') }}
+      </p>
+      <NuxtLink to="/marketplace" class="btn btn-primary">
+        {{ t('deals.emptyCta') }}
+      </NuxtLink>
+    </div>
 
-    <p v-else-if="filteredRequests.length === 0" class="text-secondary my-requests-page__empty">
-      {{ t('myRequests.noneInTab') }}
+    <p v-else-if="filteredDeals.length === 0" class="text-secondary my-requests-page__empty">
+      {{ t(activeTab === 'active' ? 'deals.noneActive' : 'deals.noneFinished') }}
     </p>
 
     <div v-else class="my-requests-page__grid">
-      <MarketplaceMyRequestCard v-for="request in filteredRequests" :key="request.id" :request="request" />
+      <MarketplaceMyRequestCard v-for="deal in filteredDeals" :key="deal.request.id" :request="deal.request" :deal="deal" />
     </div>
   </main>
 </template>
@@ -131,11 +146,6 @@ const filteredRequests = computed(() => {
 
 .my-requests-page__title {
   margin: 0;
-}
-
-.my-requests-page__offers-link {
-  flex-shrink: 0;
-  min-height: 44px;
 }
 
 /* Тот же pill-паттерн с горизонтальным scroll, что и AppModeNav.vue
@@ -179,6 +189,27 @@ const filteredRequests = computed(() => {
   color: #fff;
 }
 
+.my-requests-page__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.my-requests-page__tab-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  font-size: var(--font-caption-size);
+  line-height: 20px;
+}
+
+.my-requests-page__tab--active .my-requests-page__tab-count {
+  background: rgb(255 255 255 / 0.25);
+  color: #fff;
+}
+
 .my-requests-page__grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -215,6 +246,10 @@ const filteredRequests = computed(() => {
 }
 
 .my-requests-page__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
   padding: var(--space-6);
   text-align: center;
   border: 1px dashed var(--color-border-strong);

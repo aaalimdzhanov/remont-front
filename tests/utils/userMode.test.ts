@@ -13,8 +13,8 @@ describe('getUserModeNavItems — 6. client / 7. contractor navigation (only rea
     // Navigation split v1: "Заявки" ведёт на /my-requests (личный список
     // СВОИХ заявок), не на публичный /marketplace (см. userMode.ts, doc
     // comment) — раньше вело на /marketplace.
-    expect(items.map(i => i.to)).toEqual(['/projects', '/my-requests', '/orders', '/reviews'])
-    expect(items.map(i => i.labelKey)).toEqual(['navigation.projects', 'navigation.myRequests', 'navigation.orders', 'navigation.reviews'])
+    expect(items.map(i => i.to)).toEqual(['/projects', '/my-requests', '/reviews'])
+    expect(items.map(i => i.labelKey)).toEqual(['navigation.projects', 'navigation.myOrders', 'navigation.reviews'])
   })
 
   it('contractor mode: Предложения/Заказы/Услуги/Отзывы, matching real marketplace/orders/reviews routes', () => {

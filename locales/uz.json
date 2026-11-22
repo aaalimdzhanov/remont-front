@@ -135,6 +135,7 @@
     "marketplace": "Birja",
     "requests": "Arizalar",
     "myRequests": "Mening arizalarim",
+    "myOrders": "Mening buyurtmalarim",
     "offers": "Takliflar",
     "orders": "Buyurtmalar",
     "services": "Xizmatlar",
@@ -591,6 +592,36 @@
     "creatingOrder": "Buyurtma yaratilmoqda…",
     "retryCreateOrder": "Buyurtma yaratishni qayta urinish",
     "offerAcceptedSuccess": "Taklif qabul qilindi."
+  },
+  "deals": {
+    "title": "Mening buyurtmalarim",
+    "tabActive": "Faol",
+    "tabFinished": "Yakunlangan",
+    "empty": "Bu yerda buyurtmalaringiz bo‘ladi: usta qidirishdan tayyor ishgacha.",
+    "emptyCta": "Ta’mir narxini hisoblash",
+    "noneActive": "Faol buyurtmalar yo‘q.",
+    "noneFinished": "Yakunlangan buyurtmalar hali yo‘q.",
+    "offersCount": "{count} ta taklif",
+    "stage": {
+      "draft": "Qoralama",
+      "searching": "Usta qidirilmoqda",
+      "offers": "Takliflar bor",
+      "planned": "Usta tanlandi",
+      "in_progress": "Jarayonda",
+      "completed": "Bajarildi",
+      "cancelled": "Bekor qilindi",
+      "closed": "Yopilgan"
+    },
+    "cta": {
+      "draft": "",
+      "searching": "Arizani ochish",
+      "offers": "Ustani tanlash",
+      "planned": "Buyurtmani ochish",
+      "in_progress": "Buyurtmani ochish",
+      "completed": "Buyurtmani ochish",
+      "cancelled": "Batafsil",
+      "closed": "Batafsil"
+    }
   },
   "myRequests": {
     "tabAll": "Barchasi",
