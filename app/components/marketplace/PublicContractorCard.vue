@@ -30,7 +30,9 @@ import { contractorDescription, contractorDisplayName } from '~/utils/order'
 import { contractorCardPriceLabel, contractorServicesLabel, formatLocation } from '~/utils/marketplace'
 import type { PublicContractorProfile } from '~/api/types'
 
-const props = defineProps<{ contractor: PublicContractorProfile }>()
+// own — это профиль того, кто смотрит: карточка выделена и помечена «Это
+// вы», чтобы мастер видел, как его профиль выглядит для клиентов.
+const props = defineProps<{ contractor: PublicContractorProfile, own?: boolean }>()
 
 const { t, locale } = useI18n()
 
@@ -41,7 +43,7 @@ const locationLabel = computed(() => formatLocation(props.contractor.location, l
 </script>
 
 <template>
-  <NuxtLink :to="`/marketplace/contractors/${contractor.id}`" class="public-contractor-card">
+  <NuxtLink :to="`/marketplace/contractors/${contractor.id}`" class="public-contractor-card" :class="{ 'public-contractor-card--own': own }">
     <div class="public-contractor-card__head">
       <MarketplaceContractorAvatar
         :photo-url="contractor.profilePhotoUrl"
@@ -52,6 +54,7 @@ const locationLabel = computed(() => formatLocation(props.contractor.location, l
       <p class="public-contractor-card__name">
         {{ contractorDisplayName(contractor, t) }}
       </p>
+      <span v-if="own" class="public-contractor-card__own">{{ t('marketplace.contractorIsYou') }}</span>
     </div>
 
     <div class="public-contractor-card__rating">
@@ -97,6 +100,23 @@ const locationLabel = computed(() => formatLocation(props.contractor.location, l
   text-decoration: none;
   color: inherit;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.public-contractor-card--own {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.public-contractor-card__own {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-hover);
+  font-size: var(--font-caption-size);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .public-contractor-card:hover {

@@ -116,6 +116,11 @@ const contractorWorkTypeOptions = computed(() => uniqueContractorWorkTypes(contr
 // профиль. У кого профиль уже есть (contractor !== null), блока нет; пока
 // профиль не проверен (undefined) — тоже нет, чтобы не мигал.
 const showBecomeMaster = computed(() => !isAuthenticated.value || contractor.value === null)
+// Режим «Мастер» уже выбран, а профиля нет — не "стать мастером", а
+// "заполнить профиль": без него клиенты мастера в этом списке не видят.
+const becomeMasterKeys = computed(() => isAuthenticated.value && isContractor.value
+  ? { title: 'marketplace.fillMasterProfileTitle', text: 'marketplace.fillMasterProfileText', cta: 'marketplace.fillMasterProfileCta' }
+  : { title: 'marketplace.becomeMasterTitle', text: 'marketplace.becomeMasterText', cta: 'marketplace.becomeMasterCta' })
 const becomeMasterLink = computed(() => isAuthenticated.value
   ? '/marketplace/contractor'
   : { path: '/auth/register', query: { redirect: '/marketplace/contractor' } })
@@ -305,14 +310,14 @@ onMounted(async () => {
         </span>
         <div class="marketplace-page__become-master-text">
           <p class="marketplace-page__become-master-title">
-            {{ t('marketplace.becomeMasterTitle') }}
+            {{ t(becomeMasterKeys.title) }}
           </p>
           <p class="text-small text-secondary">
-            {{ t('marketplace.becomeMasterText') }}
+            {{ t(becomeMasterKeys.text) }}
           </p>
         </div>
         <NuxtLink :to="becomeMasterLink" class="btn btn-primary marketplace-page__become-master-cta">
-          {{ t('marketplace.becomeMasterCta') }}
+          {{ t(becomeMasterKeys.cta) }}
         </NuxtLink>
       </div>
 
@@ -354,6 +359,7 @@ onMounted(async () => {
           v-for="c in filteredContractors"
           :key="c.id"
           :contractor="c"
+          :own="!!contractor && contractor.id === c.id"
         />
       </div>
 

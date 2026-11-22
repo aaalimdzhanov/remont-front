@@ -76,13 +76,16 @@ export interface UserModeNavItem {
 // Navigation split v2 ниже, который убрал оттуда этот пункт целиком; не
 // изменение navigation.marketplace, см. история этого файла).
 //
+// Подпись — "Мои заявки", не "Заявки": на главной есть вкладка «Заявки»
+// (биржа чужих открытых заявок), одинаковые названия путали.
+//
 // Navigation split v1: у CLIENT "Заявки" вело на /marketplace, где заодно
 // показывало "Мои заявки" вперемешку с чужими открытыми — теперь ведёт на
 // /my-requests, отдельную личную страницу ТОЛЬКО своих заявок (см.
 // pages/my-requests.vue).
 const CLIENT_NAV_ITEMS: UserModeNavItem[] = [
   { labelKey: 'navigation.projects', to: '/projects', icon: 'folder' },
-  { labelKey: 'navigation.requests', to: '/my-requests', icon: 'store' },
+  { labelKey: 'navigation.myRequests', to: '/my-requests', icon: 'store' },
   { labelKey: 'navigation.orders', to: '/orders', icon: 'list' },
   { labelKey: 'navigation.reviews', to: '/reviews', icon: 'star' },
 ]
