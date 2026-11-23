@@ -589,6 +589,17 @@ function handleViewOrder(orderId: string) {
   }
 }
 
+/* Десктоп: плавающая кнопка в правом нижнем углу оказывалась далеко от
+   узкого списка работ — ставим её обычной кнопкой под списком. */
+@media (min-width: 1024px) {
+  .works-page__fab {
+    position: static;
+    height: 44px;
+    margin-top: var(--space-4);
+    box-shadow: none;
+  }
+}
+
 /* Мобильный FAB — только иконка, не занимать половину экрана текстом. */
 .works-page__fab-label {
   display: none;

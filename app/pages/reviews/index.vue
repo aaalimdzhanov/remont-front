@@ -115,17 +115,19 @@ const emptyText = computed(() => t(activeTab.value === 'received' ? 'reviews.emp
   margin-bottom: var(--space-5);
 }
 
+/* Те же «таблетки», что у вкладок «Мои заказы» / «Мои работы». */
 .reviews-page__tab {
-  flex: 1;
-  min-height: 44px;
+  flex-shrink: 0;
+  height: 36px;
   padding: 0 var(--space-4);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-input);
+  border-radius: 999px;
   background: var(--color-surface);
   color: var(--color-text-secondary);
   font-family: var(--font-family);
-  font-size: var(--font-body-size);
+  font-size: var(--font-small-size);
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 

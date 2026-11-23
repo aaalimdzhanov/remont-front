@@ -26,11 +26,10 @@ import { markRequestOffersSeen } from '~/api/activity'
 // project_id/work_id, которых ни приватный, ни публичный ответ заявки не
 // содержит — эти действия остаются на ProjectWorkCard.vue.
 //
-// layout:'public' (Footer v1) — эта страница не использует layout:'app'
-// (свой inline back-link-header, не AppHeader, см. template ниже) — здесь
-// только Footer добавлен, никакой другой layout не даёт. См.
-// layouts/public.vue.
-definePageMeta({ layout: 'public' })
+// layout:'app' — общая шапка и футер, как у остальных страниц (раньше
+// здесь был layout без шапки, и со страницы заявки нельзя было уйти
+// никуда, кроме ссылки «назад»).
+definePageMeta({ layout: 'app' })
 
 const route = useRoute()
 const requestId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
@@ -244,7 +243,11 @@ async function handleWithdraw(offerId: string) {
       </NuxtLink>
     </div>
 
-    <template v-else-if="requestDetail">
+    <!-- Десктоп: две колонки — слева заявка и отклики, справа закреплённый
+         блок действий. Сетка с областями, а не две обёртки: на телефоне
+         порядок блоков остаётся прежним (шапка → детали → действия →
+         отклики). -->
+    <div v-else-if="requestDetail" class="request-page__layout">
       <div class="request-page__header">
         <!-- Мини-план проекта — только для владельца: project_id есть
              только в приватной ListMine-форме (см. useMarketplace.ts
@@ -280,15 +283,17 @@ async function handleWithdraw(offerId: string) {
 
       <MarketplaceRequestDetailsInfo :request="requestDetail" class="request-page__info" />
 
-      <NuxtLink
-        v-if="phase === 'owner' && ownerRequest && requestDetail.status === 'open'"
-        :to="`/projects/${ownerRequest.projectId}/requests/${ownerRequest.projectWorkId}`"
-        class="btn btn-secondary request-page__edit-details"
-      >
-        {{ t('requestDetails.editDetails') }}
-      </NuxtLink>
+      <aside class="request-page__side">
+        <template v-if="phase === 'owner'">
+          <NuxtLink
+            v-if="ownerRequest && requestDetail.status === 'open'"
+            :to="`/projects/${ownerRequest.projectId}/requests/${ownerRequest.projectWorkId}`"
+            class="btn btn-secondary request-page__edit-details"
+          >
+            <UiIcon name="edit" :size="16" />
+            {{ t('requestDetails.editDetails') }}
+          </NuxtLink>
 
-      <template v-if="phase === 'owner'">
         <p v-if="acceptedMessage && !orderForThisRequest" class="request-page__success">
           <UiIcon name="check" :size="16" />
           {{ t('marketplaceRequest.offerAcceptedSuccess') }}
@@ -315,7 +320,41 @@ async function handleWithdraw(offerId: string) {
             </button>
           </template>
         </div>
+        </template>
 
+        <template v-else>
+          <p v-if="offerSubmittedMessage" class="request-page__success">
+            <UiIcon name="check" :size="16" />
+            {{ t('offers.sentSuccess') }}
+          </p>
+
+          <div v-if="isAuthenticated && (myOffersLoading || contractorLoading)" class="request-page__skeletons">
+            <div class="request-page__skeleton" />
+          </div>
+
+          <MarketplaceOfferCard
+            v-else-if="isAuthenticated && myOfferForThisRequest"
+            :offer="myOfferForThisRequest"
+            mode="mine"
+            :busy="offerActionId === myOfferForThisRequest.id"
+            :order-id="orderForThisRequest?.id ?? null"
+            class="request-page__my-offer"
+            @withdraw="handleWithdraw(myOfferForThisRequest.id)"
+          />
+
+          <p v-else-if="requestDetail.status !== 'open'" class="request-page__closed-note">
+            {{ t('offers.requestClosedNotice') }}
+          </p>
+
+          <MarketplaceAuthGate v-else-if="showAuthGate" :message="t('marketplace.loginToRespond')" class="request-page__auth-gate" />
+
+          <button v-else type="button" class="btn btn-primary request-page__cta" @click="handleOfferCta">
+            {{ t('offers.createTitle') }}
+          </button>
+        </template>
+      </aside>
+
+      <section v-if="phase === 'owner'" class="request-page__offers-section">
         <h2 class="text-h3 request-page__offers-title">
           {{ t('offers.offersFromContractors') }}
         </h2>
@@ -350,39 +389,8 @@ async function handleWithdraw(offerId: string) {
             @reject="handleReject(offer.id)"
           />
         </div>
-      </template>
-
-      <template v-else>
-        <p v-if="offerSubmittedMessage" class="request-page__success">
-          <UiIcon name="check" :size="16" />
-          {{ t('offers.sentSuccess') }}
-        </p>
-
-        <div v-if="isAuthenticated && (myOffersLoading || contractorLoading)" class="request-page__skeletons">
-          <div class="request-page__skeleton" />
-        </div>
-
-        <MarketplaceOfferCard
-          v-else-if="isAuthenticated && myOfferForThisRequest"
-          :offer="myOfferForThisRequest"
-          mode="mine"
-          :busy="offerActionId === myOfferForThisRequest.id"
-          :order-id="orderForThisRequest?.id ?? null"
-          class="request-page__my-offer"
-          @withdraw="handleWithdraw(myOfferForThisRequest.id)"
-        />
-
-        <p v-else-if="requestDetail.status !== 'open'" class="request-page__closed-note">
-          {{ t('offers.requestClosedNotice') }}
-        </p>
-
-        <MarketplaceAuthGate v-else-if="showAuthGate" :message="t('marketplace.loginToRespond')" class="request-page__auth-gate" />
-
-        <button v-else type="button" class="btn btn-primary request-page__cta" @click="handleOfferCta">
-          {{ t('offers.createTitle') }}
-        </button>
-      </template>
-    </template>
+      </section>
+    </div>
 
     <MarketplaceCreateOfferSheet
       :open="showOfferSheet"
@@ -403,13 +411,40 @@ async function handleWithdraw(offerId: string) {
 </template>
 
 <style scoped>
-.request-page__info {
-  margin-bottom: var(--space-4);
+/* ---- Сетка: на телефоне одна колонка в порядке шапка → детали →
+   действия → отклики; на десктопе действия — справа, закреплены. ---- */
+.request-page__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "head"
+    "info"
+    "side"
+    "offers";
+}
+
+.request-page__layout > .request-page__header { grid-area: head; }
+.request-page__info { grid-area: info; margin-bottom: var(--space-4); }
+.request-page__offers-section { grid-area: offers; }
+
+.request-page__side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Внутри боковой колонки расстояния задаёт gap, а не собственные отступы
+   блоков (они рассчитаны на старую одноколоночную раскладку). */
+.request-page__layout .request-page__side > * {
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .request-page__edit-details {
-  margin-bottom: var(--space-4);
+  gap: var(--space-2);
 }
+
 
 .request-page {
   max-width: 640px;
@@ -643,6 +678,40 @@ async function handleWithdraw(offerId: string) {
   .request-page__thumb {
     width: 96px;
     height: 96px;
+  }
+}
+
+/* В конце файла — должно перекрывать базовые правила выше (max-width,
+   отступы блоков). */
+@media (min-width: 1024px) {
+  .request-page {
+    max-width: var(--container);
+    padding-top: var(--space-6);
+  }
+
+  .request-page__layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "head side"
+      "info side"
+      "offers side";
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+
+  .request-page__side {
+    position: sticky;
+    top: var(--space-6);
+    align-self: start;
+  }
+
+  .request-page__edit-details {
+    width: 100%;
+  }
+
+  .request-page__offers-title {
+    margin-top: var(--space-6);
   }
 }
 </style>

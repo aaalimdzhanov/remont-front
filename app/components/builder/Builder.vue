@@ -476,7 +476,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 .builder__workspace {
   display: grid;
   grid-template-columns: 168px 1fr 260px;
-  grid-template-rows: auto auto;
+  /* auto 1fr, а не auto auto: правая панель (сетка на обе строки) бывает
+     намного выше холста, и при auto auto её высота делилась между строками —
+     CTA уезжал далеко вниз от холста. Теперь весь лишний рост уходит во
+     вторую строку под CTA, а сам CTA стоит сразу под холстом. */
+  grid-template-rows: auto 1fr;
   gap: var(--space-5);
   align-items: start;
 }

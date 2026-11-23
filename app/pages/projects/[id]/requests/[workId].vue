@@ -17,7 +17,7 @@ import {
   startPreferenceLabel,
 } from '~/utils/requestDetails'
 
-definePageMeta({ middleware: 'auth' })
+definePageMeta({ middleware: 'auth', layout: 'app' })
 
 const route = useRoute()
 const projectId = typeof route.params.id === 'string' ? route.params.id : ''

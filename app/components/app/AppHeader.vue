@@ -38,10 +38,15 @@ const route = useRoute()
 
 <template>
   <header class="app-header">
-    <div class="app-header__top">
+    <!-- Один контейнер шириной --container (как у контента и футера):
+         на телефоне логотип и действия в первой строке, меню — второй;
+         с 1024px меню встаёт в ту же строку между ними. -->
+    <div class="app-header__inner">
       <NuxtLink to="/marketplace" class="app-header__brand">
         <UiBrandLogo variant="header" />
       </NuxtLink>
+
+      <AppModeNav class="app-header__mode-nav" />
 
       <div class="app-header__actions">
         <!-- Город — только на главной: фильтрует её «Заявки» и «Мастеров»
@@ -51,49 +56,42 @@ const route = useRoute()
         <AppProfileMenu />
       </div>
     </div>
-
-    <AppModeNav class="app-header__mode-nav" />
   </header>
 </template>
 
 <style scoped>
 .app-header {
   flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   padding-top: max(var(--space-2), env(safe-area-inset-top));
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 }
 
-.app-header__top {
-  min-height: 40px;
+.app-header__inner {
   display: flex;
-  /* flex-wrap — добавлен вместе с AppLangSwitch (см. задание "АККУРАТНО
-     ДОБАВИТЬ/УНИФИЦИРОВАТЬ RU/UZ В MOBILE HEADER"): для guest на узком
-     mobile logo + switch + "Войти"/"Регистрация" (см. ProfileMenu.vue) в
-     один ряд не помещаются — а горизонтальный scroll запрещён явно. Только
-     перенос actions на вторую строку, ничего не обрезается/не скрывается;
-     authenticated-пользователя это не затрагивает — там контента меньше
-     ширины контейнера, перенос просто никогда не срабатывает. */
+  /* flex-wrap — для гостя на узком телефоне логотип + город + язык +
+     «Войти» в одну строку не помещаются, а горизонтальный скролл запрещён:
+     действия переносятся на вторую строку, ничего не обрезается. */
   flex-wrap: wrap;
-  row-gap: var(--space-2);
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-2) var(--space-4);
+  max-width: var(--container);
+  margin: 0 auto;
 }
 
 .app-header__brand {
+  order: 1;
   flex-shrink: 0;
   display: flex;
   align-items: center;
+  min-height: 40px;
   text-decoration: none;
   color: inherit;
 }
 
 .app-header__actions {
+  order: 2;
   flex-shrink: 1;
   min-width: 0;
   margin-left: auto;
@@ -102,14 +100,36 @@ const route = useRoute()
   gap: var(--space-2);
 }
 
+/* Телефон/планшет: меню — отдельной строкой на всю ширину. */
 .app-header__mode-nav {
+  order: 3;
+  flex-basis: 100%;
   padding-bottom: 2px;
 }
 
 @media (min-width: 768px) {
   .app-header {
-    padding: var(--space-3) var(--space-6);
+    padding: var(--space-3) var(--space-4);
     padding-top: max(var(--space-3), env(safe-area-inset-top));
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-header__inner {
+    flex-wrap: nowrap;
+    gap: var(--space-6);
+  }
+
+  .app-header__mode-nav {
+    order: 2;
+    flex: 1 1 auto;
+    flex-basis: auto;
+    min-width: 0;
+    padding-bottom: 0;
+  }
+
+  .app-header__actions {
+    order: 3;
   }
 }
 </style>

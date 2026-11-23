@@ -119,7 +119,10 @@ const offersLabel = computed(() => (props.request.offersCount > 0
   box-shadow: var(--shadow-card);
 }
 
+/* flex:1 — нижняя строка (отклики, дата) прижата к низу карточки, у
+   соседних карточек в сетке она на одной линии. */
 .open-request-card__main {
+  flex: 1;
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);

@@ -189,8 +189,10 @@ const locationLabel = computed(() => formatLocation(props.contractor.location, l
   color: var(--color-text);
 }
 
+/* margin-top:auto — кнопка прижата к низу: в сетке карточки одной высоты,
+   и кнопки соседних карточек стоят на одной линии. */
 .public-contractor-card__cta {
-  margin-top: var(--space-1);
+  margin-top: auto;
   min-height: 44px;
   justify-content: center;
 }

@@ -160,4 +160,25 @@ function handleSortChange(event: Event) {
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
 }
+
+/* Десктоп: поля делят ширину панели поровну — категория, вид работы,
+   количество «от–до» (две колонки) и сортировка, а не фиксированные 160px
+   с пустым местом справа. */
+@media (min-width: 1024px) {
+  .filter-fields--compact {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .filter-fields--compact .field {
+    width: auto;
+    min-width: 0;
+  }
+
+  .filter-fields--compact .filter-fields__quantity-row {
+    width: auto;
+    grid-column: span 2;
+  }
+}
 </style>

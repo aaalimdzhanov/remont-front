@@ -141,9 +141,9 @@ function confirmLogout(): boolean {
       <NuxtLink to="/marketplace" class="editor-header__brand">
         <UiBrandLogo variant="compact" />
       </NuxtLink>
-      <NuxtLink to="/projects" class="editor-header__back">
+      <NuxtLink to="/projects" class="editor-header__back" :aria-label="t('navigation.backToProjects')">
         <UiIcon name="chevron-left" :size="16" />
-        {{ t('navigation.backToProjects') }}
+        <span class="editor-header__back-label">{{ t('navigation.backToProjects') }}</span>
       </NuxtLink>
       <ProjectNavigation v-if="projectId" :project-id="projectId" />
     </div>
@@ -162,10 +162,10 @@ function confirmLogout(): boolean {
     </button>
 
     <div class="editor-header__actions">
-      <span class="status-dot" :class="`status-dot--${saveStatusVariant}`">
+      <span class="status-dot" :class="`status-dot--${saveStatusVariant}`" :title="saveStatusLabel">
         <UiIcon v-if="saveStatus === 'saved'" name="check" :size="14" />
         <UiIcon v-else-if="saveStatus === 'error'" name="alert" :size="14" />
-        {{ saveStatusLabel }}
+        <span class="editor-header__status-label">{{ saveStatusLabel }}</span>
       </span>
 
       <button type="button" :disabled="saveDisabled" class="btn btn-primary btn-sm" @click="handleSave">
@@ -380,6 +380,33 @@ function confirmLogout(): boolean {
 
   .editor-header__error {
     margin: 0 var(--space-4);
+  }
+}
+
+/* 768–1279px (планшет, небольшой ноутбук): всё в одну строку не помещалось —
+   поле названия сжималось в ноль, а действия вылезали за экран. Текст
+   статуса сохранения прячем (остаётся значок, полный текст — в title),
+   город и название получают разумные минимумы. */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .editor-header__status-label {
+    display: none;
+  }
+
+  .editor-header__location-chip {
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 160px;
+  }
+
+  .editor-header__name {
+    min-width: 120px;
+  }
+}
+
+/* Планшет: от «‹ Проекты» остаётся стрелка (подпись — в aria-label). */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .editor-header__back-label {
+    display: none;
   }
 }
 </style>

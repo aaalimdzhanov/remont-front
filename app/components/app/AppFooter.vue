@@ -1,9 +1,7 @@
 <script setup lang="ts">
 // Единый публичный Footer (Footer v1) — подключается через layouts/app.vue
-// (все authenticated+public страницы, использующие layout:'app') и
-// layouts/public.vue (layout-less detail-страницы с собственным inline
-// back-link header — public/contractors/{id} и marketplace/requests/{id},
-// см. их doc comments) — НЕ отдельный компонент на каждой странице.
+// (все authenticated+public страницы, использующие layout:'app') — НЕ
+// отдельный компонент на каждой странице.
 //
 // НЕ дублирует основную навигацию (см. задание, секция 4): никаких
 // Профиль/Проекты/Мои заявки/Мои предложения/Заказы/Отзывы — это
@@ -116,7 +114,7 @@ const year = new Date().getFullYear()
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  max-width: 1100px;
+  max-width: var(--container);
   margin: 0 auto;
   padding: var(--space-6) var(--space-5) var(--space-5);
 }
@@ -157,7 +155,7 @@ const year = new Date().getFullYear()
   align-items: center;
   width: fit-content;
   color: var(--color-text-secondary);
-  font-size: var(--font-body-lg-size);
+  font-size: var(--font-body-size);
   line-height: 1.25;
   text-decoration: none;
 }
@@ -175,7 +173,7 @@ const year = new Date().getFullYear()
 }
 
 .app-footer__bottom {
-  max-width: 1100px;
+  max-width: var(--container);
   margin: 0 auto;
   padding: var(--space-4) var(--space-5);
   border-top: 1px solid var(--color-border);
@@ -189,10 +187,11 @@ const year = new Date().getFullYear()
 @media (min-width: 768px) {
   .app-footer__inner {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
     justify-content: flex-start;
     gap: var(--space-10);
-    padding: var(--space-6) var(--space-6);
+    /* Поля как у шапки и страниц — левый край логотипа совпадает. */
+    padding: var(--space-8) var(--space-4) var(--space-6);
   }
 
   .app-footer__nav-grid {
@@ -203,10 +202,11 @@ const year = new Date().getFullYear()
 
   .app-footer__col {
     flex: 0 0 auto;
+    gap: var(--space-3);
   }
 
   .app-footer__bottom {
-    padding: var(--space-4) var(--space-6);
+    padding: var(--space-4);
   }
 }
 </style>

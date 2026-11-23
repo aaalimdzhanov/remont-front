@@ -190,7 +190,10 @@ async function handleReviewSubmit(rating: number, comment: string) {
       </button>
     </div>
 
-    <template v-else-if="currentOrder">
+    <!-- Десктоп: слева заказ и отзывы, справа закреплённый блок «связь и
+         действия». Сетка с областями — на телефоне порядок прежний. -->
+    <div v-else-if="currentOrder" class="order-page__layout">
+      <div class="order-page__head">
       <div class="order-page__title-row">
         <h1 class="text-h1 order-page__title">
           {{ workTitle ?? t('orders.title') }}
@@ -202,7 +205,9 @@ async function handleReviewSubmit(rating: number, comment: string) {
       <p v-if="viewerRole" class="text-caption text-muted order-page__role">
         {{ viewerRole === 'client' ? t('orders.roleClient') : t('orders.roleContractor') }}
       </p>
+      </div>
 
+      <div class="order-page__details">
       <section class="order-page__card">
         <div class="order-page__field">
           <span class="text-caption text-muted">{{ t('orders.quantity') }}</span>
@@ -223,7 +228,9 @@ async function handleReviewSubmit(rating: number, comment: string) {
       </section>
 
       <OrderContractorCard :contractor="currentOrder.contractor" />
+      </div>
 
+      <aside class="order-page__side">
       <!-- Связь: сделка заключена — стороны видят телефоны друг друга
            (у отменённого заказа блока нет, см. utils/order.ts orderContact). -->
       <section v-if="contact" class="order-page__contact">
@@ -268,6 +275,7 @@ async function handleReviewSubmit(rating: number, comment: string) {
       <p v-else class="text-caption text-muted order-page__terminal-note">
         {{ t('orders.terminalNote') }}
       </p>
+      </aside>
 
       <section v-if="currentOrder.status === 'completed'" class="order-page__reviews">
         <h2 class="text-h3 order-page__reviews-title">
@@ -305,7 +313,7 @@ async function handleReviewSubmit(rating: number, comment: string) {
           />
         </div>
       </section>
-    </template>
+    </div>
 
     <UiConfirmDialog
       :open="pendingAction !== null"
@@ -333,6 +341,76 @@ async function handleReviewSubmit(rating: number, comment: string) {
   max-width: 640px;
   margin: 0 auto;
   padding: var(--space-5) var(--space-4) var(--space-16);
+}
+
+/* ---- Сетка: на телефоне одна колонка (шапка → заказ → связь и действия →
+   отзывы); на десктопе связь и действия — справа, закреплены. ---- */
+.order-page__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "head"
+    "details"
+    "side"
+    "reviews";
+}
+
+.order-page__head { grid-area: head; }
+.order-page__details { grid-area: details; }
+.order-page__side { grid-area: side; }
+.order-page__layout > .order-page__reviews { grid-area: reviews; }
+
+@media (min-width: 1024px) {
+  .order-page {
+    max-width: 1000px;
+    padding-top: var(--space-6);
+  }
+
+  .order-page__layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "head side"
+      "details side"
+      "reviews side";
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+
+  .order-page__side {
+    position: sticky;
+    top: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+  }
+
+  /* Внутри карточки расстояния задаёт gap. */
+  .order-page__side > * {
+    margin: 0;
+  }
+
+  .order-page__side .order-page__actions {
+    flex-direction: column;
+  }
+
+  .order-page__side .order-page__actions .btn {
+    flex: none;
+    width: 100%;
+  }
+
+  .order-page__side .order-page__call {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .order-page__side .order-page__terminal-note {
+    text-align: left;
+  }
 }
 
 .order-page__back {

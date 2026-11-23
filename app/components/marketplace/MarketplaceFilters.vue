@@ -168,6 +168,17 @@ const sheetOpen = ref(false)
     height: 44px;
   }
 
+  /* Панель — на всю ширину контента, поля делят её поровну (см.
+     MarketplaceFilterFields.vue, .filter-fields--compact на ≥1024px). */
+  .mp-filters {
+    width: 100%;
+  }
+
+  .mp-filters__inline > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   /* Safety net: sheet has no reachable trigger on desktop (button above is
      hidden), but force-hide in case sheetOpen was true before a resize. */
   .mp-filters__overlay {
