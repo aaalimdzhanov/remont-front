@@ -70,13 +70,26 @@ const CANCEL_FROM_IN_PROGRESS: OrderActionConfig = CANCEL_FROM_PLANNED
 // planned: Начать работу / Отменить. in_progress: Завершить / Отменить.
 // completed/cancelled — терминальные, действий нет (см. задание, секция
 // ORDER STATUS: "completed/cancelled: только информация").
-export function getAvailableOrderActions(status: OrderStatus): OrderActionConfig[] {
+export type OrderViewerRole = 'client' | 'contractor'
+
+// Кнопки статуса для зрителя (как на backend, order.Service): начать
+// работу может только мастер, принять (завершить) — только клиент,
+// отменить — любая сторона. Роль ещё неизвестна (null) — только «Отменить».
+export function getAvailableOrderActions(status: OrderStatus, role: OrderViewerRole | null): OrderActionConfig[] {
   switch (status) {
-    case 'planned': return [START, CANCEL_FROM_PLANNED]
-    case 'in_progress': return [COMPLETE, CANCEL_FROM_IN_PROGRESS]
+    case 'planned': return role === 'contractor' ? [START, CANCEL_FROM_PLANNED] : [CANCEL_FROM_PLANNED]
+    case 'in_progress': return role === 'client' ? [COMPLETE, CANCEL_FROM_IN_PROGRESS] : [CANCEL_FROM_IN_PROGRESS]
     case 'completed': return []
     case 'cancelled': return []
   }
+}
+
+// Подсказка, чего ждём от другой стороны, — вместо кнопки, которой у
+// зрителя нет. i18n-ключ или null.
+export function orderWaitingHintKey(status: OrderStatus, role: OrderViewerRole | null): string | null {
+  if (status === 'planned' && role === 'client') return 'orders.waiting.contractorStarts'
+  if (status === 'in_progress' && role === 'contractor') return 'orders.waiting.clientAccepts'
+  return null
 }
 
 export function isTerminalOrderStatus(status: OrderStatus): boolean {

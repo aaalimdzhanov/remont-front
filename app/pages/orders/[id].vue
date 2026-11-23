@@ -78,7 +78,10 @@ const viewerRole = computed<'client' | 'contractor' | null>(() => {
 
 const contact = computed(() => (currentOrder.value ? orderContact(currentOrder.value, viewerRole.value) : null))
 
-const availableActions = computed(() => (currentOrder.value ? getAvailableOrderActions(currentOrder.value.status) : []))
+// Кнопки зависят от стороны: начать — мастер, принять — клиент, отменить —
+// оба (utils/order.ts, то же правило на backend).
+const availableActions = computed(() => (currentOrder.value ? getAvailableOrderActions(currentOrder.value.status, viewerRole.value) : []))
+const waitingHintKey = computed(() => (currentOrder.value ? orderWaitingHintKey(currentOrder.value.status, viewerRole.value) : null))
 
 const pendingAction = ref<OrderActionConfig | null>(null)
 const successMessage = ref<string | null>(null)
@@ -242,6 +245,11 @@ async function handleReviewSubmit(rating: number, comment: string) {
       </p>
       <p v-if="statusActionError" class="order-page__error">
         {{ statusActionError.message }}
+      </p>
+
+      <p v-if="waitingHintKey" class="order-page__waiting">
+        <UiIcon name="hammer" :size="16" />
+        {{ t(waitingHintKey) }}
       </p>
 
       <div v-if="availableActions.length > 0" class="order-page__actions">
@@ -473,6 +481,21 @@ async function handleReviewSubmit(rating: number, comment: string) {
   flex: 1;
   min-width: 140px;
   height: 48px;
+}
+
+.order-page__waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-6) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+}
+
+.order-page__waiting + .order-page__actions {
+  margin-top: var(--space-3);
 }
 
 .order-page__terminal-note {

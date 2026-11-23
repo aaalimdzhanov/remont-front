@@ -715,18 +715,22 @@
       "start": {
         "label": "Ishni boshlash",
         "confirmTitle": "Ish boshlansinmi?",
-        "confirmMessage": "Buyurtma «Bajarilmoqda» holatiga o'tadi."
+        "confirmMessage": "Mijoz ishni boshlaganingizni ko'radi."
       },
       "complete": {
-        "label": "Yakunlash",
-        "confirmTitle": "Buyurtma yakunlansinmi?",
-        "confirmMessage": "Buyurtma bajarilgan deb belgilanadi. Bu amalni bekor qilib bo'lmaydi."
+        "label": "Ishni qabul qilish",
+        "confirmTitle": "Ishni qabul qilasizmi?",
+        "confirmMessage": "Usta ishni bajarganini tasdiqlang. Buyurtma yakunlanadi va siz sharh qoldira olasiz. Bu amalni bekor qilib bo'lmaydi."
       },
       "cancel": {
         "label": "Bekor qilish",
         "confirmTitle": "Buyurtma bekor qilinsinmi?",
         "confirmMessage": "Bekor qilingandan keyin buyurtmani tiklab bo'lmaydi."
       }
+    },
+    "waiting": {
+      "contractorStarts": "Usta ishni boshlaganda buni belgilaydi.",
+      "clientAccepts": "Tugatganingizda mijoz tekshirib, ishni qabul qiladi."
     }
   },
   "contractors": {
