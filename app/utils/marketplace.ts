@@ -201,13 +201,26 @@ export function filterOpenRequests(
     if (filters.workTypeId && r.workTypeId !== filters.workTypeId) return false
     if (filters.quantityMin !== null && r.quantity < filters.quantityMin) return false
     if (filters.quantityMax !== null && r.quantity > filters.quantityMax) return false
-    if (filters.city && r.location?.city !== filters.city) return false
+    // Заявка без города не скрывается: клиент мог его не указать, а
+    // работа может быть и в выбранном городе. Скрываем только явно другой.
+    if (filters.city && requestCity(r) && requestCity(r) !== filters.city) return false
     return true
   })
   return [...filtered].sort((a, b) => {
+    // При выбранном городе — сначала заявки из него, потом без города
+    // (так же, как filterContractorsByCity у мастеров).
+    if (filters.city) {
+      const rank = (r: OpenMarketplaceRequest) => (requestCity(r) === filters.city ? 0 : 1)
+      const byCity = rank(a) - rank(b)
+      if (byCity !== 0) return byCity
+    }
     const diff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     return filters.sort === 'newest' ? -diff : diff
   })
+}
+
+function requestCity(r: OpenMarketplaceRequest): string {
+  return r.location?.city.trim() ?? ''
 }
 
 // ---- Request card icon (Marketplace UI/UX v2) ----

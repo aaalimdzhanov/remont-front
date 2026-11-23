@@ -115,6 +115,13 @@
       "confirm": "Arizani e'lon qilish",
       "confirming": "E'lon qilinmoqda…",
       "cancel": "Qoralama sifatida qoldirish"
+    },
+    "publishLocation": {
+      "title": "Ta'mir qayerda bo'ladi?",
+      "message": "Shaharni ko'rsating, aks holda o'z shahridan ish qidirayotgan ustalar arizani ko'rmaydi. Shahar loyihada saqlanadi.",
+      "confirm": "Saqlash va e'lon qilish",
+      "confirming": "Saqlanmoqda…",
+      "saveError": "Shaharni saqlab bo'lmadi. Qaytadan urinib ko'ring."
     }
   },
   "navigation": {
@@ -592,7 +599,8 @@
     "orderCreatedTitle": "Buyurtma yaratildi",
     "creatingOrder": "Buyurtma yaratilmoqda…",
     "retryCreateOrder": "Buyurtma yaratishni qayta urinish",
-    "offerAcceptedSuccess": "Usta tanlandi."
+    "offerAcceptedSuccess": "Usta tanlandi.",
+    "noLocation": "Shahar ko'rsatilmagan"
   },
   "works": {
     "title": "Mening ishlarim",

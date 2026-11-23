@@ -61,6 +61,10 @@ const locationLabel = computed(() => formatLocation(props.request.location, loca
           <UiIcon name="pin" :size="14" />
           {{ locationLabel }}
         </p>
+        <p v-else class="open-request-card__location open-request-card__location--empty">
+          <UiIcon name="pin" :size="14" />
+          {{ t('marketplaceRequest.noLocation') }}
+        </p>
       </div>
     </div>
 
@@ -180,6 +184,10 @@ const locationLabel = computed(() => formatLocation(props.request.location, loca
   word-break: break-word;
   color: var(--color-text-secondary);
   font-size: var(--font-small-size);
+}
+
+.open-request-card__location--empty {
+  color: var(--color-text-muted);
 }
 
 .open-request-card__location .icon {

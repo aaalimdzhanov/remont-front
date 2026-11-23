@@ -247,6 +247,10 @@ async function handleWithdraw(offerId: string) {
             <UiIcon name="pin" :size="14" />
             {{ locationLabel }}
           </p>
+          <p v-else class="request-page__location text-muted">
+            <UiIcon name="pin" :size="14" />
+            {{ t('marketplaceRequest.noLocation') }}
+          </p>
           <p class="text-secondary">
             {{ t('marketplaceRequest.publishedAt', { date: formatMarketplaceDate(requestDetail.createdAt, locale) }) }}
             <span class="request-page__status-pill" :class="`request-page__status-pill--${requestDetail.status}`">

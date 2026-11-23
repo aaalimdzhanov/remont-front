@@ -136,14 +136,26 @@ describe('filterOpenRequests — client-side only (endpoint takes no query param
   ]
   const categoryMap: Record<string, string> = { 'wt-wall': 'cat-walls', 'wt-floor': 'cat-floors' }
 
-  it('filters by city (location.city) — null city means "весь Узбекистан", no filtering', () => {
+  it('filters by city (location.city): other cities are hidden, same city first', () => {
     const result = filterOpenRequests(requests, { ...defaultRequestFilters(), city: 'Ташкент' }, categoryMap)
-    expect(result.map(r => r.id)).toEqual(['r1'])
+    expect(result.map(r => r.id)).toEqual(['r1', 'r2'])
   })
 
-  it('excludes requests with no location at all when a city is selected', () => {
+  it('keeps requests with no location after the selected city ones, even if they are newer', () => {
+    // r2 (без города) новее r3, но идёт после него.
     const result = filterOpenRequests(requests, { ...defaultRequestFilters(), city: 'Самарканд' }, categoryMap)
-    expect(result.map(r => r.id)).toEqual(['r3'])
+    expect(result.map(r => r.id)).toEqual(['r3', 'r2'])
+  })
+
+  it('treats a blank city string like no location', () => {
+    const blank: OpenMarketplaceRequest = { ...requests[0]!, id: 'r4', location: { city: ' ', district: '' } }
+    const result = filterOpenRequests([blank], { ...defaultRequestFilters(), city: 'Самарканд' }, categoryMap)
+    expect(result.map(r => r.id)).toEqual(['r4'])
+  })
+
+  it('null city means "весь Узбекистан" — no filtering, plain date order', () => {
+    const result = filterOpenRequests(requests, defaultRequestFilters(), categoryMap)
+    expect(result.map(r => r.id)).toEqual(['r2', 'r3', 'r1'])
   })
 
   it('filters by category using the work_type_id -> category_id map (OpenMarketplaceRequest itself has no category_id)', () => {

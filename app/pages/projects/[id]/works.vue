@@ -4,7 +4,7 @@
 // JSON грузится тем же существующим механизмом (useProjectPersistence +
 // useBuilding), что и в Builder'е — read-only здесь (страница ничего не
 // сохраняет в Building JSON, только читает rooms/площади для отображения).
-import type { MarketplaceRequest, ProjectWork, WorkStatus } from '~/api/types'
+import type { Location, MarketplaceRequest, ProjectWork, WorkStatus } from '~/api/types'
 import { calculateRoomArea } from '~/geometry/calculations'
 
 definePageMeta({ middleware: 'auth' })
@@ -13,7 +13,10 @@ const route = useRoute()
 const projectId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
 
 const { document: buildingDocument } = useBuilding()
-const { loadProject, error: projectError, cleanup: cleanupPersistence } = useProjectPersistence()
+const {
+  loadProject, error: projectError, cleanup: cleanupPersistence,
+  location: projectLocation, setLocation: setProjectLocation, save: saveProject,
+} = useProjectPersistence()
 const {
   currentStep,
   categories, categoriesLoading, categoriesError, categoriesById,
@@ -244,6 +247,7 @@ async function confirmPlaceOnMarketplace() {
 async function confirmPublishDraft() {
   const draft = draftRequest.value
   if (!draft || isPublishingDraft.value) return
+  if (!requireProjectCity(confirmPublishDraft)) return
   const updated = await publishRequest(projectId.value, draft.projectWorkId)
   if (updated) {
     draftRequest.value = null
@@ -262,7 +266,48 @@ function dismissDraft() {
 }
 
 async function handlePublishFromCard(work: ProjectWork) {
+  if (!requireProjectCity(() => handlePublishFromCard(work))) return
   await publishRequest(projectId.value, work.id)
+}
+
+// ---- Город перед публикацией ----
+// Без города заявку не видят мастера, выбравшие свой город на /marketplace
+// (фильтр ставит такие заявки в конец). Поэтому публикация (из диалога
+// черновика и из меню карточки) сначала просит город, сохраняет его в
+// проект и только потом публикует. pendingPublish — что сделать после.
+const pendingPublish = ref<(() => Promise<void>) | null>(null)
+const isSavingLocation = ref(false)
+const locationSaveError = ref<string | null>(null)
+
+function requireProjectCity(then: () => Promise<void>): boolean {
+  if (projectLocation.value?.city.trim()) return true
+  locationSaveError.value = null
+  pendingPublish.value = then
+  return false
+}
+
+async function handleLocationSave(next: Location) {
+  if (isSavingLocation.value) return
+  isSavingLocation.value = true
+  locationSaveError.value = null
+  setProjectLocation(next)
+  const ok = await saveProject()
+  isSavingLocation.value = false
+  if (!ok) {
+    locationSaveError.value = t('dialogs.publishLocation.saveError')
+    return
+  }
+  const then = pendingPublish.value
+  pendingPublish.value = null
+  await then?.()
+}
+
+function cancelLocationDialog() {
+  // Город, выбранный, но не сохранённый, не оставляем в состоянии проекта,
+  // чтобы requireProjectCity() не пропустил публикацию в следующий раз.
+  if (locationSaveError.value) setProjectLocation(null)
+  pendingPublish.value = null
+  locationSaveError.value = null
 }
 
 function handleViewMarketplaceRequest(requestId: string) {
@@ -491,7 +536,7 @@ function handleViewOrder(orderId: string) {
     <!-- Draft → Publish v1: заявка уже создана (status='draft'), но ещё не
          видна мастерам — второй, отдельный шаг от диалога выше. -->
     <UiConfirmDialog
-      :open="draftRequest !== null"
+      :open="draftRequest !== null && pendingPublish === null"
       :title="t('dialogs.draftCreated.title')"
       :message="t('dialogs.draftCreated.message')"
       :confirm-text="isPublishingDraft ? t('dialogs.draftCreated.confirming') : t('dialogs.draftCreated.confirm')"
@@ -499,6 +544,16 @@ function handleViewOrder(orderId: string) {
       :confirm-disabled="isPublishingDraft"
       @confirm="confirmPublishDraft"
       @cancel="dismissDraft"
+    />
+    <!-- Открывается вместо диалога черновика, пока у проекта нет города;
+         «Отмена» возвращает к диалогу черновика. -->
+    <ProjectLocationDialog
+      :open="pendingPublish !== null"
+      :initial="projectLocation"
+      :saving="isSavingLocation"
+      :error="locationSaveError"
+      @save="handleLocationSave"
+      @cancel="cancelLocationDialog"
     />
     <p v-if="publishRequestError" class="works-page__banner-error works-page__banner-error--floating">
       {{ publishRequestError.message }}
