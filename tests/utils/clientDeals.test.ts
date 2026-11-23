@@ -43,12 +43,24 @@ describe('buildClientDeals', () => {
       { s: 0, o: 2 },
     )
     expect(deals.map(d => [d.stage, d.active, d.to])).toEqual([
-      ['draft', true, null],
+      ['draft', true, '/projects/p/requests/pw'],
       ['searching', true, '/marketplace/requests/s'],
       ['offers', true, '/marketplace/requests/o'],
       ['in_progress', true, '/orders/ord'],
       ['cancelled', false, '/marketplace/requests/x'],
     ])
+  })
+})
+
+describe('buildClientDeals — new offers', () => {
+  it('counts new offers only on open requests and moves those deals to the top', () => {
+    const deals = buildClientDeals(
+      [request('a', 'open'), request('b', 'open'), request('c', 'closed')],
+      [],
+      { a: 1, b: 3 },
+      { b: 2, c: 5 },
+    )
+    expect(deals.map(d => [d.request.id, d.newOffersCount])).toEqual([['b', 2], ['a', 0], ['c', 0]])
   })
 })
 

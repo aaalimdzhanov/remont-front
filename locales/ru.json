@@ -572,7 +572,6 @@
   },
   "marketplaceRequest": {
     "createdAt": "Создано {date}",
-    "publishHint": "Опубликуйте заявку со страницы «Работы»",
     "viewOffers": "Посмотреть отклики",
     "openBadge": "Открыта",
     "title": "Заявка",
@@ -618,7 +617,8 @@
       "cancelled": "Подробнее",
       "not_chosen": "Подробнее",
       "withdrawn": "Подробнее"
-    }
+    },
+    "acceptedNew": "Новое"
   },
   "deals": {
     "title": "Мои заказы",
@@ -640,7 +640,7 @@
       "closed": "Закрыто"
     },
     "cta": {
-      "draft": "",
+      "draft": "Заполнить и опубликовать",
       "searching": "Открыть заявку",
       "offers": "Выбрать мастера",
       "planned": "Открыть заказ",
@@ -648,7 +648,8 @@
       "completed": "Открыть заказ",
       "cancelled": "Подробнее",
       "closed": "Подробнее"
-    }
+    },
+    "newOffersCount": "{count} новый отклик | {count} новых отклика | {count} новых откликов"
   },
   "myRequests": {
     "tabAll": "Все",
@@ -1468,5 +1469,9 @@
     "photosLabel": "Фото",
     "editDetails": "Изменить детали",
     "photoAlt": "Фото {n}"
+  },
+  "activity": {
+    "badgeAria": "Новое: {count}",
+    "newOffer": "Новый"
   }
 }

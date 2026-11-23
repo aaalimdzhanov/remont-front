@@ -21,6 +21,9 @@ const props = defineProps<{
   // резолвится извне через useOrders().findOrderByRequestId() (см. задание,
   // секция OFFER CARD — "если Order ID пока недоступен, не придумывать").
   orderId?: string | null
+  // Пришёл после прошлого визита клиента / мастера ещё не видел, что его
+  // выбрали (api/activity.ts) — подсветка и метка «Новый».
+  isNew?: boolean
 }>()
 
 const emit = defineEmits<{ accept: [], reject: [], withdraw: [] }>()
@@ -31,7 +34,7 @@ const isPending = computed(() => props.offer.status === 'pending')
 </script>
 
 <template>
-  <div class="offer-card" :class="{ 'offer-card--busy': busy }">
+  <div class="offer-card" :class="{ 'offer-card--busy': busy, 'offer-card--new': isNew }">
     <div class="offer-card__header">
       <div>
         <p v-if="title" class="offer-card__title">
@@ -41,8 +44,11 @@ const isPending = computed(() => props.offer.status === 'pending')
           {{ formatPrice(offer.price, locale, t('common.currency')) }}
         </p>
       </div>
-      <span class="offer-card__status" :class="`offer-card__status--${offer.status}`">
-        {{ offerStatusLabel(offer.status, t) }}
+      <span class="offer-card__badges">
+        <span v-if="isNew" class="offer-card__new">{{ t('activity.newOffer') }}</span>
+        <span class="offer-card__status" :class="`offer-card__status--${offer.status}`">
+          {{ offerStatusLabel(offer.status, t) }}
+        </span>
       </span>
     </div>
 
@@ -82,6 +88,27 @@ const isPending = computed(() => props.offer.status === 'pending')
 </template>
 
 <style scoped>
+.offer-card.offer-card--new {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.offer-card__badges {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.offer-card__new {
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: var(--font-caption-size);
+  font-weight: 600;
+}
+
 .offer-card {
   display: flex;
   flex-direction: column;

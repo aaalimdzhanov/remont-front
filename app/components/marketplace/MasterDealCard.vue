@@ -5,7 +5,8 @@
 // отклик — отдельной кнопкой, чтобы не срабатывала ссылка карточки.
 import type { MasterDeal } from '~/utils/masterDeals'
 
-const props = defineProps<{ deal: MasterDeal, title: string | null, busy: boolean }>()
+// isNew — отклик приняли, а мастер ещё не видел (api/activity.ts).
+const props = defineProps<{ deal: MasterDeal, title: string | null, busy: boolean, isNew?: boolean }>()
 const emit = defineEmits<{ withdraw: [] }>()
 
 const { t, locale } = useI18n()
@@ -14,7 +15,11 @@ const ctaText = computed(() => t(`works.cta.${props.deal.stage}`))
 </script>
 
 <template>
-  <NuxtLink :to="deal.to" class="master-deal" :class="{ 'master-deal--busy': busy, 'master-deal--muted': !deal.active }">
+  <NuxtLink :to="deal.to" class="master-deal" :class="{ 'master-deal--busy': busy, 'master-deal--muted': !deal.active, 'master-deal--new': isNew }">
+    <p v-if="isNew" class="master-deal__new">
+      <UiIcon name="check" :size="14" />
+      {{ t('works.acceptedNew') }}
+    </p>
     <div class="master-deal__head">
       <div class="master-deal__info">
         <p class="master-deal__title">
@@ -129,5 +134,24 @@ const ctaText = computed(() => t(`works.cta.${props.deal.stage}`))
   justify-content: flex-end;
   align-items: center;
   gap: var(--space-2);
+}
+
+.master-deal.master-deal--new {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.master-deal__new {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  margin: 0;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: var(--font-caption-size);
+  font-weight: 600;
 }
 </style>

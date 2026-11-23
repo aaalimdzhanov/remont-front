@@ -572,7 +572,6 @@
   },
   "marketplaceRequest": {
     "createdAt": "Yaratildi: {date}",
-    "publishHint": "Arizani «Ishlar» sahifasidan e'lon qiling",
     "viewOffers": "Takliflarni ko'rish",
     "openBadge": "Ochiq",
     "title": "Ariza",
@@ -618,7 +617,8 @@
       "cancelled": "Batafsil",
       "not_chosen": "Batafsil",
       "withdrawn": "Batafsil"
-    }
+    },
+    "acceptedNew": "Yangi"
   },
   "deals": {
     "title": "Mening buyurtmalarim",
@@ -640,7 +640,7 @@
       "closed": "Yopilgan"
     },
     "cta": {
-      "draft": "",
+      "draft": "To'ldirish va e'lon qilish",
       "searching": "Arizani ochish",
       "offers": "Ustani tanlash",
       "planned": "Buyurtmani ochish",
@@ -648,7 +648,8 @@
       "completed": "Buyurtmani ochish",
       "cancelled": "Batafsil",
       "closed": "Batafsil"
-    }
+    },
+    "newOffersCount": "{count} ta yangi taklif"
   },
   "myRequests": {
     "tabAll": "Barchasi",
@@ -1468,5 +1469,9 @@
     "photosLabel": "Rasmlar",
     "editDetails": "Tafsilotlarni o'zgartirish",
     "photoAlt": "Rasm {n}"
+  },
+  "activity": {
+    "badgeAria": "Yangi: {count}",
+    "newOffer": "Yangi"
   }
 }

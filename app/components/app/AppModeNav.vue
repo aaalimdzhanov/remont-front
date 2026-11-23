@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { badgeLabel } from '~/utils/activity'
+
 // Mode-aware nav pills — CLIENT: Проекты/Заявки/Заказы/Отзывы, CONTRACTOR:
 // Предложения/Заказы/Услуги/Отзывы (Navigation split v2: пункт "Заявки"
 // убран из CONTRACTOR — дублировал назначение логотипа, см. utils/
@@ -27,6 +29,16 @@ const route = useRoute()
 const { t } = useI18n()
 
 const items = computed(() => getUserModeNavItems(mode.value))
+
+// Значки «что нового» (composables/useActivity.ts; опрос запускает app.vue):
+// клиенту — новые отклики на «Мои заказы», мастеру — принятые отклики на
+// «Мои работы».
+const { summary } = useActivity()
+function badgeFor(to: string): string | null {
+  if (to === '/my-requests') return badgeLabel(summary.value.newOffers)
+  if (to === '/marketplace/offers') return badgeLabel(summary.value.acceptedOffers)
+  return null
+}
 
 function isActive(to: string): boolean {
   return to === '/marketplace' ? route.path === '/marketplace' : route.path.startsWith(to)
@@ -65,11 +77,33 @@ watch(() => route.path, () => nextTick(scrollActiveIntoView))
     >
       <UiIcon :name="item.icon" :size="16" />
       {{ t(item.labelKey) }}
+      <span v-if="badgeFor(item.to)" class="mode-nav__badge" :aria-label="t('activity.badgeAria', { count: badgeFor(item.to) })">{{ badgeFor(item.to) }}</span>
     </NuxtLink>
   </nav>
 </template>
 
 <style scoped>
+.mode-nav__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  animation: mode-nav-badge-pop 0.25s ease-out;
+}
+
+@keyframes mode-nav-badge-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
 .mode-nav {
   display: flex;
   gap: var(--space-2);
@@ -104,5 +138,10 @@ watch(() => route.path, () => nextTick(scrollActiveIntoView))
 .mode-nav__tab--active {
   background: var(--color-primary);
   color: #fff;
+}
+
+.mode-nav__tab--active .mode-nav__badge {
+  background: #fff;
+  color: var(--color-primary);
 }
 </style>

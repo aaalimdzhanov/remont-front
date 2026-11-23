@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { markRequestOffersSeen } from '~/api/activity'
+
 // /marketplace/requests/{id} — детали заявки (Marketplace Request Detail
 // v2). ГЛАВНЫЙ источник "что это за заявка" (вид работы/количество/
 // единица/статус/дата) теперь один для ВСЕХ зрителей — публичный
@@ -103,10 +105,26 @@ async function resolve() {
   }
   if (ownerRequest.value) {
     phase.value = 'owner'
-    void loadOffersForRequest(requestId.value)
+    void openOffersAsOwner()
     return
   }
   phase.value = 'public'
+}
+
+// Отклики, пришедшие после прошлого визита владельца, помечаются «Новый»
+// (api/activity.ts). Отметку ставим до загрузки списка; если поставить не
+// удалось — просто ничего не помечаем.
+const newOffers = ref<Set<string>>(new Set())
+const { refresh: refreshActivity } = useActivity()
+
+async function openOffersAsOwner() {
+  try {
+    newOffers.value = new Set(await markRequestOffersSeen(requestId.value))
+    void refreshActivity()
+  } catch {
+    newOffers.value = new Set()
+  }
+  await loadOffersForRequest(requestId.value)
 }
 
 onMounted(resolve)
@@ -325,6 +343,7 @@ async function handleWithdraw(offerId: string) {
             :key="offer.id"
             :offer="offer"
             mode="owner"
+            :is-new="newOffers.has(offer.id)"
             :busy="offerActionId === offer.id"
             :order-id="orderForThisRequest?.id ?? null"
             @accept="handleAccept(offer.id)"

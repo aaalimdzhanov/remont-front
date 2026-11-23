@@ -5,6 +5,7 @@
 // выполнено (utils/masterDeals.ts, MasterDealCard.vue). Route прежний.
 // Название работы — из публичной заявки (loadRequestTitle), у отклика его
 // нет.
+import { markMyOffersSeen } from '~/api/activity'
 import { buildMasterDeals } from '~/utils/masterDeals'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
@@ -15,8 +16,22 @@ useHead({ title: computed(() => t('works.title')) })
 const { myOffers, myOffersLoading, myOffersError, requestTitleCache, offerActionId, offerActionError, loadMyOffers, loadRequestTitle, setOfferStatus } = useMarketplace()
 const { orders, fetchOrders } = useOrders()
 
+// Принятые отклики, о которых мастер ещё не знал (api/activity.ts):
+// подсвечиваем их и ставим наверх. Отметку «видел» ставим при заходе.
+const newlyAccepted = ref<Set<string>>(new Set())
+const { refresh: refreshActivity } = useActivity()
+
+async function markSeen() {
+  try {
+    newlyAccepted.value = new Set(await markMyOffersSeen())
+    void refreshActivity()
+  } catch {
+    // Без профиля мастера или при ошибке — просто без подсветки.
+  }
+}
+
 async function load() {
-  await Promise.all([loadMyOffers(), fetchOrders()])
+  await Promise.all([loadMyOffers(), fetchOrders(), markSeen()])
   for (const offer of myOffers.value) void loadRequestTitle(offer.marketplaceRequestId)
 }
 
@@ -32,7 +47,11 @@ const TABS: { id: WorksTab, labelKey: string }[] = [
   { id: 'active', labelKey: 'works.tabActive' },
   { id: 'finished', labelKey: 'works.tabFinished' },
 ]
-const filteredDeals = computed(() => deals.value.filter(d => (activeTab.value === 'active' ? d.active : !d.active)))
+const filteredDeals = computed(() => deals.value
+  .filter(d => (activeTab.value === 'active' ? d.active : !d.active))
+  .map((deal, index) => ({ deal, index }))
+  .sort((a, b) => Number(newlyAccepted.value.has(b.deal.offer.id)) - Number(newlyAccepted.value.has(a.deal.offer.id)) || a.index - b.index)
+  .map(({ deal }) => deal))
 const countIn = (tab: WorksTab) => deals.value.filter(d => (tab === 'active' ? d.active : !d.active)).length
 
 function titleFor(marketplaceRequestId: string): string | null {
@@ -101,6 +120,7 @@ async function handleWithdraw(offerId: string) {
         :deal="deal"
         :title="titleFor(deal.offer.marketplaceRequestId)"
         :busy="offerActionId === deal.offer.id"
+        :is-new="newlyAccepted.has(deal.offer.id)"
         @withdraw="handleWithdraw(deal.offer.id)"
       />
     </div>

@@ -1,15 +1,38 @@
 <script setup lang="ts">
+import { titleWithCount } from '~/utils/activity'
+
 // Единая точка старта session initialization (см. useAuth().initialize()) и
 // единая точка "не показывать реальный контент, пока не знаем auth state" —
 // без этого SSR/самое первое hydration-окно могло бы на мгновение показать
 // не тот экран (например, пустой список проектов вместо реальных), пока
 // refresh+/me ещё не отработали. initialize() сам по себе idempotent —
 // если middleware уже его вызвал, здесь просто переиспользуется тот же промис.
-const { isInitialized, initialize } = useAuth()
+const { isInitialized, isAuthenticated, initialize } = useAuth()
 const { t } = useI18n()
 
 onMounted(() => {
   void initialize()
+})
+
+// Счётчики «что нового» (composables/useActivity.ts): опрос, пока
+// пользователь вошёл, и число в заголовке вкладки — «(2) Мои заказы —
+// ishonchliusta», заметно даже в фоновой вкладке. Суффикс бренда тот же,
+// что titleTemplate в nuxt.config.
+const activity = useActivity()
+watch(isAuthenticated, (signedIn) => {
+  if (signedIn) activity.startPolling()
+  else {
+    activity.stopPolling()
+    activity.reset()
+  }
+}, { immediate: true })
+onBeforeUnmount(() => activity.stopPolling())
+
+const activityTotal = computed(() => activity.summary.value.newOffers + activity.summary.value.acceptedOffers)
+// Строковый шаблон с %s (как в nuxt.config) в computed — пересобирается
+// при каждой смене числа: «(2) %s — ishonchliusta».
+useHead({
+  titleTemplate: computed(() => titleWithCount('%s — ishonchliusta', activityTotal.value)),
 })
 </script>
 

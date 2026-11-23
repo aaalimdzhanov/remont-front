@@ -28,8 +28,8 @@
 // откликов → в работе → выполнено), см. utils/clientDeals.ts. Заказы
 // (GET /orders) и число откликов на открытые заявки подгружаются сюда же;
 // отдельный пункт «Заказы» у клиента в шапке убран. Route прежний.
-import { listOffersForRequest } from '~/api/marketplace'
-import { buildClientDeals, pendingOffersCount } from '~/utils/clientDeals'
+import { listRequestOfferCounts } from '~/api/activity'
+import { buildClientDeals } from '~/utils/clientDeals'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
 
@@ -39,15 +39,20 @@ useHead({ title: computed(() => t('deals.title')) })
 const { myRequests, myRequestsLoading, myRequestsError, loadMyRequests } = useMarketplace()
 const { orders, fetchOrders } = useOrders()
 
-// Число откликов, ждущих ответа, — только для открытых заявок (у них ещё
-// выбирают мастера). Ошибка одного запроса — просто без числа на карточке.
+// Число откликов, ждущих ответа, и сколько из них новых — одним запросом
+// по всем открытым заявкам (api/activity.ts). Ошибка — просто без чисел.
 const offersCountByRequest = ref<Record<string, number>>({})
+const newOffersByRequest = ref<Record<string, number>>({})
 
 async function loadOffersCounts() {
-  const open = myRequests.value.filter(r => r.status === 'open')
-  const entries = await Promise.all(open.map(r =>
-    listOffersForRequest(r.id).then(offers => [r.id, pendingOffersCount(offers)] as const, () => null)))
-  offersCountByRequest.value = Object.fromEntries(entries.filter(e => e !== null))
+  try {
+    const counts = await listRequestOfferCounts()
+    offersCountByRequest.value = Object.fromEntries(counts.map(c => [c.requestId, c.pendingOffers]))
+    newOffersByRequest.value = Object.fromEntries(counts.map(c => [c.requestId, c.newOffers]))
+  } catch {
+    offersCountByRequest.value = {}
+    newOffersByRequest.value = {}
+  }
 }
 
 async function load() {
@@ -59,7 +64,7 @@ onMounted(() => {
   void load()
 })
 
-const deals = computed(() => buildClientDeals(myRequests.value, orders.value, offersCountByRequest.value))
+const deals = computed(() => buildClientDeals(myRequests.value, orders.value, offersCountByRequest.value, newOffersByRequest.value))
 
 type DealTab = 'active' | 'finished'
 const activeTab = ref<DealTab>('active')

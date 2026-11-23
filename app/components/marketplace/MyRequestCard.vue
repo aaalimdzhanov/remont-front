@@ -33,21 +33,10 @@
 // /marketplace/requests/{id} — backend намеренно исключает draft из
 // GetPublicByID (WHERE status != 'draft'), переход туда дал бы честному
 // владельцу его же заявки "не найдено". Вместо ссылки — просто некликабельная
-// карточка с подсказкой опубликовать со страницы «Работы» (см. задание,
-// секции DRAFT В PRIVATE UI/REQUEST DETAIL). Эта бизнес-логика не менялась.
+// карточка ведёт на «Детали заявки», где черновик дозаполняют и публикуют.
 import type { MarketplaceRequestListItem } from '~/api/types'
 import type { ClientDeal } from '~/utils/clientDeals'
-// Bugfix (найден при QA переходов по карточкам этой задачи): :is="isDraft ?
-// 'div' : 'NuxtLink'" со строкой 'NuxtLink' рендерился как буквальный
-// нераспознанный тег <nuxtlink to="..."> без href и БЕЗ обработчика клика
-// вообще — Nuxt авто-импортирует <NuxtLink> компилятором конкретно под этот
-// файл, а не регистрирует его в runtime-реестре глобальных компонентов,
-// который смотрит resolveDynamicComponent() по строковому имени. Карточка
-// была нерабочей (клик никуда не вёл) для ЛЮБОГО непубликованного статуса —
-// не связано с миниатюрой плана, но обнаружено и исправлено в рамках задачи
-// (её же переходы по карточкам явно проверялись). Фикс — передавать сам
-// компонент (импорт из '#components'), а не его имя строкой.
-import { NuxtLink } from '#components'
+import { requestDetailsPath } from '~/utils/clientDeals'
 
 // deal — «Мои заказы» (utils/clientDeals.ts): статус показывает этап всей
 // сделки (отклики, заказ), а не только заявки, и карточка ведёт на заказ,
@@ -68,7 +57,7 @@ onMounted(() => {
 })
 
 const isDraft = computed(() => props.request.status === 'draft')
-const linkTo = computed(() => (props.deal ? props.deal.to : isDraft.value ? null : `/marketplace/requests/${props.request.id}`))
+const linkTo = computed(() => (props.deal ? props.deal.to : isDraft.value ? requestDetailsPath(props.request) : `/marketplace/requests/${props.request.id}`))
 
 const statusText = computed(() => {
   const deal = props.deal
@@ -77,7 +66,10 @@ const statusText = computed(() => {
   return t(`deals.stage.${deal.stage}`)
 })
 const statusClass = computed(() => (props.deal ? `my-request-card__status--deal-${props.deal.stage}` : `my-request-card__status--${props.request.status}`))
-const ctaText = computed(() => (props.deal ? t(`deals.cta.${props.deal.stage}`) : t('marketplaceRequest.viewOffers')))
+const ctaText = computed(() => (props.deal ? t(`deals.cta.${props.deal.stage}`) : isDraft.value ? t('deals.cta.draft') : t('marketplaceRequest.viewOffers')))
+const newOffersLabel = computed(() => (props.deal && props.deal.newOffersCount > 0
+  ? t('deals.newOffersCount', { count: props.deal.newOffersCount }, props.deal.newOffersCount)
+  : null))
 
 const project = computed(() => projectPreviewCache.value[props.request.projectId])
 const projectWork = computed(() =>
@@ -98,11 +90,10 @@ const projectName = computed(() => project.value?.name ?? null)
 </script>
 
 <template>
-  <component
-    :is="linkTo ? NuxtLink : 'div'"
-    :to="linkTo ?? undefined"
+  <NuxtLink
+    :to="linkTo"
     class="my-request-card"
-    :class="{ 'my-request-card--draft': isDraft }"
+    :class="{ 'my-request-card--new': newOffersLabel }"
   >
     <div class="my-request-card__main">
       <div class="my-request-card__thumb">
@@ -119,6 +110,10 @@ const projectName = computed(() => project.value?.name ?? null)
           </span>
         </div>
 
+        <p v-if="newOffersLabel" class="my-request-card__new">
+          {{ newOffersLabel }}
+        </p>
+
         <p v-if="workTypeName" class="my-request-card__quantity">
           {{ quantityLabel }}
         </p>
@@ -133,18 +128,15 @@ const projectName = computed(() => project.value?.name ?? null)
       </div>
     </div>
 
-    <div class="my-request-card__foot" :class="{ 'my-request-card__foot--draft': isDraft }">
+    <div class="my-request-card__foot">
       <span class="text-caption text-muted">
         {{ t('marketplaceRequest.createdAt', { date: formatMarketplaceDate(request.createdAt, locale) }) }}
       </span>
-      <span v-if="isDraft" class="text-caption text-muted my-request-card__hint">
-        {{ t('marketplaceRequest.publishHint') }}
-      </span>
-      <span v-else class="btn btn-sm my-request-card__cta" :class="deal?.stage === 'offers' ? 'btn-primary' : 'btn-secondary'">
+      <span class="btn btn-sm my-request-card__cta" :class="deal?.stage === 'offers' || isDraft ? 'btn-primary' : 'btn-secondary'">
         {{ ctaText }}
       </span>
     </div>
-  </component>
+  </NuxtLink>
 </template>
 
 <style scoped>
@@ -164,12 +156,23 @@ const projectName = computed(() => project.value?.name ?? null)
   border-color: var(--color-border-strong);
 }
 
-.my-request-card--draft {
-  cursor: default;
+.my-request-card--new {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
 }
 
-.my-request-card--draft:hover {
-  border-color: var(--color-border);
+.my-request-card__new {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  margin: 0;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: var(--font-caption-size);
+  font-weight: 600;
 }
 
 .my-request-card__main {
@@ -293,19 +296,9 @@ const projectName = computed(() => project.value?.name ?? null)
   border-top: 1px solid var(--color-border);
 }
 
-.my-request-card__foot--draft {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-}
-
 .my-request-card__cta {
   flex-shrink: 0;
   min-height: 44px;
-}
-
-.my-request-card__hint {
-  margin: 0;
 }
 
 @media (min-width: 768px) {
