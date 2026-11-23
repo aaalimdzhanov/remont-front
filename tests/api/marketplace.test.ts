@@ -17,6 +17,9 @@ const {
   listOffersForRequest,
   listOpenMarketplaceRequests,
   publishMarketplaceRequest,
+  updateMarketplaceRequestDetails,
+  uploadMarketplaceRequestPhoto,
+  deleteMarketplaceRequestPhoto,
   updateOfferStatus,
 } = await import('~/api/marketplace')
 
@@ -34,6 +37,11 @@ const offerDto = {
   id: 'o1', marketplace_request_id: 'r1', contractor_id: 'ct1', price: 1500000, comment: 'Сделаю за 3 дня', status: 'pending', created_at: 'c1', updated_at: 'u1',
 }
 
+// Что публичные формы получают, когда backend ещё не присылает детали заявки.
+const emptyPublicExtras = {
+  description: '', startPreference: null, materials: null, photos: [], offersCount: 0, objectType: null, roomName: null,
+}
+
 describe('marketplace requests — real backend path family (см. router.go)', () => {
   it('createMarketplaceRequest POSTs to the project/work-scoped path with NO body (backend snapshots quantity itself)', async () => {
     apiFetchMock.mockResolvedValueOnce(privateDto)
@@ -41,6 +49,8 @@ describe('marketplace requests — real backend path family (см. router.go)', 
     expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/projects/p1/works/w1/marketplace-request', { method: 'POST' })
     expect(result).toEqual({
       id: 'r1', projectWorkId: 'pw1', quantity: 35.5, unit: 'm2', status: 'open', createdAt: 'c1', updatedAt: 'u1',
+      // Старый backend без деталей заявки — пустые значения, а не undefined.
+      description: '', startPreference: null, materials: null, photos: [],
     })
   })
 
@@ -88,6 +98,7 @@ describe('marketplace requests — real backend path family (см. router.go)', 
     expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/marketplace/requests/open', { auth: false })
     expect(result[0]).toEqual({
       id: 'r1', workTypeId: 'wt1', workType: 'Поклейка обоев', quantity: 35.5, unit: 'm2', createdAt: 'c1', location: null,
+      ...emptyPublicExtras,
     })
     expect(result[0]).not.toHaveProperty('status') // публичная форма НЕ содержит status/project_work_id
   })
@@ -126,6 +137,7 @@ describe('getPublicMarketplaceRequest — public (auth:false), any status', () =
     expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/marketplace-requests/r1', { auth: false })
     expect(result).toEqual({
       id: 'r1', workTypeId: 'wt1', workType: 'Поклейка обоев', quantity: 35.5, unit: 'm2', status: 'closed', createdAt: 'c1', location: null,
+      ...emptyPublicExtras,
     })
   })
 
@@ -184,5 +196,56 @@ describe('marketplace offers — hyphenated path family, distinct from requests'
     const result = await updateOfferStatus('o1', 'accepted')
     expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/offers/o1/status', { method: 'PATCH', body: { status: 'accepted' } })
     expect(result.status).toBe('accepted')
+  })
+})
+
+describe('marketplace request details (migration 012)', () => {
+  beforeEach(() => apiFetchMock.mockReset())
+
+  it('maps the details and photos of the owner response', async () => {
+    apiFetchMock.mockResolvedValueOnce({
+      id: 'r1', project_work_id: 'pw1', quantity: 10, unit: 'm2', status: 'draft', created_at: 'c', updated_at: 'u',
+      description: 'Стяжка ровная', start_preference: 'asap', materials: 'client', photos: [{ id: 'ph1', url: 'https://x/1.jpg' }],
+    })
+    const result = await getMarketplaceRequestForWork('p1', 'w1')
+    expect(result).toMatchObject({ description: 'Стяжка ровная', startPreference: 'asap', materials: 'client', photos: [{ id: 'ph1', url: 'https://x/1.jpg' }] })
+  })
+
+  it('maps the public extras of the feed', async () => {
+    apiFetchMock.mockResolvedValueOnce([{
+      id: 'r1', work_type_id: 'wt1', work_type: 'Паркет', quantity: 55.5, unit: 'm2', created_at: 'c', location: null,
+      description: 'x', start_preference: 'within_month', materials: 'discuss', photos: ['u1', 'u2'], offers_count: 3, object_type: 'house', room_name: 'Гостиная',
+    }])
+    const [item] = await listOpenMarketplaceRequests()
+    expect(item).toMatchObject({ startPreference: 'within_month', materials: 'discuss', photos: ['u1', 'u2'], offersCount: 3, objectType: 'house', roomName: 'Гостиная' })
+  })
+
+  it('treats an empty object_type as unknown', async () => {
+    apiFetchMock.mockResolvedValueOnce({ id: 'r1', work_type_id: 'wt1', work_type: 'X', quantity: 1, unit: 'pcs', status: 'open', created_at: 'c', location: null, object_type: '' })
+    const result = await getPublicMarketplaceRequest('r1')
+    expect(result.objectType).toBeNull()
+  })
+
+  it('PATCHes the details with snake_case keys and nulls kept', async () => {
+    apiFetchMock.mockResolvedValueOnce({ id: 'r1', project_work_id: 'pw1', quantity: 1, unit: 'm2', status: 'draft', created_at: 'c', updated_at: 'u' })
+    await updateMarketplaceRequestDetails('p1', 'w1', { description: 'текст', startPreference: null, materials: 'contractor' })
+    expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/projects/p1/works/w1/marketplace-request', {
+      method: 'PATCH', body: { description: 'текст', start_preference: null, materials: 'contractor' },
+    })
+  })
+
+  it('uploads a photo as multipart "file" and deletes by id', async () => {
+    apiFetchMock.mockResolvedValueOnce({ id: 'ph1', url: 'u' })
+    const file = new Blob(['x'], { type: 'image/png' }) as File
+    const photo = await uploadMarketplaceRequestPhoto('p1', 'w1', file)
+    expect(photo).toEqual({ id: 'ph1', url: 'u' })
+    const [path, options] = apiFetchMock.mock.calls[0]!
+    expect(path).toBe('/api/v1/projects/p1/works/w1/marketplace-request/photos')
+    expect(options.method).toBe('POST')
+    expect((options.body as FormData).get('file')).toBeTruthy()
+
+    apiFetchMock.mockResolvedValueOnce(undefined)
+    await deleteMarketplaceRequestPhoto('p1', 'w1', 'ph1')
+    expect(apiFetchMock).toHaveBeenLastCalledWith('/api/v1/projects/p1/works/w1/marketplace-request/photos/ph1', { method: 'DELETE' })
   })
 })

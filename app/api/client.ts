@@ -71,6 +71,11 @@ const KNOWN_ERROR_KEYS: Record<string, string> = {
   invalid_order_status: 'errors.invalid_order_status',
   marketplace_request_not_open: 'errors.marketplace_request_not_open',
   marketplace_request_not_found: 'errors.marketplace_request_not_found',
+  // Детали заявки (PATCH/фото/публикация, migration 012 на backend).
+  location_required: 'errors.location_required',
+  details_required: 'errors.details_required',
+  too_many_photos: 'errors.too_many_photos',
+  not_editable: 'errors.request_not_editable',
   // Review (см. review_handler.go writeReviewError) — коды один-в-один.
   order_not_completed: 'errors.order_not_completed',
   review_already_exists: 'errors.review_already_exists',

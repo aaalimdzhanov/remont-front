@@ -22,7 +22,33 @@ import type {
   OpenMarketplaceRequestDto,
   PublicMarketplaceRequest,
   PublicMarketplaceRequestDto,
+  PublicRequestExtras,
+  PublicRequestExtrasDto,
+  RequestDetails,
+  RequestDetailsDto,
+  RequestPhoto,
 } from './types'
+
+// Новые поля деталей читаются с запасными значениями: старый backend (без
+// migration 012) их просто не присылает, и UI должен показывать «не
+// указано», а не падать.
+function toRequestDetails(dto: Partial<RequestDetailsDto>): RequestDetails {
+  return {
+    description: dto.description ?? '',
+    startPreference: dto.start_preference ?? null,
+    materials: dto.materials ?? null,
+  }
+}
+
+function toPublicRequestExtras(dto: PublicRequestExtrasDto): PublicRequestExtras {
+  return {
+    ...toRequestDetails(dto),
+    photos: dto.photos ?? [],
+    offersCount: dto.offers_count ?? 0,
+    objectType: dto.object_type || null,
+    roomName: dto.room_name || null,
+  }
+}
 
 function toMarketplaceRequest(dto: MarketplaceRequestDto): MarketplaceRequest {
   return {
@@ -31,6 +57,8 @@ function toMarketplaceRequest(dto: MarketplaceRequestDto): MarketplaceRequest {
     quantity: dto.quantity,
     unit: dto.unit,
     status: dto.status,
+    ...toRequestDetails(dto),
+    photos: dto.photos ?? [],
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,
   }
@@ -45,6 +73,8 @@ function toMarketplaceRequestListItem(dto: MarketplaceRequestListItemDto): Marke
     quantity: dto.quantity,
     unit: dto.unit,
     status: dto.status,
+    ...toRequestDetails(dto),
+    photos: [],
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,
   }
@@ -59,6 +89,7 @@ function toOpenMarketplaceRequest(dto: OpenMarketplaceRequestDto): OpenMarketpla
     unit: dto.unit,
     createdAt: dto.created_at,
     location: dto.location,
+    ...toPublicRequestExtras(dto),
   }
 }
 
@@ -72,6 +103,7 @@ function toPublicMarketplaceRequest(dto: PublicMarketplaceRequestDto): PublicMar
     status: dto.status,
     createdAt: dto.created_at,
     location: dto.location,
+    ...toPublicRequestExtras(dto),
   }
 }
 
@@ -139,6 +171,34 @@ export async function publishMarketplaceRequest(projectId: string, workId: strin
 }
 
 // ---- Marketplace Requests (глобальные списки) ----
+
+// PATCH — полная замена деталей (черновик или открытая заявка). null в
+// startPreference/materials сбрасывает поле; публикация потом его требует.
+export async function updateMarketplaceRequestDetails(projectId: string, workId: string, details: RequestDetails): Promise<MarketplaceRequest> {
+  const dto = await apiFetch<MarketplaceRequestDto>(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/works/${encodeURIComponent(workId)}/marketplace-request`,
+    { method: 'PATCH', body: { description: details.description, start_preference: details.startPreference, materials: details.materials } },
+  )
+  return toMarketplaceRequest(dto)
+}
+
+// multipart, поле "file"; до 5 фото, JPEG/PNG/WebP до 10 МБ (backend: 409
+// too_many_photos, 415 unsupported_media_type, 413 image_too_large).
+export async function uploadMarketplaceRequestPhoto(projectId: string, workId: string, file: File): Promise<RequestPhoto> {
+  const formData = new FormData()
+  formData.append('file', file)
+  return apiFetch<RequestPhoto>(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/works/${encodeURIComponent(workId)}/marketplace-request/photos`,
+    { method: 'POST', body: formData },
+  )
+}
+
+export async function deleteMarketplaceRequestPhoto(projectId: string, workId: string, photoId: string): Promise<void> {
+  await apiFetch<void>(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/works/${encodeURIComponent(workId)}/marketplace-request/photos/${encodeURIComponent(photoId)}`,
+    { method: 'DELETE' },
+  )
+}
 
 export async function listMyMarketplaceRequests(): Promise<MarketplaceRequestListItem[]> {
   const items = await apiFetch<MarketplaceRequestListItemDto[]>('/api/v1/marketplace/requests')

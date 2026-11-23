@@ -291,22 +291,53 @@ export interface ProjectWork {
 // на backend этого поля не имеет).
 export type MarketplaceRequestStatus = 'draft' | 'open' | 'cancelled' | 'closed'
 
+// ---- Детали заявки (migration 012 на backend) ----
+// Когда начать и чей материал — обязательны для публикации (backend
+// отвечает 422 details_required); null — ещё не указано (черновик или
+// заявка, опубликованная до появления этих полей).
+export type RequestStartPreference = 'asap' | 'within_month' | 'flexible'
+export type RequestMaterials = 'client' | 'contractor' | 'discuss'
+
+export interface RequestDetails {
+  description: string
+  startPreference: RequestStartPreference | null
+  materials: RequestMaterials | null
+}
+
+export interface RequestDetailsDto {
+  description: string
+  start_preference: RequestStartPreference | null
+  materials: RequestMaterials | null
+}
+
+export interface RequestPhoto {
+  id: string
+  url: string
+}
+
 export interface MarketplaceRequestDto {
   id: string
   project_work_id: string
   quantity: number
   unit: WorkUnit
   status: MarketplaceRequestStatus
+  description?: string
+  start_preference?: RequestStartPreference | null
+  materials?: RequestMaterials | null
+  photos?: RequestPhoto[]
   created_at: string
   updated_at: string
 }
 
-export interface MarketplaceRequest {
+export interface MarketplaceRequest extends RequestDetails {
   id: string
   projectWorkId: string
   quantity: number
   unit: WorkUnit
   status: MarketplaceRequestStatus
+  // Только в ответах владельцу (create/get/patch/publish). В списке «Мои
+  // заявки» фото не приходят — там пустой массив.
+  photos: RequestPhoto[]
   createdAt: string
   updatedAt: string
 }
@@ -327,23 +358,40 @@ export interface MarketplaceRequestListItemDto {
   quantity: number
   unit: WorkUnit
   status: MarketplaceRequestStatus
+  description?: string
+  start_preference?: RequestStartPreference | null
+  materials?: RequestMaterials | null
   created_at: string
   updated_at: string
 }
 
-export interface MarketplaceRequestListItem {
-  id: string
-  projectWorkId: string
+export interface MarketplaceRequestListItem extends MarketplaceRequest {
   projectId: string
   roomId: string | null
-  quantity: number
-  unit: WorkUnit
-  status: MarketplaceRequestStatus
-  createdAt: string
-  updatedAt: string
 }
 
-export interface OpenMarketplaceRequestDto {
+// Что публичные ответы (лента и страница заявки) добавляют для мастера.
+// Ни одно поле не раскрывает клиента или проект: objectType — тип здания
+// из плана ('house' | 'apartment'), roomName — название комнаты из плана
+// (null для работы на весь проект), offersCount — отклики без отозванных.
+export interface PublicRequestExtrasDto {
+  description?: string
+  start_preference?: RequestStartPreference | null
+  materials?: RequestMaterials | null
+  photos?: string[]
+  offers_count?: number
+  object_type?: string | null
+  room_name?: string | null
+}
+
+export interface PublicRequestExtras extends RequestDetails {
+  photos: string[]
+  offersCount: number
+  objectType: string | null
+  roomName: string | null
+}
+
+export interface OpenMarketplaceRequestDto extends PublicRequestExtrasDto {
   id: string
   work_type_id: string
   work_type: string
@@ -353,7 +401,7 @@ export interface OpenMarketplaceRequestDto {
   location: Location | null
 }
 
-export interface OpenMarketplaceRequest {
+export interface OpenMarketplaceRequest extends PublicRequestExtras {
   id: string
   workTypeId: string
   workType: string
@@ -365,7 +413,7 @@ export interface OpenMarketplaceRequest {
 
 // GET /api/v1/marketplace-requests/{id} — публичный, любой статус (Marketplace
 // Request Detail v2). Единственная публичная форма, содержащая status.
-export interface PublicMarketplaceRequestDto {
+export interface PublicMarketplaceRequestDto extends PublicRequestExtrasDto {
   id: string
   work_type_id: string
   work_type: string
@@ -376,7 +424,7 @@ export interface PublicMarketplaceRequestDto {
   location: Location | null
 }
 
-export interface PublicMarketplaceRequest {
+export interface PublicMarketplaceRequest extends PublicRequestExtras {
   id: string
   workTypeId: string
   workType: string

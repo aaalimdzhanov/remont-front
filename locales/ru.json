@@ -80,7 +80,11 @@
     "invalid_current_password": "Текущий пароль введён неверно.",
     "password_unchanged": "Новый пароль должен отличаться от текущего.",
     "password_change_required": "Сначала смените временный пароль.",
-    "account_blocked": "Аккаунт заблокирован. Если это ошибка, свяжитесь с поддержкой."
+    "account_blocked": "Аккаунт заблокирован. Если это ошибка, свяжитесь с поддержкой.",
+    "location_required": "Укажите город проекта, чтобы опубликовать заявку.",
+    "details_required": "Укажите, когда начать и чей материал.",
+    "too_many_photos": "Можно добавить не больше 5 фото.",
+    "request_not_editable": "Заявка закрыта, её уже нельзя изменить."
   },
   "dialogs": {
     "deleteProject": {
@@ -108,20 +112,6 @@
       "message": "{title} · Количество: {quantity}",
       "confirm": "Разместить заявку",
       "confirming": "Размещаем…"
-    },
-    "draftCreated": {
-      "title": "Заявка создана",
-      "message": "Она пока не опубликована и не видна мастерам.",
-      "confirm": "Опубликовать заявку",
-      "confirming": "Публикуем…",
-      "cancel": "Оставить как черновик"
-    },
-    "publishLocation": {
-      "title": "Где будет ремонт?",
-      "message": "Укажите город, иначе мастера, которые ищут работу в своём городе, не увидят заявку. Город сохранится в проекте.",
-      "confirm": "Сохранить и опубликовать",
-      "confirming": "Сохраняем…",
-      "saveError": "Не удалось сохранить город. Попробуйте ещё раз."
     }
   },
   "navigation": {
@@ -454,8 +444,6 @@
       "roomDeleted": "Помещение удалено",
       "fallbackWorkTitle": "Работа",
       "recalculateError": "Не удалось обновить расчёты.",
-      "requestPublishedSuccess": "Заявка опубликована на бирже.",
-      "viewRequest": "Посмотреть заявку",
       "loadPlanError": "Не удалось загрузить план работ."
     },
     "roomList": {
@@ -1422,5 +1410,63 @@
     "groupMaterials": "плюс материалы этой группы ≈ {sum} {currency}",
     "editHint": "Знаете свою цену? Впишите её вместо нашей — смета пересчитается. Ваши цены хранятся только в этом браузере.",
     "resetAll": "Сбросить мои цены ({count})"
+  },
+  "requestDetails": {
+    "pageTitle": "Детали заявки",
+    "intro": "Чем подробнее опишете работу, тем точнее мастера назовут цену.",
+    "cityTitle": "Где ремонт",
+    "cityHint": "Город сохранится в проекте. Без него мастера из вашего города не найдут заявку.",
+    "startTitle": "Когда начать",
+    "start": {
+      "asap": "Как можно скорее",
+      "within_month": "В течение месяца",
+      "flexible": "Не срочно"
+    },
+    "materialsTitle": "Материалы",
+    "materials": {
+      "client": "Материал мой",
+      "contractor": "Материал мастера",
+      "discuss": "Обсудим с мастером"
+    },
+    "descriptionTitle": "Комментарий",
+    "optional": "необязательно",
+    "descriptionPlaceholder": "Например: снять старый ламинат, стяжка ровная, нужен плинтус",
+    "descriptionCounter": "{count} / {max}",
+    "photosTitle": "Фото",
+    "photosHint": "До 5 фото, JPEG, PNG или WebP до 10 МБ. Покажите, как выглядит помещение сейчас.",
+    "addPhoto": "Добавить фото",
+    "removePhoto": "Удалить фото",
+    "uploading": "Загружаем…",
+    "photoProblem": {
+      "type": "Не подходит формат: нужен JPEG, PNG или WebP.",
+      "size": "Файл больше 10 МБ."
+    },
+    "chooseOption": "Выберите вариант",
+    "cityRequired": "Укажите город",
+    "publish": "Опубликовать",
+    "publishing": "Публикуем…",
+    "saveDraft": "Сохранить черновик",
+    "save": "Сохранить",
+    "saving": "Сохраняем…",
+    "draftHint": "Заявка пока черновик: мастера её не видят.",
+    "backToWorks": "К работам проекта",
+    "backToRequest": "К заявке",
+    "notEditable": "Заявка закрыта, её уже нельзя изменить.",
+    "notFoundTitle": "Заявка не найдена",
+    "loadErrorTitle": "Не удалось загрузить заявку",
+    "objectType": {
+      "house": "Дом",
+      "apartment": "Квартира"
+    },
+    "offersCount": "{count} отклик | {count} отклика | {count} откликов",
+    "noOffers": "Откликов пока нет",
+    "objectLabel": "Объект",
+    "startLabel": "Когда начать",
+    "materialsLabel": "Материалы",
+    "offersLabel": "Отклики",
+    "descriptionLabel": "Комментарий клиента",
+    "photosLabel": "Фото",
+    "editDetails": "Изменить детали",
+    "photoAlt": "Фото {n}"
   }
 }

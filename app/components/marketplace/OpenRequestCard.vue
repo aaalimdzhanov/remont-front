@@ -25,6 +25,7 @@
 import type { OpenMarketplaceRequest } from '~/api/types'
 import type { RequestCardIcon } from '~/utils/marketplace'
 import { formatLocation } from '~/utils/marketplace'
+import { requestObjectSummary, startPreferenceLabel } from '~/utils/requestDetails'
 
 const props = withDefaults(defineProps<{ request: OpenMarketplaceRequest, icon?: RequestCardIcon }>(), {
   icon: 'hammer',
@@ -33,13 +34,28 @@ const props = withDefaults(defineProps<{ request: OpenMarketplaceRequest, icon?:
 const { t, locale } = useI18n()
 
 const locationLabel = computed(() => formatLocation(props.request.location, locale.value))
+
+// Детали заявки (migration 012): первое фото вместо иконки, «Дом ·
+// Гостиная», сроки, начало комментария и число откликов. У старых заявок
+// этих полей нет — строки просто не выводятся.
+const coverPhoto = computed(() => props.request.photos[0] ?? null)
+const objectSummary = computed(() => requestObjectSummary(props.request.objectType, props.request.roomName, t))
+const metaLine = computed(() => [
+  objectSummary.value,
+  props.request.startPreference ? startPreferenceLabel(props.request.startPreference, t) : null,
+].filter(Boolean).join(' · '))
+const offersLabel = computed(() => (props.request.offersCount > 0
+  ? t('requestDetails.offersCount', { count: props.request.offersCount }, props.request.offersCount)
+  : t('requestDetails.noOffers')))
 </script>
 
 <template>
   <NuxtLink :to="`/marketplace/requests/${request.id}`" class="open-request-card">
     <div class="open-request-card__main">
-      <span class="open-request-card__thumb" aria-hidden="true">
-        <UiIcon :name="icon" :size="26" />
+      <span class="open-request-card__thumb" :class="{ 'open-request-card__thumb--photo': coverPhoto }" aria-hidden="true">
+        <img v-if="coverPhoto" :src="coverPhoto" alt="" loading="lazy">
+        <UiIcon v-else :name="icon" :size="26" />
+        <span v-if="request.photos.length > 1" class="open-request-card__photo-count">{{ request.photos.length }}</span>
       </span>
 
       <div class="open-request-card__info">
@@ -57,6 +73,10 @@ const locationLabel = computed(() => formatLocation(props.request.location, loca
           {{ formatQuantity(request.quantity, request.unit, t) }}
         </p>
 
+        <p v-if="metaLine" class="open-request-card__meta">
+          {{ metaLine }}
+        </p>
+
         <p v-if="locationLabel" class="open-request-card__location">
           <UiIcon name="pin" :size="14" />
           {{ locationLabel }}
@@ -65,11 +85,16 @@ const locationLabel = computed(() => formatLocation(props.request.location, loca
           <UiIcon name="pin" :size="14" />
           {{ t('marketplaceRequest.noLocation') }}
         </p>
+
+        <p v-if="request.description" class="open-request-card__description">
+          {{ request.description }}
+        </p>
       </div>
     </div>
 
     <div class="open-request-card__foot">
-      <span class="text-caption text-muted">{{ formatMarketplaceDate(request.createdAt, locale) }}</span>
+      <span class="text-caption open-request-card__offers" :class="{ 'open-request-card__offers--none': request.offersCount === 0 }">{{ offersLabel }}</span>
+      <span class="text-caption text-muted open-request-card__date">{{ formatMarketplaceDate(request.createdAt, locale) }}</span>
       <UiIcon name="chevron-left" :size="16" class="open-request-card__arrow" />
     </div>
   </NuxtLink>
@@ -116,6 +141,63 @@ const locationLabel = computed(() => formatLocation(props.request.location, loca
   border: 1px solid var(--color-border);
   background: var(--color-surface-subtle);
   color: var(--color-primary);
+}
+
+.open-request-card__thumb {
+  position: relative;
+  overflow: hidden;
+}
+
+.open-request-card__thumb--photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.open-request-card__photo-count {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(37, 37, 37, 0.65);
+  color: #fff;
+  font-size: var(--font-caption-size);
+  line-height: 18px;
+}
+
+.open-request-card__meta {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-small-size);
+  overflow-wrap: break-word;
+}
+
+.open-request-card__description {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-small-size);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.open-request-card__offers {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.open-request-card__offers--none {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.open-request-card__date {
+  margin-left: auto;
 }
 
 .open-request-card__info {

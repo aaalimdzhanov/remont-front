@@ -80,7 +80,11 @@
     "invalid_current_password": "Joriy parol noto‘g‘ri kiritildi.",
     "password_unchanged": "Yangi parol joriy paroldan farq qilishi kerak.",
     "password_change_required": "Avval vaqtinchalik parolni o‘zgartiring.",
-    "account_blocked": "Akkaunt bloklangan. Agar bu xato bo‘lsa, qo‘llab-quvvatlash xizmatiga murojaat qiling."
+    "account_blocked": "Akkaunt bloklangan. Agar bu xato bo‘lsa, qo‘llab-quvvatlash xizmatiga murojaat qiling.",
+    "location_required": "Arizani e'lon qilish uchun loyiha shahrini ko'rsating.",
+    "details_required": "Qachon boshlash va material kimniki ekanini ko'rsating.",
+    "too_many_photos": "5 tadan ortiq rasm qo'shib bo'lmaydi.",
+    "request_not_editable": "Ariza yopilgan, uni endi o'zgartirib bo'lmaydi."
   },
   "dialogs": {
     "deleteProject": {
@@ -108,20 +112,6 @@
       "message": "{title} · Miqdori: {quantity}",
       "confirm": "Arizani joylashtirish",
       "confirming": "Joylashtirilmoqda…"
-    },
-    "draftCreated": {
-      "title": "Ariza yaratildi",
-      "message": "U hali e'lon qilinmagan va ustalarga ko'rinmaydi.",
-      "confirm": "Arizani e'lon qilish",
-      "confirming": "E'lon qilinmoqda…",
-      "cancel": "Qoralama sifatida qoldirish"
-    },
-    "publishLocation": {
-      "title": "Ta'mir qayerda bo'ladi?",
-      "message": "Shaharni ko'rsating, aks holda o'z shahridan ish qidirayotgan ustalar arizani ko'rmaydi. Shahar loyihada saqlanadi.",
-      "confirm": "Saqlash va e'lon qilish",
-      "confirming": "Saqlanmoqda…",
-      "saveError": "Shaharni saqlab bo'lmadi. Qaytadan urinib ko'ring."
     }
   },
   "navigation": {
@@ -454,8 +444,6 @@
       "roomDeleted": "Xona o'chirilgan",
       "fallbackWorkTitle": "Ish",
       "recalculateError": "Hisob-kitoblarni yangilab bo'lmadi.",
-      "requestPublishedSuccess": "Ariza birjada e'lon qilindi.",
-      "viewRequest": "Arizani ko'rish",
       "loadPlanError": "Ishlar rejasini yuklab bo'lmadi."
     },
     "roomList": {
@@ -1422,5 +1410,63 @@
     "groupMaterials": "va shu guruh materiallari ≈ {sum} {currency}",
     "editHint": "O‘z narxingizni bilasizmi? Uni biznikining o‘rniga yozing — smeta qayta hisoblanadi. Narxlaringiz faqat shu brauzerda saqlanadi.",
     "resetAll": "Narxlarimni tiklash ({count})"
+  },
+  "requestDetails": {
+    "pageTitle": "Ariza tafsilotlari",
+    "intro": "Ishni qanchalik batafsil yozsangiz, ustalar narxni shunchalik aniq aytadi.",
+    "cityTitle": "Ta'mir qayerda",
+    "cityHint": "Shahar loyihada saqlanadi. Usiz shahringizdagi ustalar arizani topa olmaydi.",
+    "startTitle": "Qachon boshlash",
+    "start": {
+      "asap": "Imkon qadar tezroq",
+      "within_month": "Bir oy ichida",
+      "flexible": "Shoshilinch emas"
+    },
+    "materialsTitle": "Materiallar",
+    "materials": {
+      "client": "Material meniki",
+      "contractor": "Material ustaniki",
+      "discuss": "Usta bilan kelishamiz"
+    },
+    "descriptionTitle": "Izoh",
+    "optional": "ixtiyoriy",
+    "descriptionPlaceholder": "Masalan: eski laminatni olib tashlash, styajka tekis, plintus kerak",
+    "descriptionCounter": "{count} / {max}",
+    "photosTitle": "Rasmlar",
+    "photosHint": "5 tagacha rasm, JPEG, PNG yoki WebP, 10 MB gacha. Xona hozir qanday ko'rinishini ko'rsating.",
+    "addPhoto": "Rasm qo'shish",
+    "removePhoto": "Rasmni o'chirish",
+    "uploading": "Yuklanmoqda…",
+    "photoProblem": {
+      "type": "Format mos emas: JPEG, PNG yoki WebP kerak.",
+      "size": "Fayl 10 MB dan katta."
+    },
+    "chooseOption": "Variantni tanlang",
+    "cityRequired": "Shaharni ko'rsating",
+    "publish": "E'lon qilish",
+    "publishing": "E'lon qilinmoqda…",
+    "saveDraft": "Qoralamani saqlash",
+    "save": "Saqlash",
+    "saving": "Saqlanmoqda…",
+    "draftHint": "Ariza hozircha qoralama: ustalar uni ko'rmaydi.",
+    "backToWorks": "Loyiha ishlariga",
+    "backToRequest": "Arizaga",
+    "notEditable": "Ariza yopilgan, uni endi o'zgartirib bo'lmaydi.",
+    "notFoundTitle": "Ariza topilmadi",
+    "loadErrorTitle": "Arizani yuklab bo'lmadi",
+    "objectType": {
+      "house": "Uy",
+      "apartment": "Kvartira"
+    },
+    "offersCount": "{count} ta taklif",
+    "noOffers": "Hozircha takliflar yo'q",
+    "objectLabel": "Obyekt",
+    "startLabel": "Qachon boshlash",
+    "materialsLabel": "Materiallar",
+    "offersLabel": "Takliflar",
+    "descriptionLabel": "Mijoz izohi",
+    "photosLabel": "Rasmlar",
+    "editDetails": "Tafsilotlarni o'zgartirish",
+    "photoAlt": "Rasm {n}"
   }
 }

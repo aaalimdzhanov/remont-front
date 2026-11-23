@@ -260,6 +260,16 @@ async function handleWithdraw(offerId: string) {
         </div>
       </div>
 
+      <MarketplaceRequestDetailsInfo :request="requestDetail" class="request-page__info" />
+
+      <NuxtLink
+        v-if="phase === 'owner' && ownerRequest && requestDetail.status === 'open'"
+        :to="`/projects/${ownerRequest.projectId}/requests/${ownerRequest.projectWorkId}`"
+        class="btn btn-secondary request-page__edit-details"
+      >
+        {{ t('requestDetails.editDetails') }}
+      </NuxtLink>
+
       <template v-if="phase === 'owner'">
         <p v-if="acceptedMessage && !orderForThisRequest" class="request-page__success">
           <UiIcon name="check" :size="16" />
@@ -374,6 +384,14 @@ async function handleWithdraw(offerId: string) {
 </template>
 
 <style scoped>
+.request-page__info {
+  margin-bottom: var(--space-4);
+}
+
+.request-page__edit-details {
+  margin-bottom: var(--space-4);
+}
+
 .request-page {
   max-width: 640px;
   margin: 0 auto;
