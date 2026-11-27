@@ -46,6 +46,13 @@ export default defineNuxtConfig({
       // Переопределяется через NUXT_PUBLIC_API_BASE_URL (см. .env.example).
       // Никогда не хардкодить http://localhost:8080 в компонентах/составных.
       apiBaseUrl: 'http://localhost:8080',
+      // Реквизиты для соглашения, политики и «Контактов» (composables/
+      // useSiteInfo.ts). Задаются при выкатке: NUXT_PUBLIC_OPERATOR_NAME,
+      // NUXT_PUBLIC_OPERATOR_DETAILS, NUXT_PUBLIC_SUPPORT_EMAIL. Пустые —
+      // на страницах видна заметная заглушка «[…]».
+      operatorName: '',
+      operatorDetails: '',
+      supportEmail: '',
     },
   },
   // Session restore зависит от HttpOnly refresh-cookie, которую сервер в
@@ -72,6 +79,11 @@ export default defineNuxtConfig({
     '/reviews': { ssr: false },
     '/reviews/**': { ssr: false },
     '/my-requests': { ssr: false },
+    '/terms': { ssr: false },
+    '/privacy': { ssr: false },
+    '/how-it-works': { ssr: false },
+    '/help': { ssr: false },
+    '/contacts': { ssr: false },
     '/renovation-estimate': { ssr: false },
     '/admin': { ssr: false },
     '/admin/**': { ssr: false },

@@ -38,7 +38,8 @@ const CODE_ERRORS = new Set([
   'verification_not_found',
   'verification_attempts_exceeded',
 ])
-const PHONE_ERRORS = new Set(['invalid_phone', 'user_already_exists'])
+// terms_not_accepted — галочка согласия стоит на шаге телефона.
+const PHONE_ERRORS = new Set(['invalid_phone', 'user_already_exists', 'terms_not_accepted'])
 
 export function registrationStepForError(code: string | undefined): RegistrationStep {
   if (code && CODE_ERRORS.has(code)) return 'code'

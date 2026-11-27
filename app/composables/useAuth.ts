@@ -118,8 +118,8 @@ export function useAuth() {
     }
   }
 
-  function register(phone: string, code: string, password: string): Promise<boolean> {
-    return startSession(() => registerVerify(phone, code, password))
+  function register(phone: string, code: string, password: string, acceptedTermsVersion: string): Promise<boolean> {
+    return startSession(() => registerVerify(phone, code, password, acceptedTermsVersion))
   }
 
   function login(phone: string, password: string): Promise<boolean> {

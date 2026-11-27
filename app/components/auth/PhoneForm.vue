@@ -5,7 +5,9 @@
 // backend остаётся authoritative validator формата E.164.
 const { t } = useI18n()
 
-const props = defineProps<{ isLoading: boolean, label?: string }>()
+// submitDisabled — кнопка неактивна, пока не выполнено условие страницы
+// (регистрация: галочка согласия в слоте над кнопкой).
+const props = defineProps<{ isLoading: boolean, label?: string, submitDisabled?: boolean }>()
 const displayLabel = computed(() => props.label ?? t('auth.phoneLabel'))
 const emit = defineEmits<{ submit: [phone: string] }>()
 
@@ -17,6 +19,7 @@ onMounted(() => {
 })
 
 function handleSubmit() {
+  if (props.submitDisabled) return
   const trimmed = phone.value.trim()
   if (!trimmed) return
   emit('submit', trimmed)
@@ -38,7 +41,8 @@ function handleSubmit() {
         required
       >
     </label>
-    <button type="submit" class="btn btn-primary phone-form__submit" :disabled="isLoading">
+    <slot />
+    <button type="submit" class="btn btn-primary phone-form__submit" :disabled="isLoading || submitDisabled">
       {{ isLoading ? t('auth.sendingCode') : t('auth.getCode') }}
     </button>
   </form>

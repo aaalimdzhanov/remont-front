@@ -26,7 +26,8 @@
     "internal": "Server ichki xatosi.",
     "requestFailed": "So'rovda xatolik ({status}).",
     "session_expired": "Sessiya muddati tugadi. Qaytadan kiring.",
-    "network": "Serverga ulanib bo'lmadi{urlSuffix}. Backend ishga tushirilganini va shu manzilda mavjudligini tekshirib, qayta urinib ko'ring.{devSuffix}",
+    "network": "Server bilan aloqa yo'q. Internetni tekshirib, qayta urinib ko'ring.",
+    "networkDev": "Serverga ulanib bo'lmadi{urlSuffix}. Backend ishga tushirilganini va shu manzilda mavjudligini tekshirib, qayta urinib ko'ring.{devSuffix}",
     "invalid_verification_code": "Kod noto'g'ri.",
     "verification_expired": "Kod amal qilish muddati tugagan.",
     "verification_attempts_exceeded": "Urinishlar soni chegarasidan oshib ketdi.",
@@ -84,7 +85,8 @@
     "location_required": "Arizani e'lon qilish uchun loyiha shahrini ko'rsating.",
     "details_required": "Qachon boshlash va material kimniki ekanini ko'rsating.",
     "too_many_photos": "5 tadan ortiq rasm qo'shib bo'lmaydi.",
-    "request_not_editable": "Ariza yopilgan, uni endi o'zgartirib bo'lmaydi."
+    "request_not_editable": "Ariza yopilgan, uni endi o'zgartirib bo'lmaydi.",
+    "terms_not_accepted": "Ro‘yxatdan o‘tish uchun foydalanuvchi kelishuvi va maxfiylik siyosatini qabul qiling."
   },
   "dialogs": {
     "deleteProject": {
@@ -1477,5 +1479,22 @@
   "activity": {
     "badgeAria": "Yangi: {count}",
     "newOffer": "Yangi"
+  },
+  "siteInfo": {
+    "placeholderOperator": "[Xizmat egasi — sozlamalarda ko‘rsating]",
+    "placeholderDetails": "[Rekvizitlar: maqom, STIR, manzil — sozlamalarda ko‘rsating]",
+    "placeholderEmail": "[qo‘llab-quvvatlash pochtasi — sozlamalarda ko‘rsating]",
+    "updatedAt": "{date} tahriri",
+    "contactsTitle": "Aloqa",
+    "contactsIntro": "Sayt ishi bo‘yicha savollar, foydalanuvchilar ustidan shikoyatlar, akkauntni o‘chirish — pochtaga yozing.",
+    "emailLabel": "Qo‘llab-quvvatlash pochtasi",
+    "emailHint": "Akkauntni o‘chirish uchun u bog‘langan raqamni xatda ko‘rsating.",
+    "operatorLabel": "Xizmat egasi",
+    "termsTitle": "Foydalanuvchi kelishuvi",
+    "privacyTitle": "Maxfiylik siyosati",
+    "legalNavAriaLabel": "Hujjatlar",
+    "registerConsent": "Men {terms} va {privacy}ni qabul qilaman",
+    "termsLink": "foydalanuvchi kelishuvi",
+    "privacyLink": "maxfiylik siyosati"
   }
 }

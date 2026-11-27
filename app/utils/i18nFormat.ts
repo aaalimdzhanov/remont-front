@@ -22,3 +22,14 @@ export function formatShortDate(date: Date, locale: string): string {
   }
   return date.toLocaleDateString(localeTag(locale), { day: 'numeric', month: 'short' })
 }
+
+// Полная дата с годом — «24 ноября 2026 г.» / «2026-yil 24-noyabr».
+// Узбекский — своими названиями месяцев по той же причине, что и выше.
+const UZ_LONG_MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr']
+
+export function formatLongDate(date: Date, locale: string): string {
+  if (locale === 'uz') {
+    return `${date.getFullYear()}-yil ${date.getDate()}-${UZ_LONG_MONTHS[date.getMonth()]}`
+  }
+  return date.toLocaleDateString(localeTag(locale), { day: 'numeric', month: 'long', year: 'numeric' })
+}

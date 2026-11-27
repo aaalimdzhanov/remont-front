@@ -127,8 +127,11 @@ describe('toApiError', () => {
     const result = toApiError(new TypeError('Failed to fetch'))
     expect(result.status).toBe(0)
     expect(result.code).toBe('network_error')
-    // Человеческое сообщение, а не голый "TypeError: Failed to fetch".
-    expect(result.message).toMatch(/backend/i)
+    // Клиенту — короткое человеческое сообщение: ни голого "TypeError:
+    // Failed to fetch", ни адреса API и слова «backend» (это только в dev).
+    expect(result.message).toBe('Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.')
+    expect(result.message).not.toMatch(/backend|fetch|http/i)
+    expect(result.details).toBe('TypeError: Failed to fetch')
   })
 })
 

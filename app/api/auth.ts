@@ -23,11 +23,15 @@ export async function sendSMS(phone: string, purpose: AuthPurpose): Promise<void
 // password — обязателен (8–128 символов, см. utils/password.ts). Backend
 // проверяет его ДО того, как "погасить" SMS-код, так что невалидный пароль
 // не сжигает код — пользователь может просто ввести другой.
-export async function registerVerify(phone: string, code: string, password: string): Promise<AuthSession> {
+//
+// acceptedTermsVersion — редакция соглашения и политики (content/legal.ts
+// LEGAL_UPDATED), с которой пользователь согласился галочкой; backend её
+// сохраняет и без неё отвечает 400 terms_not_accepted (тоже до кода).
+export async function registerVerify(phone: string, code: string, password: string, acceptedTermsVersion: string): Promise<AuthSession> {
   const dto = await apiFetch<AuthResponseDto>('/api/v1/auth/register/verify', {
     method: 'POST',
     auth: false,
-    body: { phone, code, password },
+    body: { phone, code, password, accepted_terms_version: acceptedTermsVersion },
   })
   return toAuthSession(dto)
 }

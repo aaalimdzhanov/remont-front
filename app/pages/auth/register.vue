@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { LEGAL_UPDATED } from '~/content/legal'
 import { registrationStepForError, type RegistrationStep } from '~/utils/password'
 
 definePageMeta({ middleware: 'guest', layout: 'auth' })
 
 const { t } = useI18n()
+
+// Согласие с соглашением и политикой — обязательная галочка на шаге телефона;
+// остаётся отмеченной, если пользователь вернётся к этому шагу.
+const termsAccepted = ref(false)
 useHead({ title: computed(() => t('auth.registerTitle')) })
 
 const RESEND_COOLDOWN_SECONDS = 60
@@ -59,7 +64,7 @@ function handleCodeSubmit(value: string) {
 }
 
 async function handlePasswordSubmit(password: string) {
-  const ok = await register(phone.value, code.value, password)
+  const ok = await register(phone.value, code.value, password, LEGAL_UPDATED)
   // ?redirect= — см. login.vue / utils/authRedirect.ts.
   if (ok) {
     await navigateTo(resolveAuthRedirect(route.query.redirect))
@@ -95,7 +100,22 @@ function handleBackToCode() {
         {{ t('auth.registerSubtitle') }}
       </p>
 
-      <AuthPhoneForm :is-loading="isLoading" @submit="handlePhoneSubmit" />
+      <AuthPhoneForm :is-loading="isLoading" :submit-disabled="!termsAccepted" @submit="handlePhoneSubmit">
+        <!-- Обязательное согласие: без галочки код не отправить. Редакция
+             документов (LEGAL_UPDATED) уходит в регистрацию и сохраняется
+             на backend. Ссылки — в новой вкладке, чтобы не потерять номер. -->
+        <label class="auth-card__consent">
+          <input v-model="termsAccepted" type="checkbox" class="auth-card__consent-box">
+          <i18n-t keypath="siteInfo.registerConsent" tag="span" class="text-small" scope="global">
+            <template #terms>
+              <NuxtLink to="/terms" target="_blank" class="auth-card__link">{{ t('siteInfo.termsLink') }}</NuxtLink>
+            </template>
+            <template #privacy>
+              <NuxtLink to="/privacy" target="_blank" class="auth-card__link">{{ t('siteInfo.privacyLink') }}</NuxtLink>
+            </template>
+          </i18n-t>
+        </label>
+      </AuthPhoneForm>
     </template>
 
     <AuthSmsCodeForm
@@ -161,6 +181,24 @@ function handleBackToCode() {
   cursor: pointer;
   display: flex;
   flex-shrink: 0;
+}
+
+.auth-card__consent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.auth-card__consent-box {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
 }
 
 .auth-card__switch {

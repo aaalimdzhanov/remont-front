@@ -76,6 +76,8 @@ const KNOWN_ERROR_KEYS: Record<string, string> = {
   details_required: 'errors.details_required',
   too_many_photos: 'errors.too_many_photos',
   not_editable: 'errors.request_not_editable',
+  // Регистрация без галочки согласия (POST /auth/register/verify).
+  terms_not_accepted: 'errors.terms_not_accepted',
   // Review (см. review_handler.go writeReviewError) — коды один-в-один.
   order_not_completed: 'errors.order_not_completed',
   review_already_exists: 'errors.review_already_exists',
@@ -202,13 +204,16 @@ export function toApiError(error: unknown, requestUrl?: string): ApiError {
   // CORS" — оба случая одинаково бросают TypeError без .response (ограничение
   // платформы, не наше). Поэтому в dev дополнительно показываем сырой текст
   // браузерной ошибки прямо в сообщении — это и есть "не скрывать реальную
-  // ошибку во время разработки" (см. задание, секция 6). В production эта
-  // техническая деталь не нужна конечному пользователю.
-  const devSuffix = import.meta.dev ? ` [${rawMessage}]` : ''
+  // ошибку во время разработки" (см. задание, секция 6).
+  // Клиенту на production адрес API и слово «backend» ничего не говорят —
+  // ему короткое «нет связи», подробности (адрес и сырая ошибка браузера)
+  // только в dev (сырая ошибка ещё и в details).
   return {
     status: 0,
     code: 'network_error',
-    message: t('errors.network', { urlSuffix, devSuffix }),
+    message: import.meta.dev
+      ? t('errors.networkDev', { urlSuffix, devSuffix: ` [${rawMessage}]` })
+      : t('errors.network'),
     details: rawMessage,
   }
 }

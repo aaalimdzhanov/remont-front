@@ -19,26 +19,16 @@
 // показываются только внутри профиля конкретного мастера, поэтому это
 // честное существующее назначение, а не выдуманный отдельный route.
 //
-// "Как это работает"/"Помощь"/"Контакты" — для них сейчас нет ни одной
-// реальной страницы в проекте (не придумывать новую бизнес-логику/фейковые
-// страницы) — отрендерены как некликабельный текст (span, не NuxtLink), не
-// ведут в никуда. Когда появятся реальные страницы — заменить конкретный
-// span на NuxtLink, ничего больше в разметке менять не нужно.
-//
-// Цвет .app-footer__link--static — раньше отдельный, более светлый
-// --color-text-muted (сознательно: "не должно выглядеть как рабочая
-// ссылка"). По факту же это читалось как "одна колонка темнее, другая
-// светлее"/разный шрифт — исправлено на тот же --color-text-secondary, что
-// и у настоящих ссылок: обе колонки теперь одного цвета, span по-прежнему
-// cursor:default и без hover-accent (некликабельность остаётся визуально
-// понятной через курсор, не через более тусклый текст).
+// "Как это работает"/"Помощь"/"Контакты" — ссылки на pages/how-it-works,
+// help, contacts. Соглашение и политика конфиденциальности — мелкими
+// ссылками в нижней строке рядом с copyright, а не третьей колонкой
+// (макет — ровно две группы ссылок, см. Footer v3 ниже).
 //
 // Footer v3 (см. задание "Обнови Footer по текущему макету"):
 //   - слоган "Надёжный выбор для ремонта и строительства" убран полностью —
 //     footer начинается сразу с логотипа, без .app-footer__tagline;
-//   - колонка "Документы" (Пользовательское соглашение/Политика
-//     конфиденциальности) убрана — текущий макет описывает ровно 2 группы
-//     ссылок (Навигация/Помощь) и на mobile, и на desktop, без третьей;
+//   - колонки "Документы" нет — макет описывает ровно 2 группы ссылок
+//     (Навигация/Помощь); документы — в нижней строке (см. выше);
 //   - copyright-строка объединена в одну ("© {year} Ishonchli Usta ·
 //     Узбекистан", один i18n-ключ) вместо двух отдельных строк/spans;
 //   - иконки соцсетей НЕ добавлены — задание просило их "если они уже
@@ -82,15 +72,29 @@ const year = new Date().getFullYear()
           <p class="app-footer__col-title">
             {{ t('footer.helpTitle') }}
           </p>
-          <span class="app-footer__link app-footer__link--static">{{ t('footer.linkHowItWorks') }}</span>
-          <span class="app-footer__link app-footer__link--static">{{ t('footer.linkHelp') }}</span>
-          <span class="app-footer__link app-footer__link--static">{{ t('footer.linkContacts') }}</span>
+          <NuxtLink to="/how-it-works" class="app-footer__link">
+            {{ t('footer.linkHowItWorks') }}
+          </NuxtLink>
+          <NuxtLink to="/help" class="app-footer__link">
+            {{ t('footer.linkHelp') }}
+          </NuxtLink>
+          <NuxtLink to="/contacts" class="app-footer__link">
+            {{ t('footer.linkContacts') }}
+          </NuxtLink>
         </nav>
       </div>
     </div>
 
     <div class="app-footer__bottom">
       <span class="app-footer__meta">{{ t('footer.copyright', { year }) }}</span>
+      <nav class="app-footer__legal" :aria-label="t('siteInfo.legalNavAriaLabel')">
+        <NuxtLink to="/terms" class="app-footer__meta app-footer__legal-link">
+          {{ t('siteInfo.termsTitle') }}
+        </NuxtLink>
+        <NuxtLink to="/privacy" class="app-footer__meta app-footer__legal-link">
+          {{ t('siteInfo.privacyTitle') }}
+        </NuxtLink>
+      </nav>
     </div>
   </footer>
 </template>
@@ -164,13 +168,6 @@ const year = new Date().getFullYear()
   color: var(--color-primary);
 }
 
-/* Пока без реальной страницы (см. doc comment выше) — некликабельно,
-   поэтому и без hover-accent. Цвет НЕ более тусклый, чем у настоящих
-   ссылок (см. doc comment в script) — только cursor:default отличает её
-   от .app-footer__link визуально. */
-.app-footer__link--static {
-  cursor: default;
-}
 
 .app-footer__bottom {
   max-width: var(--container);
@@ -182,6 +179,28 @@ const year = new Date().getFullYear()
 .app-footer__meta {
   color: var(--color-text-muted);
   font-size: var(--font-caption-size);
+}
+
+.app-footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.app-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.app-footer__legal-link {
+  text-decoration: none;
+}
+
+.app-footer__legal-link:hover {
+  color: var(--color-primary);
 }
 
 @media (min-width: 768px) {

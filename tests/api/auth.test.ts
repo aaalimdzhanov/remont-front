@@ -12,15 +12,15 @@ beforeEach(() => {
 })
 
 describe('auth api (см. remon-back auth_handler.go / auth_dto.go)', () => {
-  it('registerVerify POSTs {phone, code, password} without Authorization and maps the session', async () => {
+  it('registerVerify POSTs {phone, code, password, accepted_terms_version} without Authorization and maps the session', async () => {
     apiFetchMock.mockResolvedValueOnce({ access_token: 'tok', token_type: 'Bearer', expires_in: 900 })
 
-    const session = await registerVerify('+998901234567', '123456', 'secret-pass')
+    const session = await registerVerify('+998901234567', '123456', 'secret-pass', '2026-11-24')
 
     expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/auth/register/verify', {
       method: 'POST',
       auth: false,
-      body: { phone: '+998901234567', code: '123456', password: 'secret-pass' },
+      body: { phone: '+998901234567', code: '123456', password: 'secret-pass', accepted_terms_version: '2026-11-24' },
     })
     expect(session).toEqual({ accessToken: 'tok', tokenType: 'Bearer', expiresIn: 900 })
   })

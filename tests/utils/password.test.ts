@@ -39,7 +39,7 @@ describe('registrationStepForError', () => {
     expect(registrationStepForError(code)).toBe('code')
   })
 
-  it.each(['invalid_phone', 'user_already_exists'])('%s → back to the phone step', (code) => {
+  it.each(['invalid_phone', 'user_already_exists', 'terms_not_accepted'])('%s → back to the phone step', (code) => {
     expect(registrationStepForError(code)).toBe('phone')
   })
 
