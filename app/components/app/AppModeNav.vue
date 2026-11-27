@@ -24,7 +24,7 @@ import { badgeLabel } from '~/utils/activity'
 // используют layout:'app') — единственный источник вёрстки для этой
 // навигации в обоих случаях.
 const { mode } = useUserMode()
-const { isAuthenticated } = useAuth()
+const { isAuthenticated, isAdmin } = useAuth()
 const route = useRoute()
 const { t } = useI18n()
 
@@ -67,7 +67,9 @@ watch(() => route.path, () => nextTick(scrollActiveIntoView))
        секция 19), а все пункты кроме "Биржа" ведут на auth-gated страницы —
        показывать эту навигацию неавторизованному пользователю было бы
        обманчиво (см. секция 18: "не как будто пользователь авторизован"). -->
-  <nav v-if="isAuthenticated" ref="navRef" class="mode-nav" :aria-label="t('navigation.modeNavAriaLabel')">
+  <!-- Админ: аккаунт только для управления — клиентских/мастерских
+       вкладок у него нет нигде, вход в админку — через меню профиля. -->
+  <nav v-if="isAuthenticated && !isAdmin" ref="navRef" class="mode-nav" :aria-label="t('navigation.modeNavAriaLabel')">
     <NuxtLink
       v-for="item in items"
       :key="item.to"

@@ -158,7 +158,8 @@ async function handleLogout() {
         {{ t('navigation.admin') }}
       </NuxtLink>
 
-      <div class="profile-menu__section" role="group" :aria-label="t('navigation.mode')">
+      <!-- Админу режим клиент/мастер не нужен (как и AppModeNav). -->
+      <div v-if="!isAdmin" class="profile-menu__section" role="group" :aria-label="t('navigation.mode')">
         <p class="profile-menu__section-label text-caption text-muted">
           {{ t('navigation.mode') }}
         </p>
