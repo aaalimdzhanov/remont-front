@@ -151,7 +151,7 @@ function hasResponse(value: unknown): value is FetchErrorLike & { response: NonN
 // Нормализует любую ошибку запроса ($fetch/ofetch FetchError при HTTP-ошибке,
 // упавший до ответа network error, что угодно ещё) в единый ApiError. UI-слой
 // работает только с этой формой, независимо от первопричины.
-// requestUrl — куда именно ушёл запрос (baseURL+path): включается в сообщение
+// requestUrl — куда именно ушёл запрос (baseURL+path): пишется в консоль
 // ТОЛЬКО для network_error (когда ответа не было вообще), чтобы сразу было
 // видно, к какому адресу приложение реально стучалось — самая частая причина
 // "backend работает, а фронт говорит недоступен" это несовпадение хоста
@@ -192,28 +192,15 @@ export function toApiError(error: unknown, requestUrl?: string): ApiError {
     return { status, code: 'http_error', message: httpStatusMessage(status), details: body }
   }
 
-  // Запрос не дошёл до ответа вообще: backend недоступен, DNS/сеть, CORS-блок
-  // и т.п. — ofetch в этом случае бросает ошибку без .response. Показываем
-  // фактический адрес запроса прямо в сообщении (это публичный runtimeConfig,
-  // не секрет) — иначе "backend недоступен" при реально запущенном backend
-  // невозможно отличить от "фронтенд стучится не туда, куда думает пользователь"
-  // (например, браузер резолвит localhost иначе, чем сам backend-процесс).
+  // Запрос не дошёл до ответа вообще: backend недоступен, сеть, CORS-блок.
+  // Пользователю — только короткое «нет связи»; адрес и сырая ошибка
+  // браузера — в консоль (в dev) и в details.
   const rawMessage = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
-  const urlSuffix = requestUrl ? ` (${requestUrl})` : ''
-  // Браузер намеренно не различает "сервер недоступен" и "запрос заблокирован
-  // CORS" — оба случая одинаково бросают TypeError без .response (ограничение
-  // платформы, не наше). Поэтому в dev дополнительно показываем сырой текст
-  // браузерной ошибки прямо в сообщении — это и есть "не скрывать реальную
-  // ошибку во время разработки" (см. задание, секция 6).
-  // Клиенту на production адрес API и слово «backend» ничего не говорят —
-  // ему короткое «нет связи», подробности (адрес и сырая ошибка браузера)
-  // только в dev (сырая ошибка ещё и в details).
+  if (import.meta.dev) console.warn('[api] network error', requestUrl, rawMessage)
   return {
     status: 0,
     code: 'network_error',
-    message: import.meta.dev
-      ? t('errors.networkDev', { urlSuffix, devSuffix: ` [${rawMessage}]` })
-      : t('errors.network'),
+    message: t('errors.network'),
     details: rawMessage,
   }
 }

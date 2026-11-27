@@ -27,7 +27,6 @@
     "requestFailed": "So'rovda xatolik ({status}).",
     "session_expired": "Sessiya muddati tugadi. Qaytadan kiring.",
     "network": "Server bilan aloqa yo'q. Internetni tekshirib, qayta urinib ko'ring.",
-    "networkDev": "Serverga ulanib bo'lmadi{urlSuffix}. Backend ishga tushirilganini va shu manzilda mavjudligini tekshirib, qayta urinib ko'ring.{devSuffix}",
     "invalid_verification_code": "Kod noto'g'ri.",
     "verification_expired": "Kod amal qilish muddati tugagan.",
     "verification_attempts_exceeded": "Urinishlar soni chegarasidan oshib ketdi.",

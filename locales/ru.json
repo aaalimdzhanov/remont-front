@@ -27,7 +27,6 @@
     "requestFailed": "Ошибка запроса ({status}).",
     "session_expired": "Сессия истекла. Войдите заново.",
     "network": "Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.",
-    "networkDev": "Не удалось подключиться к серверу{urlSuffix}. Проверьте, что backend запущен и доступен по этому адресу, и повторите попытку.{devSuffix}",
     "invalid_verification_code": "Неверный код.",
     "verification_expired": "Срок действия кода истёк.",
     "verification_attempts_exceeded": "Превышено количество попыток.",
