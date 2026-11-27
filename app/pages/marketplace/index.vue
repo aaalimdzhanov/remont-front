@@ -52,10 +52,11 @@ const { t, locale } = useI18n()
 useHead({ title: computed(() => t('marketplace.title')) })
 
 const {
-  openRequests, openRequestsLoading, openRequestsError, filteredOpenRequests, requestFilters,
+  openRequests, openRequestsLoading, openRequestsError, requestFilters,
+  openRequestsTotal, hasMoreOpenRequests, openRequestsLoadingMore, openRequestsLoadMoreError,
   catalogCategories, catalogWorkTypes,
   contractor, loadContractor,
-  loadOpenRequests, loadFilterCatalog, setRequestFilter, resetRequestFilters,
+  loadOpenRequests, loadMoreOpenRequests, loadFilterCatalog, setRequestFilter, resetRequestFilters,
 } = useMarketplace()
 const { mode, isContractor } = useUserMode()
 const promoAudienceValue = computed(() => promoAudience({ isAuthenticated: isAuthenticated.value, isContractor: isContractor.value }))
@@ -69,6 +70,16 @@ const { visible: heroBannerVisible, load: loadHeroBanner } = useHeroBanner()
 const { contractors, contractorsLoading, contractorsError, fetchContractors, retryContractors } = usePublicContractor()
 
 const activeFilterCount = computed(() => countActiveRequestFilters(requestFilters.value))
+
+// Фильтры (и город из шапки) применяет backend: при их смене — первая
+// страница заново. Пауза — чтобы ввод количества не слал запрос на каждую
+// цифру; одинаковые фильтры loadOpenRequests сам не перегружает.
+let filtersTimer: ReturnType<typeof setTimeout> | undefined
+watch(requestFilters, () => {
+  clearTimeout(filtersTimer)
+  filtersTimer = setTimeout(() => void loadOpenRequests(), 300)
+}, { deep: true })
+onBeforeUnmount(() => clearTimeout(filtersTimer))
 
 // ---- Вкладки «Калькулятор» / «Заявки» / «Мастера» ----
 // Состояние — query-параметр ?tab= (см. utils/marketplaceTabs.ts), не
@@ -248,7 +259,7 @@ onMounted(async () => {
         </div>
 
         <p v-if="!openRequestsLoading && !openRequestsError" class="text-caption text-muted marketplace-page__count-text">
-          {{ t('marketplace.foundRequestsCount', { count: filteredOpenRequests.length }, filteredOpenRequests.length) }}<template v-if="city">
+          {{ t('marketplace.foundRequestsCount', { count: openRequestsTotal }, openRequestsTotal) }}<template v-if="city">
             · {{ locationDisplayName(city, locale) }}
           </template>
         </p>
@@ -260,11 +271,11 @@ onMounted(async () => {
           <p class="text-secondary">
             {{ t('marketplace.openRequestsLoadError') }}
           </p>
-          <button type="button" class="btn btn-secondary" @click="loadOpenRequests">
+          <button type="button" class="btn btn-secondary" @click="loadOpenRequests({ force: true })">
             {{ t('common.retry') }}
           </button>
         </div>
-        <div v-else-if="openRequests.length === 0" class="marketplace-page__empty">
+        <div v-else-if="openRequests.length === 0 && activeFilterCount === 0 && !city" class="marketplace-page__empty">
           <p class="text-secondary">
             {{ t('marketplace.openRequestsEmptyTitle') }}
           </p>
@@ -272,16 +283,24 @@ onMounted(async () => {
             {{ t('marketplace.openRequestsEmptyText') }}
           </p>
         </div>
-        <p v-else-if="filteredOpenRequests.length === 0" class="text-secondary marketplace-page__empty">
+        <p v-else-if="openRequests.length === 0" class="text-secondary marketplace-page__empty">
           {{ t('marketplace.noRequestsMatchFilters') }}
         </p>
         <div v-else class="marketplace-page__grid">
           <MarketplaceOpenRequestCard
-            v-for="request in filteredOpenRequests"
+            v-for="request in openRequests"
             :key="request.id"
             :request="request"
             :icon="requestCardIcon(request.workTypeId, catalogWorkTypes, catalogCategories)"
           />
+        </div>
+        <div v-if="!openRequestsLoading && !openRequestsError && (hasMoreOpenRequests || openRequestsLoadMoreError)" class="marketplace-page__more">
+          <p v-if="openRequestsLoadMoreError" class="text-caption text-muted">
+            {{ t('marketplace.loadMoreError') }}
+          </p>
+          <button type="button" class="btn btn-secondary" :disabled="openRequestsLoadingMore" @click="loadMoreOpenRequests">
+            {{ openRequestsLoadingMore ? t('common.loading') : t('marketplace.loadMore') }}
+          </button>
         </div>
       </section>
     </template>
@@ -762,5 +781,13 @@ onMounted(async () => {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+.marketplace-page__more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }
 </style>

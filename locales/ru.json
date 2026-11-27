@@ -522,6 +522,8 @@
     "openRequestsLoadError": "Не удалось загрузить открытые заявки.",
     "openRequestsEmptyTitle": "Сейчас открытых заявок нет",
     "openRequestsEmptyText": "Загляните позже — клиенты публикуют новые заявки на бирже постоянно.",
+    "loadMore": "Показать ещё",
+    "loadMoreError": "Не удалось загрузить. Попробуйте ещё раз.",
     "noRequestsMatchFilters": "Нет заявок, подходящих под выбранные фильтры.",
     "foundRequestsCount": "Найдено {count} заявка | Найдено {count} заявки | Найдено {count} заявок",
     "locationFilterLabel": "Локация",

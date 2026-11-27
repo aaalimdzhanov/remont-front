@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   countActiveRequestFilters,
   defaultRequestFilters,
-  filterOpenRequests,
+  OPEN_REQUESTS_PAGE,
+  openRequestsQuery,
   formatMarketplaceDate,
   formatPrice,
   formatPriceRange,
@@ -128,56 +129,10 @@ describe('price input normalization/validation — never float, never parseFloat
   })
 })
 
-describe('filterOpenRequests — client-side only (endpoint takes no query params)', () => {
-  const requests: OpenMarketplaceRequest[] = [
-    { id: 'r1', workTypeId: 'wt-wall', workType: 'Поклейка обоев', quantity: 10, unit: 'm2', createdAt: '2026-09-10T10:00:00Z', location: { city: 'Ташкент', district: 'Юнусабадский' } },
-    { id: 'r2', workTypeId: 'wt-floor', workType: 'Укладка ламината', quantity: 40, unit: 'm2', createdAt: '2026-09-15T10:00:00Z', location: null },
-    { id: 'r3', workTypeId: 'wt-wall', workType: 'Поклейка обоев', quantity: 25, unit: 'm2', createdAt: '2026-09-12T10:00:00Z', location: { city: 'Самарканд', district: 'Центр' } },
-  ]
-  const categoryMap: Record<string, string> = { 'wt-wall': 'cat-walls', 'wt-floor': 'cat-floors' }
-
-  it('filters by city (location.city): other cities are hidden, same city first', () => {
-    const result = filterOpenRequests(requests, { ...defaultRequestFilters(), city: 'Ташкент' }, categoryMap)
-    expect(result.map(r => r.id)).toEqual(['r1', 'r2'])
-  })
-
-  it('keeps requests with no location after the selected city ones, even if they are newer', () => {
-    // r2 (без города) новее r3, но идёт после него.
-    const result = filterOpenRequests(requests, { ...defaultRequestFilters(), city: 'Самарканд' }, categoryMap)
-    expect(result.map(r => r.id)).toEqual(['r3', 'r2'])
-  })
-
-  it('treats a blank city string like no location', () => {
-    const blank: OpenMarketplaceRequest = { ...requests[0]!, id: 'r4', location: { city: ' ', district: '' } }
-    const result = filterOpenRequests([blank], { ...defaultRequestFilters(), city: 'Самарканд' }, categoryMap)
-    expect(result.map(r => r.id)).toEqual(['r4'])
-  })
-
-  it('null city means "весь Узбекистан" — no filtering, plain date order', () => {
-    const result = filterOpenRequests(requests, defaultRequestFilters(), categoryMap)
-    expect(result.map(r => r.id)).toEqual(['r2', 'r3', 'r1'])
-  })
-
-  it('filters by category using the work_type_id -> category_id map (OpenMarketplaceRequest itself has no category_id)', () => {
-    const result = filterOpenRequests(requests, { ...defaultRequestFilters(), categoryId: 'cat-floors' }, categoryMap)
-    expect(result.map(r => r.id)).toEqual(['r2'])
-  })
-
-  it('filters by exact work_type_id', () => {
-    const result = filterOpenRequests(requests, { ...defaultRequestFilters(), workTypeId: 'wt-wall' }, categoryMap)
-    expect(result.map(r => r.id).sort()).toEqual(['r1', 'r3'])
-  })
-
-  it('filters by quantity range', () => {
-    const result = filterOpenRequests(requests, { ...defaultRequestFilters(), quantityMin: 20, quantityMax: 30 }, categoryMap)
-    expect(result.map(r => r.id)).toEqual(['r3'])
-  })
-
-  it('sorts newest first by default, oldest first when requested', () => {
-    const newest = filterOpenRequests(requests, defaultRequestFilters(), categoryMap)
-    expect(newest.map(r => r.id)).toEqual(['r2', 'r3', 'r1'])
-    const oldest = filterOpenRequests(requests, { ...defaultRequestFilters(), sort: 'oldest' }, categoryMap)
-    expect(oldest.map(r => r.id)).toEqual(['r1', 'r3', 'r2'])
+describe('openRequestsQuery — page filters to the backend query', () => {
+  it('passes every filter and the page window', () => {
+    const q = openRequestsQuery({ categoryId: 'c1', workTypeId: 'w1', quantityMin: 5, quantityMax: 50, sort: 'oldest', city: 'Ташкент' }, 40)
+    expect(q).toEqual({ city: 'Ташкент', categoryId: 'c1', workTypeId: 'w1', quantityMin: 5, quantityMax: 50, sort: 'oldest', limit: OPEN_REQUESTS_PAGE, offset: 40 })
   })
 })
 

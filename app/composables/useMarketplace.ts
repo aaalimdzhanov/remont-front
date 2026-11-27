@@ -57,7 +57,7 @@ import { listProjectWorks } from '~/api/projectWorks'
 // loadDetail()) для превью карточки проекта, не новый endpoint.
 import { getProject } from '~/api/projects'
 import { isApiError, toApiError } from '~/api/client'
-import { defaultRequestFilters, filterOpenRequests } from '~/utils/marketplace'
+import { defaultRequestFilters, OPEN_REQUESTS_PAGE, openRequestsQuery } from '~/utils/marketplace'
 import type { RequestFilters } from '~/utils/marketplace'
 import type {
   AddContractorServicePayload,
@@ -88,6 +88,17 @@ export function useMarketplace() {
   const openRequests = useState<OpenMarketplaceRequest[]>('marketplace-open-requests', () => [])
   const openRequestsLoading = useState<boolean>('marketplace-open-requests-loading', () => false)
   const openRequestsError = useState<ApiError | null>('marketplace-open-requests-error', () => null)
+  // Лента грузится страницами (OPEN_REQUESTS_PAGE штук), фильтрует backend.
+  // openRequests — все уже загруженные страницы подряд, total — сколько
+  // всего заявок под текущие фильтры.
+  const openRequestsTotal = useState<number>('marketplace-open-requests-total', () => 0)
+  const openRequestsLoadingMore = useState<boolean>('marketplace-open-requests-loading-more', () => false)
+  const openRequestsLoadMoreError = useState<ApiError | null>('marketplace-open-requests-load-more-error', () => null)
+  // Ключ фильтров последней загрузки и номер запроса — чтобы не грузить те
+  // же фильтры дважды и не дать позднему ответу старых фильтров затереть
+  // свежий.
+  const openRequestsKey = useState<string | null>('marketplace-open-requests-key', () => null)
+  const openRequestsSeq = useState<number>('marketplace-open-requests-seq', () => 0)
 
   // Marketplace Request Detail v2 — публичная деталь ОДНОЙ заявки (любой
   // статус, см. api/marketplace.ts getPublicMarketplaceRequest). undefined =
@@ -163,15 +174,9 @@ export function useMarketplace() {
   const catalogWorkTypesLoading = useState<boolean>('marketplace-catalog-work-types-loading', () => false)
   const catalogLoaded = useState<boolean>('marketplace-catalog-loaded', () => false)
 
-  const workTypeCategoryMap = computed<Record<string, string>>(
-    () => Object.fromEntries(catalogWorkTypes.value.map(w => [w.id, w.categoryId])),
-  )
-
   const requestFilters = useState<RequestFilters>('marketplace-request-filters', () => defaultRequestFilters())
 
-  const filteredOpenRequests = computed(() =>
-    filterOpenRequests(openRequests.value, requestFilters.value, workTypeCategoryMap.value),
-  )
+  const hasMoreOpenRequests = computed(() => openRequests.value.length < openRequestsTotal.value)
 
   const workRequestCache = useState<Record<string, WorkRequestState>>('marketplace-work-request-cache', () => ({}))
   const workRequestLoadingIds = useState<Set<string>>('marketplace-work-request-loading-ids', () => new Set())
@@ -291,19 +296,57 @@ export function useMarketplace() {
     target.value = isApiError(err) ? err : toApiError(err)
   }
 
-  async function loadOpenRequests(): Promise<void> {
+  function rememberRequestTitles(items: OpenMarketplaceRequest[]): void {
+    const additions: Record<string, OpenMarketplaceRequest> = {}
+    for (const item of items) additions[item.id] = item
+    requestTitleCache.value = { ...requestTitleCache.value, ...additions }
+  }
+
+  // Первая страница под текущие фильтры. Те же фильтры, уже загруженные без
+  // ошибки, повторно не грузятся — кроме force (кнопка «Повторить»).
+  async function loadOpenRequests(options: { force?: boolean } = {}): Promise<void> {
+    const query = openRequestsQuery(requestFilters.value, 0)
+    const key = JSON.stringify({ ...query, offset: undefined })
+    if (!options.force && key === openRequestsKey.value && !openRequestsError.value) return
+    const seq = ++openRequestsSeq.value
+    openRequestsKey.value = key
     openRequestsLoading.value = true
     openRequestsError.value = null
+    openRequestsLoadMoreError.value = null
     try {
-      const items = await listOpenMarketplaceRequests()
-      openRequests.value = items
-      const additions: Record<string, OpenMarketplaceRequest> = {}
-      for (const item of items) additions[item.id] = item
-      requestTitleCache.value = { ...requestTitleCache.value, ...additions }
+      const page = await listOpenMarketplaceRequests(query)
+      if (seq !== openRequestsSeq.value) return
+      openRequests.value = page.items
+      openRequestsTotal.value = page.total
+      rememberRequestTitles(page.items)
     } catch (err) {
+      if (seq !== openRequestsSeq.value) return
       setErr(openRequestsError, err)
     } finally {
-      openRequestsLoading.value = false
+      if (seq === openRequestsSeq.value) openRequestsLoading.value = false
+    }
+  }
+
+  // «Показать ещё»: следующая страница тех же фильтров, в конец списка.
+  // Смена фильтров во время загрузки (новый seq) отбрасывает этот ответ.
+  async function loadMoreOpenRequests(): Promise<void> {
+    if (openRequestsLoading.value || openRequestsLoadingMore.value || !hasMoreOpenRequests.value) return
+    const seq = openRequestsSeq.value
+    openRequestsLoadingMore.value = true
+    openRequestsLoadMoreError.value = null
+    try {
+      const page = await listOpenMarketplaceRequests(openRequestsQuery(requestFilters.value, openRequests.value.length))
+      if (seq !== openRequestsSeq.value) return
+      // Между страницами могли появиться новые заявки — сдвиг offset может
+      // повторить уже показанную; дубли не добавляем.
+      const seen = new Set(openRequests.value.map(r => r.id))
+      openRequests.value = [...openRequests.value, ...page.items.filter(r => !seen.has(r.id))]
+      openRequestsTotal.value = page.total
+      rememberRequestTitles(page.items)
+    } catch (err) {
+      if (seq === openRequestsSeq.value) setErr(openRequestsLoadMoreError, err)
+    } finally {
+      openRequestsLoadingMore.value = false
     }
   }
 
@@ -869,7 +912,10 @@ export function useMarketplace() {
     openRequests,
     openRequestsLoading,
     openRequestsError,
-    filteredOpenRequests,
+    openRequestsTotal,
+    openRequestsLoadingMore,
+    openRequestsLoadMoreError,
+    hasMoreOpenRequests,
     requestFilters,
     requestDetail,
     requestDetailLoading,
@@ -928,6 +974,7 @@ export function useMarketplace() {
     offerActionError,
     requestActionId,
     loadOpenRequests,
+    loadMoreOpenRequests,
     loadRequestDetail,
     loadRequestTitle,
     loadMyRequests,

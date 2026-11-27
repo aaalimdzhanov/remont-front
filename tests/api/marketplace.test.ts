@@ -33,6 +33,7 @@ const privateDto = {
 const openDto = {
   id: 'r1', work_type_id: 'wt1', work_type: 'Поклейка обоев', quantity: 35.5, unit: 'm2', created_at: 'c1', location: null,
 }
+const page0 = { limit: 20, offset: 0 }
 const offerDto = {
   id: 'o1', marketplace_request_id: 'r1', contractor_id: 'ct1', price: 1500000, comment: 'Сделаю за 3 дня', status: 'pending', created_at: 'c1', updated_at: 'u1',
 }
@@ -93,34 +94,44 @@ describe('marketplace requests — real backend path family (см. router.go)', 
   })
 
   it('listOpenMarketplaceRequests uses /marketplace/requests/open and is public (auth:false)', async () => {
-    apiFetchMock.mockResolvedValueOnce([openDto])
-    const result = await listOpenMarketplaceRequests()
-    expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/marketplace/requests/open', { auth: false })
-    expect(result[0]).toEqual({
+    apiFetchMock.mockResolvedValueOnce({ items: [openDto], total: 7 })
+    const result = await listOpenMarketplaceRequests(page0)
+    expect(apiFetchMock).toHaveBeenCalledWith('/api/v1/marketplace/requests/open?limit=20&offset=0', { auth: false })
+    expect(result.total).toBe(7)
+    expect(result.items[0]).toEqual({
       id: 'r1', workTypeId: 'wt1', workType: 'Поклейка обоев', quantity: 35.5, unit: 'm2', createdAt: 'c1', location: null,
       ...emptyPublicExtras,
     })
-    expect(result[0]).not.toHaveProperty('status') // публичная форма НЕ содержит status/project_work_id
+    expect(result.items[0]).not.toHaveProperty('status') // публичная форма НЕ содержит status/project_work_id
+  })
+
+  it('listOpenMarketplaceRequests sends filters as snake_case query params', async () => {
+    apiFetchMock.mockResolvedValueOnce({ items: [], total: 0 })
+    await listOpenMarketplaceRequests({ city: 'Ташкент', categoryId: 'c1', workTypeId: 'w1', quantityMin: 0, quantityMax: 50, sort: 'oldest', limit: 20, offset: 40 })
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      '/api/v1/marketplace/requests/open?city=%D0%A2%D0%B0%D1%88%D0%BA%D0%B5%D0%BD%D1%82&category_id=c1&work_type_id=w1&quantity_min=0&quantity_max=50&sort=oldest&limit=20&offset=40',
+      { auth: false },
+    )
   })
 
   it('listOpenMarketplaceRequests returns an empty array when there are no open requests (not an error)', async () => {
-    apiFetchMock.mockResolvedValueOnce([])
-    const result = await listOpenMarketplaceRequests()
-    expect(result).toEqual([])
+    apiFetchMock.mockResolvedValueOnce({ items: [], total: 0 })
+    const result = await listOpenMarketplaceRequests(page0)
+    expect(result).toEqual({ items: [], total: 0 })
   })
 
   // Project Location в Marketplace v1 — location проброшен от backend как
   // есть (coarse city/district | null), без второго форматтера/маппера.
   it('listOpenMarketplaceRequests maps a real location through unchanged', async () => {
-    apiFetchMock.mockResolvedValueOnce([{ ...openDto, location: { city: 'Ташкент', district: 'Юнусабадский район' } }])
-    const result = await listOpenMarketplaceRequests()
-    expect(result[0].location).toEqual({ city: 'Ташкент', district: 'Юнусабадский район' })
+    apiFetchMock.mockResolvedValueOnce({ items: [{ ...openDto, location: { city: 'Ташкент', district: 'Юнусабадский район' } }], total: 1 })
+    const result = await listOpenMarketplaceRequests(page0)
+    expect(result.items[0].location).toEqual({ city: 'Ташкент', district: 'Юнусабадский район' })
   })
 
   it('listOpenMarketplaceRequests keeps location: null as null, not a fabricated address', async () => {
-    apiFetchMock.mockResolvedValueOnce([openDto])
-    const result = await listOpenMarketplaceRequests()
-    expect(result[0].location).toBeNull()
+    apiFetchMock.mockResolvedValueOnce({ items: [openDto], total: 1 })
+    const result = await listOpenMarketplaceRequests(page0)
+    expect(result.items[0].location).toBeNull()
   })
 })
 
@@ -212,11 +223,11 @@ describe('marketplace request details (migration 012)', () => {
   })
 
   it('maps the public extras of the feed', async () => {
-    apiFetchMock.mockResolvedValueOnce([{
+    apiFetchMock.mockResolvedValueOnce({ items: [{
       id: 'r1', work_type_id: 'wt1', work_type: 'Паркет', quantity: 55.5, unit: 'm2', created_at: 'c', location: null,
       description: 'x', start_preference: 'within_month', materials: 'discuss', photos: ['u1', 'u2'], offers_count: 3, object_type: 'house', room_name: 'Гостиная',
-    }])
-    const [item] = await listOpenMarketplaceRequests()
+    }], total: 1 })
+    const { items: [item] } = await listOpenMarketplaceRequests(page0)
     expect(item).toMatchObject({ startPreference: 'within_month', materials: 'discuss', photos: ['u1', 'u2'], offersCount: 3, objectType: 'house', roomName: 'Гостиная' })
   })
 

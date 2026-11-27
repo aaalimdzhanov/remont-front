@@ -522,6 +522,8 @@
     "openRequestsLoadError": "Ochiq arizalarni yuklab bo'lmadi.",
     "openRequestsEmptyTitle": "Hozircha ochiq arizalar yo'q",
     "openRequestsEmptyText": "Keyinroq qarab turing — mijozlar birjaga doimiy ravishda yangi arizalar joylaydi.",
+    "loadMore": "Yana ko'rsatish",
+    "loadMoreError": "Yuklab bo'lmadi. Qayta urinib ko'ring.",
     "noRequestsMatchFilters": "Tanlangan filtrlarga mos arizalar topilmadi.",
     "foundRequestsCount": "{count} ta ariza topildi",
     "locationFilterLabel": "Manzil",

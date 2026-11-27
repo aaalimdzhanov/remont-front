@@ -243,7 +243,7 @@ describe('useMarketplace — publishing a draft request', () => {
 
 describe('useMarketplace — open requests warm the best-effort title cache', () => {
   it('loadOpenRequests populates requestTitleCache with real work_type data seen this session', async () => {
-    marketplaceApi.listOpenMarketplaceRequests.mockResolvedValueOnce([openReq])
+    marketplaceApi.listOpenMarketplaceRequests.mockResolvedValueOnce({ items: [openReq], total: 1 })
     const mp = useMarketplace()
     await mp.loadOpenRequests()
     expect(mp.openRequests.value).toEqual([openReq])
@@ -272,14 +272,14 @@ describe('useMarketplace — loadOpenRequests as a guest (no auth-required calls
     await mp.loadOpenRequests()
     expect(mp.openRequestsError.value).not.toBeNull()
 
-    marketplaceApi.listOpenMarketplaceRequests.mockResolvedValueOnce([openReq])
+    marketplaceApi.listOpenMarketplaceRequests.mockResolvedValueOnce({ items: [openReq], total: 1 })
     await mp.loadOpenRequests()
     expect(mp.openRequestsError.value).toBeNull()
     expect(mp.openRequests.value).toEqual([openReq])
   })
 
   it('never calls the authenticated ListMine/contractor endpoints on its own', async () => {
-    marketplaceApi.listOpenMarketplaceRequests.mockResolvedValueOnce([openReq])
+    marketplaceApi.listOpenMarketplaceRequests.mockResolvedValueOnce({ items: [openReq], total: 1 })
     const mp = useMarketplace()
     await mp.loadOpenRequests()
     expect(marketplaceApi.listMyMarketplaceRequests).not.toHaveBeenCalled()
@@ -701,19 +701,49 @@ describe('useMarketplace — /marketplace request filters', () => {
     expect(mp.requestFilters.value).toEqual({ categoryId: null, workTypeId: null, quantityMin: null, quantityMax: null, sort: 'newest', city: null })
   })
 
-  it('filteredOpenRequests narrows openRequests using the loaded work-type -> category map', async () => {
-    workCatalogApi.getWorkCategories.mockResolvedValueOnce([{ id: 'cat-walls', name: 'Стены', slug: 'walls', sortOrder: 1 }])
-    workCatalogApi.getWorkTypes.mockResolvedValueOnce([
-      { id: 'wt-wall', categoryId: 'cat-walls', name: 'Поклейка обоев', slug: 'wallpaper', unit: 'm2', measurementSource: 'wall_net_area', quantityMode: 'automatic', sortOrder: 1 },
-      { id: 'wt-floor', categoryId: 'cat-floors', name: 'Ламинат', slug: 'laminate', unit: 'm2', measurementSource: 'floor_area', quantityMode: 'automatic', sortOrder: 1 },
-    ])
+  it('loadOpenRequests sends the filters to the backend and keeps total', async () => {
+    marketplaceApi.listOpenMarketplaceRequests.mockResolvedValueOnce({ items: [openReq], total: 41 })
     const mp = useMarketplace()
-    await mp.loadFilterCatalog()
-    mp.openRequests.value = [
-      { id: 'r1', workTypeId: 'wt-wall', workType: 'Поклейка обоев', quantity: 10, unit: 'm2', createdAt: 'c1', location: null },
-      { id: 'r2', workTypeId: 'wt-floor', workType: 'Ламинат', quantity: 20, unit: 'm2', createdAt: 'c2', location: null },
-    ]
-    mp.setRequestFilter({ categoryId: 'cat-walls' })
-    expect(mp.filteredOpenRequests.value.map(r => r.id)).toEqual(['r1'])
+    mp.setRequestFilter({ categoryId: 'cat-walls', city: 'Ташкент' })
+    await mp.loadOpenRequests()
+    expect(marketplaceApi.listOpenMarketplaceRequests).toHaveBeenCalledWith(expect.objectContaining({ categoryId: 'cat-walls', city: 'Ташкент', offset: 0, limit: 20 }))
+    expect(mp.openRequestsTotal.value).toBe(41)
+    expect(mp.hasMoreOpenRequests.value).toBe(true)
+  })
+
+  it('does not reload the same filters, but force does', async () => {
+    marketplaceApi.listOpenMarketplaceRequests.mockResolvedValue({ items: [openReq], total: 1 })
+    const mp = useMarketplace()
+    await mp.loadOpenRequests()
+    await mp.loadOpenRequests()
+    expect(marketplaceApi.listOpenMarketplaceRequests).toHaveBeenCalledTimes(1)
+    await mp.loadOpenRequests({ force: true })
+    expect(marketplaceApi.listOpenMarketplaceRequests).toHaveBeenCalledTimes(2)
+  })
+
+  it('loadMoreOpenRequests appends the next page from offset = loaded count, skipping duplicates', async () => {
+    const r = (id: string) => ({ ...openReq, id })
+    marketplaceApi.listOpenMarketplaceRequests.mockResolvedValueOnce({ items: [r('a'), r('b')], total: 3 })
+    const mp = useMarketplace()
+    await mp.loadOpenRequests()
+    marketplaceApi.listOpenMarketplaceRequests.mockResolvedValueOnce({ items: [r('b'), r('c')], total: 3 })
+    await mp.loadMoreOpenRequests()
+    expect(marketplaceApi.listOpenMarketplaceRequests).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 2 }))
+    expect(mp.openRequests.value.map(x => x.id)).toEqual(['a', 'b', 'c'])
+    expect(mp.hasMoreOpenRequests.value).toBe(false)
+  })
+
+  it('a late answer for old filters does not overwrite the new list', async () => {
+    let resolveOld: (v: unknown) => void = () => {}
+    marketplaceApi.listOpenMarketplaceRequests.mockReturnValueOnce(new Promise((res) => { resolveOld = res }))
+    const mp = useMarketplace()
+    const old = mp.loadOpenRequests()
+    marketplaceApi.listOpenMarketplaceRequests.mockResolvedValueOnce({ items: [{ ...openReq, id: 'new' }], total: 1 })
+    mp.setRequestFilter({ workTypeId: 'wt9' })
+    await mp.loadOpenRequests()
+    resolveOld({ items: [{ ...openReq, id: 'old' }], total: 1 })
+    await old
+    expect(mp.openRequests.value.map(x => x.id)).toEqual(['new'])
+    expect(mp.openRequestsLoading.value).toBe(false)
   })
 })

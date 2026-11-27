@@ -3,7 +3,8 @@
 // фильтрация открытых заявок. Ничего не считает и не хранит на backend —
 // только преобразует уже готовые backend-значения в читаемый вид и фильтрует
 // уже загруженный набор (см. app/api/types.ts).
-import type { Location, MarketplaceRequestStatus, OfferStatus, OpenMarketplaceRequest, PublicContractorProfile, PublicContractorService, WorkCategory, WorkType, WorkUnit } from '~/api/types'
+import type { Location, MarketplaceRequestStatus, OfferStatus, PublicContractorProfile, PublicContractorService, WorkCategory, WorkType, WorkUnit } from '~/api/types'
+import type { OpenRequestsQuery } from '~/api/marketplace'
 import { unitLabel } from '~/utils/work'
 import { formatShortDate, localeTag } from '~/utils/i18nFormat'
 import { locationDisplayName } from '~/utils/location'
@@ -159,14 +160,10 @@ export interface RequestFilters {
   quantityMin: number | null
   quantityMax: number | null
   sort: RequestSort
-  // city — /marketplace UI/UX v3 ("Биржа" restructure): та же client-side
-  // фильтрация, что и остальные поля здесь (эндпоинт open-заявок
-  // query-параметров не принимает), по location.city, который
-  // OpenMarketplaceRequest уже содержит (см. api/types.ts) — ничего нового
-  // не запрашивается. null — "весь Узбекистан" (без фильтра), не
-  // отдельный "любой город"-toggle. Канонические значения city — те же,
-  // что в utils/location.ts LOCATION_CITIES (RU-строки, не зависящие от
-  // текущего языка интерфейса — см. комментарий там).
+  // city — выбирается в шапке (AppLocationSwitch), общий для «Заявок» и
+  // «Мастеров». null — "весь Узбекистан" (без фильтра). Канонические
+  // значения — те же, что в utils/location.ts LOCATION_CITIES (RU-строки,
+  // не зависящие от языка интерфейса).
   city: string | null
 }
 
@@ -187,40 +184,22 @@ export function countActiveRequestFilters(filters: RequestFilters): number {
   return count
 }
 
-// workTypeCategoryMap — work_type_id -> category_id, резолвится из полного
-// Work Catalog (GET /api/v1/work-types без category_id), потому что
-// OpenMarketplaceRequest сам по себе category_id не содержит (только
-// work_type_id/work_type, см. api/types.ts) — не выдумываем это поле.
-export function filterOpenRequests(
-  requests: OpenMarketplaceRequest[],
-  filters: RequestFilters,
-  workTypeCategoryMap: Record<string, string>,
-): OpenMarketplaceRequest[] {
-  const filtered = requests.filter((r) => {
-    if (filters.categoryId && workTypeCategoryMap[r.workTypeId] !== filters.categoryId) return false
-    if (filters.workTypeId && r.workTypeId !== filters.workTypeId) return false
-    if (filters.quantityMin !== null && r.quantity < filters.quantityMin) return false
-    if (filters.quantityMax !== null && r.quantity > filters.quantityMax) return false
-    // Заявка без города не скрывается: клиент мог его не указать, а
-    // работа может быть и в выбранном городе. Скрываем только явно другой.
-    if (filters.city && requestCity(r) && requestCity(r) !== filters.city) return false
-    return true
-  })
-  return [...filtered].sort((a, b) => {
-    // При выбранном городе — сначала заявки из него, потом без города
-    // (так же, как filterContractorsByCity у мастеров).
-    if (filters.city) {
-      const rank = (r: OpenMarketplaceRequest) => (requestCity(r) === filters.city ? 0 : 1)
-      const byCity = rank(a) - rank(b)
-      if (byCity !== 0) return byCity
-    }
-    const diff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    return filters.sort === 'newest' ? -diff : diff
-  })
-}
+// Размер страницы ленты открытых заявок («Показать ещё»).
+export const OPEN_REQUESTS_PAGE = 20
 
-function requestCity(r: OpenMarketplaceRequest): string {
-  return r.location?.city.trim() ?? ''
+// Фильтры страницы -> запрос к backend (он и фильтрует, и сортирует — в
+// том числе «сначала заявки выбранного города, потом без города»).
+export function openRequestsQuery(filters: RequestFilters, offset: number): OpenRequestsQuery {
+  return {
+    city: filters.city,
+    categoryId: filters.categoryId,
+    workTypeId: filters.workTypeId,
+    quantityMin: filters.quantityMin,
+    quantityMax: filters.quantityMax,
+    sort: filters.sort,
+    limit: OPEN_REQUESTS_PAGE,
+    offset,
+  }
 }
 
 // ---- Request card icon (Marketplace UI/UX v2) ----

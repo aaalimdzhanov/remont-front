@@ -205,10 +205,47 @@ export async function listMyMarketplaceRequests(): Promise<MarketplaceRequestLis
   return items.map(toMarketplaceRequestListItem)
 }
 
+// Фильтры и страница ленты открытых заявок — фильтрует backend (см.
+// remon-back domain/marketplacerequest.OpenFilter). city: заявки этого
+// города (первыми) и заявки без города.
+export interface OpenRequestsQuery {
+  city?: string | null
+  categoryId?: string | null
+  workTypeId?: string | null
+  quantityMin?: number | null
+  quantityMax?: number | null
+  sort?: 'newest' | 'oldest'
+  limit: number
+  offset: number
+}
+
+export interface OpenRequestsPage {
+  items: OpenMarketplaceRequest[]
+  total: number
+}
+
+interface OpenRequestsPageDto {
+  items: OpenMarketplaceRequestDto[]
+  total: number
+}
+
+export function openRequestsSearch(q: OpenRequestsQuery): string {
+  const p = new URLSearchParams()
+  if (q.city) p.set('city', q.city)
+  if (q.categoryId) p.set('category_id', q.categoryId)
+  if (q.workTypeId) p.set('work_type_id', q.workTypeId)
+  if (q.quantityMin != null) p.set('quantity_min', String(q.quantityMin))
+  if (q.quantityMax != null) p.set('quantity_max', String(q.quantityMax))
+  if (q.sort && q.sort !== 'newest') p.set('sort', q.sort)
+  p.set('limit', String(q.limit))
+  p.set('offset', String(q.offset))
+  return p.toString()
+}
+
 // Публичный, не требует авторизации — см. router.go.
-export async function listOpenMarketplaceRequests(): Promise<OpenMarketplaceRequest[]> {
-  const items = await apiFetch<OpenMarketplaceRequestDto[]>('/api/v1/marketplace/requests/open', { auth: false })
-  return items.map(toOpenMarketplaceRequest)
+export async function listOpenMarketplaceRequests(q: OpenRequestsQuery): Promise<OpenRequestsPage> {
+  const page = await apiFetch<OpenRequestsPageDto>(`/api/v1/marketplace/requests/open?${openRequestsSearch(q)}`, { auth: false })
+  return { items: page.items.map(toOpenMarketplaceRequest), total: page.total }
 }
 
 // Публичный, не требует авторизации, любой статус (Marketplace Request
