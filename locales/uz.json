@@ -1519,6 +1519,7 @@
     "contactsDescription": "Ishonchli Usta kontaktlari: ta'mirlash ustalarini topish xizmatining qo'llab-quvvatlash xizmati bilan qanday bog'lanish mumkin.",
     "contractorFallbackService": "ta'mirlash ustasi",
     "contractorDescription": "{name} — {services}{city}. {rating}Narxlar, ishlar va mijozlar sharhlari Ishonchli Ustada.",
-    "contractorRating": "Reyting: 5 dan {rating}, sharhlar: {count}. "
+    "contractorRating": "Reyting: 5 dan {rating}, sharhlar: {count}. ",
+    "requestDescription": "Ta'mirlash arizasi: {work}{place}. Ustalar Ishonchli Ustada narx bilan taklif yuborishadi."
   }
 }

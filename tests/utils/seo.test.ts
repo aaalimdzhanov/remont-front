@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { contractorSeo } from '~/utils/seo'
-import type { PublicContractorProfile } from '~/api/types'
+import { contractorSeo, requestSeo } from '~/utils/seo'
+import type { PublicContractorProfile, PublicMarketplaceRequest } from '~/api/types'
 
 const t = (key: string, p?: Record<string, unknown>) => {
   const texts: Record<string, string> = {
@@ -8,6 +8,9 @@ const t = (key: string, p?: Record<string, unknown>) => {
     'seo.contractorFallbackService': 'мастер по ремонту',
     'seo.contractorDescription': '{name} — {services}{city}. {rating}Цены.',
     'seo.contractorRating': 'Рейтинг {rating} из 5, отзывов: {count}. ',
+    'seo.requestDescription': 'Заявка на ремонт: {work}{place}. Отклики.',
+    'builder.unit.m2': 'м²',
+    'builder.unit.pcs': 'шт',
   }
   return (texts[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => String(p?.[k] ?? ''))
 }
@@ -47,5 +50,28 @@ describe('contractorSeo', () => {
     const withWork = { ...base, portfolio: [{ id: 'p', imageUrl: 'https://x/w.jpg', title: '', description: '', sortOrder: 0 }] }
     expect(contractorSeo(withWork, t, 'ru').image).toBe('https://x/w.jpg')
     expect(contractorSeo({ ...withWork, profilePhotoUrl: 'https://x/me.jpg' }, t, 'ru').image).toBe('https://x/me.jpg')
+  })
+})
+
+const request: PublicMarketplaceRequest = {
+  id: 'r1', workTypeId: 'w1', workType: 'Укладка плитки', quantity: 20.5, unit: 'm2', status: 'open',
+  createdAt: '2026-11-01T00:00:00Z', location: { city: 'Ташкент', district: 'Чиланзарский район' },
+  description: '', startPreference: null, materials: null, photos: [], offersCount: 0, objectType: null, roomName: null,
+}
+
+describe('requestSeo', () => {
+  it('builds the title from work, amount and place', () => {
+    expect(requestSeo(request, t, 'ru').title).toBe('Укладка плитки, 20,5 м² — Ташкент, Чиланзарский район')
+  })
+
+  it('works without a city and adds the client description', () => {
+    const r = { ...request, location: null, quantity: 7, unit: 'pcs' as const, description: 'Срочно.' }
+    expect(requestSeo(r, t, 'ru').title).toBe('Укладка плитки, 7 шт')
+    expect(requestSeo(r, t, 'ru').description).toBe('Заявка на ремонт: Укладка плитки, 7 шт. Отклики. Срочно.')
+  })
+
+  it('uses the first photo for the preview', () => {
+    expect(requestSeo(request, t, 'ru').image).toBeNull()
+    expect(requestSeo({ ...request, photos: ['https://x/1.jpg', 'https://x/2.jpg'] }, t, 'ru').image).toBe('https://x/1.jpg')
   })
 })

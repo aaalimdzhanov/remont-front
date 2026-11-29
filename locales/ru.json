@@ -1519,6 +1519,7 @@
     "contactsDescription": "Контакты Ishonchli Usta: как связаться со службой поддержки сервиса поиска мастеров по ремонту.",
     "contractorFallbackService": "мастер по ремонту",
     "contractorDescription": "{name} — {services}{city}. {rating}Цены, работы и отзывы клиентов на Ishonchli Usta.",
-    "contractorRating": "Рейтинг {rating} из 5, отзывов: {count}. "
+    "contractorRating": "Рейтинг {rating} из 5, отзывов: {count}. ",
+    "requestDescription": "Заявка на ремонт: {work}{place}. Мастера присылают отклики с ценой на Ishonchli Usta."
   }
 }

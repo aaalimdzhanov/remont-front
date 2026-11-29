@@ -29,7 +29,7 @@ import { markRequestOffersSeen } from '~/api/activity'
 // layout:'app' — общая шапка и футер, как у остальных страниц (раньше
 // здесь был layout без шапки, и со страницы заявки нельзя было уйти
 // никуда, кроме ссылки «назад»).
-definePageMeta({ layout: 'app' })
+definePageMeta({ layout: 'app', publicPage: true })
 
 const route = useRoute()
 const requestId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
@@ -66,16 +66,57 @@ const { applyMode } = useUserMode()
 
 const locationLabel = computed(() => (requestDetail.value ? formatLocation(requestDetail.value.location, locale.value) : null))
 
-useHead({ title: computed(() => t('marketplaceRequest.title')) })
-
 type Phase = 'loading' | 'owner' | 'public' | 'not-found' | 'error'
-const phase = ref<Phase>('loading')
+
+// SSR (публичная страница, см. nuxt.config routeRules): сама заявка
+// грузится на сервере — HTML и превью ссылки уже содержат её. Кто смотрит
+// (владелец / мастер / гость), известно только в браузере после
+// восстановления сессии, поэтому сервер рисует публичный вид, а блок
+// действий справа до этого — скелетон (viewerResolved). При hydration
+// заявка берётся из payload без второго запроса; при обычном переходе
+// внутри сайта всё как раньше.
+const nuxtApp = useNuxtApp()
+const ssrLoadedId = useState<string | null>('request-detail-ssr-id', () => null)
+if (import.meta.server) {
+  await loadRequestDetail(requestId.value)
+  if (!requestDetailError.value) ssrLoadedId.value = requestId.value
+  // Нет такой заявки или неверный id (backend: 400) — настоящий 404.
+  if (requestDetail.value === null || requestDetailError.value?.status === 400) {
+    const event = useRequestEvent()
+    if (event) setResponseStatus(event, 404)
+  }
+}
+// Оживляем серверный HTML — начальное состояние должно совпасть с серверным
+// (в том числе «ошибка» или «не найдено»).
+const hydrating = import.meta.client && nuxtApp.isHydrating && nuxtApp.payload.serverRendered === true
+// …и заявку из payload можно не перезапрашивать.
+const hydratedFromServer = hydrating && ssrLoadedId.value === requestId.value
+
+function phaseFromDetail(): Phase {
+  if (requestDetailError.value) return 'error'
+  if (requestDetail.value === null) return 'not-found'
+  return requestDetail.value ? 'public' : 'loading'
+}
+const phase = ref<Phase>(import.meta.server || hydrating ? phaseFromDetail() : 'loading')
+const viewerResolved = ref(false)
+
+usePageSeo({
+  title: () => (requestDetail.value ? requestSeo(requestDetail.value, t, locale.value).title : t('marketplaceRequest.title')),
+  description: () => (requestDetail.value ? requestSeo(requestDetail.value, t, locale.value).description : t('seo.howItWorksDescription')),
+  image: () => (requestDetail.value ? requestSeo(requestDetail.value, t, locale.value).image : null),
+  // Закрытая/отменённая заявка в поиске бесполезна.
+  noindex: () => !!requestDetail.value && requestDetail.value.status !== 'open',
+})
 
 const ownerRequest = computed(() => myRequests.value.find(r => r.id === requestId.value) ?? null)
 const myOfferForThisRequest = computed(() => myOffers.value.find(o => o.marketplaceRequestId === requestId.value) ?? null)
 
 async function resolve() {
-  phase.value = 'loading'
+  // Заявка уже пришла с сервера — не показываем «загрузку» поверх неё.
+  const fromServer = hydratedFromServer
+  ssrLoadedId.value = null
+  if (!fromServer) phase.value = 'loading'
+  viewerResolved.value = false
   // Эта страница — публичная (без middleware:'auth'), поэтому в отличие от
   // auth-gated страниц ничто не гарантирует, что restore сессии (refresh
   // cookie -> access token -> /me, см. useAuth().initialize()) уже
@@ -88,7 +129,7 @@ async function resolve() {
   // идемпотентен (см. useAuth.ts), поэтому безопасно вызывать его здесь
   // же, параллельно с публичным loadRequestDetail().
   const initPromise = isInitialized.value ? Promise.resolve() : initialize()
-  await Promise.all([initPromise, loadRequestDetail(requestId.value)])
+  await Promise.all([initPromise, fromServer ? Promise.resolve() : loadRequestDetail(requestId.value)])
   if (requestDetailError.value) {
     phase.value = 'error'
     return
@@ -102,6 +143,8 @@ async function resolve() {
     void loadMyOffers()
     void fetchOrders()
   }
+  // Вид известен — показываем блок действий (раньше — вместе с phase).
+  viewerResolved.value = true
   if (ownerRequest.value) {
     phase.value = 'owner'
     void openOffersAsOwner()
@@ -284,7 +327,12 @@ async function handleWithdraw(offerId: string) {
       <MarketplaceRequestDetailsInfo :request="requestDetail" class="request-page__info" />
 
       <aside class="request-page__side">
-        <template v-if="phase === 'owner'">
+        <!-- Кто смотрит, ещё не известно (сессия восстанавливается) —
+             скелетон вместо кнопок; сервер (SSR) рисует именно его. -->
+        <div v-if="!viewerResolved" class="request-page__skeletons">
+          <div class="request-page__skeleton" />
+        </div>
+        <template v-else-if="phase === 'owner'">
           <NuxtLink
             v-if="ownerRequest && requestDetail.status === 'open'"
             :to="`/projects/${ownerRequest.projectId}/requests/${ownerRequest.projectWorkId}`"

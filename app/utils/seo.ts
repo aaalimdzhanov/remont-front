@@ -1,7 +1,9 @@
 // Тексты SEO для страниц с данными (заголовок, описание, картинка превью).
 // Чистые функции: t — функция перевода, locale — 'ru' | 'uz'.
-import type { PublicContractorProfile } from '~/api/types'
+import type { PublicContractorProfile, PublicMarketplaceRequest } from '~/api/types'
 import { locationDisplayName } from '~/utils/location'
+import { localeTag } from '~/utils/i18nFormat'
+import { unitLabel } from '~/utils/work'
 
 type T = (key: string, params?: Record<string, unknown>) => string
 
@@ -37,4 +39,23 @@ export function contractorSeo(c: PublicContractorProfile, t: T, locale: string):
 
   const image = c.profilePhotoUrl || c.portfolio?.[0]?.imageUrl || null
   return { title, description, image }
+}
+
+// «Город, район» на языке страницы; пусто, если город не указан.
+function placeLabel(location: { city: string, district: string } | null, locale: string): string {
+  const city = location?.city?.trim()
+  if (!city) return ''
+  const district = location?.district?.trim()
+  return [city, district].filter(Boolean).map(n => locationDisplayName(n as string, locale)).join(', ')
+}
+
+export function requestSeo(r: PublicMarketplaceRequest, t: T, locale: string): SeoTexts {
+  const amount = new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 2 }).format(r.quantity)
+  const work = `${r.workType.trim()}, ${amount} ${unitLabel(r.unit, t)}`
+  const place = placeLabel(r.location, locale)
+  const title = place ? `${work} — ${place}` : work
+
+  const description = t('seo.requestDescription', { work, place: place ? `, ${place}` : '' })
+    + (r.description.trim() ? ` ${r.description.trim()}` : '')
+  return { title, description, image: r.photos[0] ?? null }
 }

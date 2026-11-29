@@ -90,6 +90,8 @@ export default defineNuxtConfig({
     '/marketplace/**': { ssr: false },
     // Публичный профиль мастера — с SSR (правило точнее, чем /marketplace/**).
     '/marketplace/contractors/**': { ssr: true },
+    // Страница заявки — с SSR (см. pages/marketplace/requests/[id].vue).
+    '/marketplace/requests/**': { ssr: true },
     '/orders': { ssr: false },
     '/orders/**': { ssr: false },
     '/reviews': { ssr: false },

@@ -14,6 +14,8 @@ export interface PageSeoOptions {
   // Абсолютный URL или путь от корня сайта; по умолчанию /og-default.jpg.
   image?: Getter<string | null | undefined>
   type?: 'website' | 'profile' | 'article'
+  // true — не показывать страницу в поиске (например, закрытая заявка).
+  noindex?: Getter<boolean>
 }
 
 export const DEFAULT_OG_IMAGE = '/og-default.jpg'
@@ -56,6 +58,7 @@ export function usePageSeo(opts: PageSeoOptions): void {
     twitterTitle: opts.title,
     twitterDescription: description,
     twitterImage: image,
+    robots: () => (opts.noindex?.() ? 'noindex, follow' : undefined),
   })
   useHead({
     link: [{ rel: 'canonical', href: url }],
