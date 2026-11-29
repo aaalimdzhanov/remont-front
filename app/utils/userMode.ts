@@ -13,7 +13,7 @@ export type UserMode = 'client' | 'contractor'
 
 const STORAGE_KEY = 'ishonchliusta:user-mode'
 
-function isUserMode(value: unknown): value is UserMode {
+export function isUserMode(value: unknown): value is UserMode {
   return value === 'client' || value === 'contractor'
 }
 

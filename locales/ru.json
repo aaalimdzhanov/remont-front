@@ -1520,6 +1520,8 @@
     "contractorFallbackService": "мастер по ремонту",
     "contractorDescription": "{name} — {services}{city}. {rating}Цены, работы и отзывы клиентов на Ishonchli Usta.",
     "contractorRating": "Рейтинг {rating} из 5, отзывов: {count}. ",
-    "requestDescription": "Заявка на ремонт: {work}{place}. Мастера присылают отклики с ценой на Ishonchli Usta."
+    "requestDescription": "Заявка на ремонт: {work}{place}. Мастера присылают отклики с ценой на Ishonchli Usta.",
+    "homeTitle": "Ремонт квартиры: расчёт стоимости и проверенные мастера",
+    "homeDescription": "Рассчитайте стоимость ремонта квартиры или дома за минуту, разместите заявку и выберите мастера по отзывам и цене. Ташкент и вся Республика Узбекистан."
   }
 }

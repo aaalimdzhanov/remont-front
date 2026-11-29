@@ -1520,6 +1520,8 @@
     "contractorFallbackService": "ta'mirlash ustasi",
     "contractorDescription": "{name} — {services}{city}. {rating}Narxlar, ishlar va mijozlar sharhlari Ishonchli Ustada.",
     "contractorRating": "Reyting: 5 dan {rating}, sharhlar: {count}. ",
-    "requestDescription": "Ta'mirlash arizasi: {work}{place}. Ustalar Ishonchli Ustada narx bilan taklif yuborishadi."
+    "requestDescription": "Ta'mirlash arizasi: {work}{place}. Ustalar Ishonchli Ustada narx bilan taklif yuborishadi.",
+    "homeTitle": "Kvartira ta'miri: narxni hisoblash va ishonchli ustalar",
+    "homeDescription": "Kvartira yoki uy ta'mirining narxini bir daqiqada hisoblang, ariza joylang va sharhlar hamda narx bo'yicha ustani tanlang. Toshkent va butun O'zbekiston."
   }
 }

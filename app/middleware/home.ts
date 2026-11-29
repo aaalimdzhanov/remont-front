@@ -7,6 +7,8 @@
 // тот же паттерн, что и auth.ts/guest.ts (обычная функция), а НЕ потому что
 // тут есть auth-логика: она тестируется тем же способом (см.
 // tests/middleware/home.test.ts), не требуя @vue/test-utils.
+// С SSR редирект делает уже сервер — постоянный (301): поисковики и
+// превью ссылок на корень сайта сразу получают /marketplace.
 export default defineNuxtRouteMiddleware(() => {
-  return navigateTo('/marketplace', { replace: true })
+  return navigateTo('/marketplace', { replace: true, redirectCode: 301 })
 })

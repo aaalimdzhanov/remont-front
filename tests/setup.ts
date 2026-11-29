@@ -23,6 +23,7 @@ function useStateShim<T>(key: string, init?: () => T) {
 // как оно и делает между разными компонентами внутри одного реального приложения.
 export function resetShimState() {
   stateStore.clear()
+  cookieStore.clear()
 }
 
 vi.stubGlobal('ref', ref)
@@ -30,6 +31,12 @@ vi.stubGlobal('computed', computed)
 vi.stubGlobal('watch', watch)
 vi.stubGlobal('toRaw', toRaw)
 vi.stubGlobal('useState', useStateShim)
+// useCookie — общий in-memory ref на имя (как useState), без document.cookie.
+const cookieStore = new Map<string, ReturnType<typeof ref>>()
+vi.stubGlobal('useCookie', (name: string) => {
+  if (!cookieStore.has(name)) cookieStore.set(name, ref(null))
+  return cookieStore.get(name)
+})
 vi.stubGlobal('useRuntimeConfig', () => ({ public: { apiBaseUrl: 'http://backend.test' } }))
 
 // Persistence-слой этого этапа синхронизирует адресную строку с текущим

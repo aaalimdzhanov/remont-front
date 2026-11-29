@@ -10,6 +10,9 @@ import { LOCATION_CITIES, locationDisplayName } from '~/utils/location'
 
 const { t, locale } = useI18n()
 const { city, setCity, restore } = useMarketplaceCity()
+// Город из cookie — сразу, в setup: шапка рисуется раньше страницы, и на
+// сервере (SSR) подпись должна уже быть верной.
+restore()
 
 const open = ref(false)
 const rootEl = ref<HTMLElement | null>(null)
@@ -38,7 +41,6 @@ function onDocumentKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  restore()
   document.addEventListener('click', onDocumentClick)
   document.addEventListener('keydown', onDocumentKeydown)
 })

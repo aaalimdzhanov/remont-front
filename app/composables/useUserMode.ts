@@ -3,8 +3,11 @@
 // Тот же useState-паттерн, что и остальные composables проекта (НЕ Pinia/Vuex).
 // Единственный источник истины для режима — один useState-ключ здесь, ничего
 // не дублируется в других composables.
-import { clearStoredUserMode, getModeHomeRoute, readStoredUserMode, writeStoredUserMode } from '~/utils/userMode'
+import { clearStoredUserMode, getModeHomeRoute, isUserMode, readStoredUserMode, writeStoredUserMode } from '~/utils/userMode'
 import type { UserMode } from '~/utils/userMode'
+
+export const USER_MODE_COOKIE = 'ishonchliusta_mode'
+export const USER_MODE_COOKIE_OPTIONS = { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' as const, path: '/' }
 
 export function useUserMode() {
   // Инициализатор читает localStorage один раз при первом создании этого
@@ -12,7 +15,19 @@ export function useUserMode() {
   // вкладке это снова "первый раз", ровно то самое persistence-поведение,
   // которое просит задание). auth/api-состояние сюда не попадает — см.
   // utils/userMode.ts, комментарий в шапке.
-  const mode = useState<UserMode>('user-mode', () => readStoredUserMode() ?? 'client')
+  //
+  // Режим дублируется в cookie: её читает и сервер (SSR публичных страниц),
+  // чтобы сразу отрисовать вкладки нужного режима (на главной у мастера нет
+  // калькулятора). localStorage — прежнее хранилище, для тех, у кого cookie
+  // ещё нет (дальше режим переносится в cookie при первой же смене или
+  // plugins/user-mode-restore.client.ts).
+  const cookie = useCookie<string | null>(USER_MODE_COOKIE, USER_MODE_COOKIE_OPTIONS)
+  const mode = useState<UserMode>('user-mode', () => (isUserMode(cookie.value) ? cookie.value : readStoredUserMode()) ?? 'client')
+
+  function persist(next: UserMode): void {
+    writeStoredUserMode(next)
+    cookie.value = next
+  }
 
   const isClient = computed(() => mode.value === 'client')
   const isContractor = computed(() => mode.value === 'contractor')
@@ -34,7 +49,7 @@ export function useUserMode() {
   async function setMode(next: UserMode): Promise<void> {
     const changed = mode.value !== next
     mode.value = next
-    writeStoredUserMode(next)
+    persist(next)
     if (changed) await navigateTo(getModeHomeRoute(next), { replace: true })
   }
 
@@ -42,7 +57,7 @@ export function useUserMode() {
   // вызывающий сам решает, куда идти (вход, создание профиля мастера).
   function applyMode(next: UserMode): void {
     mode.value = next
-    writeStoredUserMode(next)
+    persist(next)
   }
 
   function toggleMode(): void {
@@ -55,6 +70,7 @@ export function useUserMode() {
   function resetMode(): void {
     mode.value = 'client'
     clearStoredUserMode()
+    cookie.value = null
   }
 
   return {

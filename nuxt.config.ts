@@ -75,18 +75,18 @@ export default defineNuxtConfig({
   // JS-редиректил на /auth/login поверх уже отрисованного DOM). ssr:false
   // именно для этих routes — самый простой способ убрать причину, не отключая
   // SSR для всего приложения и не добавляя cookie-forwarding.
-  // Публичные информационные страницы (/terms, /privacy, /how-it-works,
-  // /help, /contacts) — с SSR: их HTML нужен поисковикам и превью ссылок
+  // Публичные страницы (главная /marketplace, /terms, /privacy,
+  // /how-it-works, /help, /contacts, профиль мастера, заявка) — с SSR: их HTML нужен поисковикам и превью ссылок
   // (см. composables/usePageSeo.ts, definePageMeta publicPage в app.vue).
   routeRules: {
-    '/': { ssr: false },
     '/auth/login': { ssr: false },
     '/auth/register': { ssr: false },
     '/auth/reset-password': { ssr: false },
     '/auth/change-password': { ssr: false },
     '/projects': { ssr: false },
     '/projects/**': { ssr: false },
-    '/marketplace': { ssr: false },
+    // Главная — с SSR; явно, иначе её накрыло бы правило /marketplace/**.
+    '/marketplace': { ssr: true },
     '/marketplace/**': { ssr: false },
     // Публичный профиль мастера — с SSR (правило точнее, чем /marketplace/**).
     '/marketplace/contractors/**': { ssr: true },

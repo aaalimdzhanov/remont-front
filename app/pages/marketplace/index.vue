@@ -46,10 +46,15 @@ import { marketplaceTabFromQuery, marketplaceTabQueryValue, marketplaceTabs, typ
 // layout:'app' — тот же общий AppHeader.vue, что и на /projects (Dashboard),
 // вместо собственной шапки страницы — см. правку "Header consistency
 // /projects vs /marketplace" из более ранней задачи этой сессии.
-definePageMeta({ layout: 'app' })
+//
+// SSR (публичная страница, главная сайта): сервер отдаёт баннер и
+// содержимое открытой вкладки. Режим (вкладки) и город сервер знает из
+// cookie (useUserMode, useMarketplaceCity). Всё, что зависит от входа
+// (баннер онбординга, «Вы мастер?»), обновится после восстановления сессии.
+definePageMeta({ layout: 'app', publicPage: true })
 
 const { t, locale } = useI18n()
-useHead({ title: computed(() => t('marketplace.title')) })
+usePageSeo({ title: () => t('seo.homeTitle'), description: () => t('seo.homeDescription') })
 
 const {
   openRequests, openRequestsLoading, openRequestsError, requestFilters,
@@ -139,6 +144,8 @@ const becomeMasterLink = computed(() => isAuthenticated.value
 // Город — общий выбор в шапке (useMarketplaceCity): сначала мастера из
 // него, затем без указанного города.
 const { city, restore: restoreCity } = useMarketplaceCity()
+// Город из cookie — до загрузки данных, и на сервере тоже.
+restoreCity()
 const filteredContractors = computed(() =>
   filterContractorsByCity(filterContractorsByWorkType(contractors.value, selectedContractorWorkTypeId.value), city.value))
 const showContractorFilterSheet = ref(false)
@@ -148,8 +155,19 @@ const showContractorFilterSheet = ref(false)
 // undefined) решает, показывать ли этот nudge.
 const showContractorOnboardingBanner = computed(() => shouldShowContractorOnboarding(mode.value, contractor.value))
 
+// На сервере — данные того, что видно сразу. В браузере те же загрузчики
+// в onMounted уже ничего не перезапрашивают (у каждого своя проверка «уже
+// загружено»: hero-banner-state, ключ фильтров заявок, contractorsLoaded,
+// catalogLoaded).
+if (import.meta.server) {
+  await Promise.all([
+    loadHeroBanner(),
+    activeTab.value === 'requests' ? Promise.all([loadOpenRequests(), loadFilterCatalog()]) : null,
+    activeTab.value === 'masters' ? fetchContractors() : null,
+  ])
+}
+
 onMounted(async () => {
-  restoreCity()
   void loadHeroBanner()
   void loadOpenRequests()
   void loadFilterCatalog()

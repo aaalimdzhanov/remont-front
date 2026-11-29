@@ -19,13 +19,13 @@ beforeEach(() => {
 })
 
 describe('home middleware (/ -> /marketplace)', () => {
-  it('always redirects to /marketplace with replace:true, regardless of auth state', async () => {
+  it('always redirects to /marketplace (replace, permanent 301 on the server), regardless of auth state', async () => {
     const middleware = (await import('~/middleware/home')).default as MiddlewareFn
 
     const result = await middleware({}, {})
 
-    expect(navigateToMock).toHaveBeenCalledWith('/marketplace', { replace: true })
-    expect(result).toBe('REDIRECT:/marketplace:{"replace":true}')
+    expect(navigateToMock).toHaveBeenCalledWith('/marketplace', { replace: true, redirectCode: 301 })
+    expect(result).toBe('REDIRECT:/marketplace:{"replace":true,"redirectCode":301}')
   })
 
   it('never calls useAuth — the redirect requires no auth check at all (guest/client/contractor alike)', async () => {
