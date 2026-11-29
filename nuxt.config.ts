@@ -45,6 +45,11 @@ export default defineNuxtConfig({
     },
   },
   runtimeConfig: {
+    // Адрес API для запросов, которые делает сам сервер Nuxt при SSR
+    // (публичные страницы с данными). В Docker — внутренний адрес
+    // (NUXT_API_BASE_URL_SERVER=http://api:8080), чтобы не ходить через
+    // внешний домен. Пусто — тот же, что у браузера (public.apiBaseUrl).
+    apiBaseUrlServer: '',
     public: {
       // Переопределяется через NUXT_PUBLIC_API_BASE_URL (см. .env.example).
       // Никогда не хардкодить http://localhost:8080 в компонентах/составных.
@@ -83,6 +88,8 @@ export default defineNuxtConfig({
     '/projects/**': { ssr: false },
     '/marketplace': { ssr: false },
     '/marketplace/**': { ssr: false },
+    // Публичный профиль мастера — с SSR (правило точнее, чем /marketplace/**).
+    '/marketplace/contractors/**': { ssr: true },
     '/orders': { ssr: false },
     '/orders/**': { ssr: false },
     '/reviews': { ssr: false },

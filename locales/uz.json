@@ -1516,6 +1516,9 @@
     "privacyDescription": "Ishonchli Usta maxfiylik siyosati: qaysi ma'lumotlarni yig'amiz, nima uchun va ularni qanday himoya qilamiz.",
     "howItWorksDescription": "Ishonchli Usta qanday ishlaydi: ta'mir narxini hisoblang, ariza joylang va sharhlar hamda narx bo'yicha ishonchli ustani tanlang.",
     "helpDescription": "Ishonchli Usta yordami: arizalar, ustalar takliflari, buyurtmalar va sharhlar bo'yicha ko'p beriladigan savollarga javoblar.",
-    "contactsDescription": "Ishonchli Usta kontaktlari: ta'mirlash ustalarini topish xizmatining qo'llab-quvvatlash xizmati bilan qanday bog'lanish mumkin."
+    "contactsDescription": "Ishonchli Usta kontaktlari: ta'mirlash ustalarini topish xizmatining qo'llab-quvvatlash xizmati bilan qanday bog'lanish mumkin.",
+    "contractorFallbackService": "ta'mirlash ustasi",
+    "contractorDescription": "{name} — {services}{city}. {rating}Narxlar, ishlar va mijozlar sharhlari Ishonchli Ustada.",
+    "contractorRating": "Reyting: 5 dan {rating}, sharhlar: {count}. "
   }
 }

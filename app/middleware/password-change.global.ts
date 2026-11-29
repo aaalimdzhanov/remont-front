@@ -8,8 +8,8 @@
 // Страница, отрисованная сервером (публичные страницы с SSR, см. app.vue
 // publicPage): при её hydration сессию НЕ ждём — сервер рисовал гостя, и
 // пользователь, появившийся до hydration, дал бы mismatch (шапка, меню).
-// Сессия восстановится после монтирования (app.vue), и проверка пароля
-// выполнится тогда же.
+// Сессия восстановится после hydration (utils/afterHydration.ts), и
+// проверка пароля выполнится тогда же.
 const CHANGE_PASSWORD_PATH = '/auth/change-password'
 
 export default defineNuxtRouteMiddleware(async (to) => {
@@ -20,10 +20,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const nuxtApp = useNuxtApp()
 
   if (!isInitialized.value && nuxtApp.isHydrating && nuxtApp.payload.serverRendered) {
-    nuxtApp.hook('app:mounted', () => {
+    afterHydration(nuxtApp, () => {
       void initialize().then(() => {
-        if (user.value?.passwordChangeRequired && useRoute().path !== CHANGE_PASSWORD_PATH) {
-          void navigateTo({ path: CHANGE_PASSWORD_PATH, query: { redirect: to.fullPath } })
+        if (user.value?.passwordChangeRequired && nuxtApp.$router.currentRoute.value.path !== CHANGE_PASSWORD_PATH) {
+          void nuxtApp.runWithContext(() => navigateTo({ path: CHANGE_PASSWORD_PATH, query: { redirect: to.fullPath } }))
         }
       })
     })

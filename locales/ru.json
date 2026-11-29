@@ -1516,6 +1516,9 @@
     "privacyDescription": "Политика конфиденциальности Ishonchli Usta: какие данные мы собираем, зачем и как их защищаем.",
     "howItWorksDescription": "Как работает Ishonchli Usta: рассчитайте стоимость ремонта, разместите заявку и выберите проверенного мастера по отзывам и цене.",
     "helpDescription": "Помощь Ishonchli Usta: ответы на частые вопросы о заявках, откликах мастеров, заказах и отзывах.",
-    "contactsDescription": "Контакты Ishonchli Usta: как связаться со службой поддержки сервиса поиска мастеров по ремонту."
+    "contactsDescription": "Контакты Ishonchli Usta: как связаться со службой поддержки сервиса поиска мастеров по ремонту.",
+    "contractorFallbackService": "мастер по ремонту",
+    "contractorDescription": "{name} — {services}{city}. {rating}Цены, работы и отзывы клиентов на Ishonchli Usta.",
+    "contractorRating": "Рейтинг {rating} из 5, отзывов: {count}. "
   }
 }

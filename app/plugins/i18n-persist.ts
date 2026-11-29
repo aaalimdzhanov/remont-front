@@ -13,6 +13,8 @@
 // useNuxtApp().$i18n, а не useI18n(): composable рассчитан на setup()
 // компонента, вне его бросает "Must be called at the top of a setup
 // function".
+import { afterHydration } from '~/utils/afterHydration'
+
 const LOCALE_COOKIE = 'ishonchliusta_locale'
 const STORAGE_KEY = 'ishonchliusta:locale'
 
@@ -31,7 +33,7 @@ export default defineNuxtPlugin({
     }
 
     if (import.meta.client) {
-      // Перенос из localStorage — после монтирования, чтобы не расходиться
+      // Перенос из localStorage — после hydration, чтобы не расходиться
       // с уже отрисованным сервером HTML (один раз; дальше работает cookie).
       if (!isLocale(cookie.value)) {
         let saved: string | null = null
@@ -41,7 +43,7 @@ export default defineNuxtPlugin({
           // storage заблокирован — просто язык по умолчанию
         }
         if (isLocale(saved)) {
-          nuxtApp.hook('app:mounted', () => {
+          afterHydration(nuxtApp, () => {
             cookie.value = saved
             if (saved !== i18n.locale.value) void i18n.setLocale(saved)
           })

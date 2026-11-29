@@ -74,11 +74,15 @@ function interpolate(message: string, params?: Record<string, unknown>): string 
   return result
 }
 
-vi.stubGlobal('useNuxtApp', () => ({
+const nuxtAppStub = {
   $i18n: {
     t: (key: string, params?: Record<string, unknown>) => interpolate(resolveMessage(key) ?? key, params),
   },
-}))
+  runWithContext: <T>(fn: () => T): T => fn(),
+}
+vi.stubGlobal('useNuxtApp', () => nuxtAppStub)
+// tryUseNuxtApp — то же, но без исключения вне контекста (api/client.ts).
+vi.stubGlobal('tryUseNuxtApp', () => nuxtAppStub)
 
 // useI18n() — тот же реальный ru.json-бэкенд, что и useNuxtApp().$i18n.t
 // выше, нужен отдельно, потому что composables (не только api/client.ts)

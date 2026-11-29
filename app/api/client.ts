@@ -124,11 +124,13 @@ const KNOWN_ERROR_KEYS: Record<string, string> = {
   renovation_pricing_unavailable: 'errors.renovation_pricing_unavailable',
 }
 
-// Резолвит i18n-ключ в текущую локализованную строку. Вызывается только на
-// клиенте (весь app — routeRules ssr:false, см. nuxt.config.ts), поэтому
-// useNuxtApp() всегда внутри реального Nuxt app context к этому моменту.
+// Резолвит i18n-ключ в текущую локализованную строку. На сервере (SSR
+// публичных страниц) контекст Nuxt после await недоступен — apiFetch
+// поэтому вызывает перевод через nuxtApp.runWithContext; если контекста всё
+// же нет, возвращаем сам ключ, а не роняем рендер страницы.
 function t(key: string, params?: Record<string, unknown>): string {
-  return useNuxtApp().$i18n.t(key, params ?? {})
+  const app = tryUseNuxtApp()
+  return app ? app.$i18n.t(key, params ?? {}) : key
 }
 
 function httpStatusMessage(status: number): string {
@@ -293,10 +295,16 @@ export interface ApiRequestOptions {
 // остальных путей эта опция просто ничего не отправляет, а не наоборот.
 export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const config = useRuntimeConfig()
+  // Запоминаем приложение до первого await: на сервере после await
+  // useNuxtApp() уже недоступен (см. t() выше).
+  const nuxtApp = tryUseNuxtApp()
   const withAuth = options.auth ?? true
   // Только для диагностики network_error в toApiError() — не влияет на сам
   // запрос ($fetch получает baseURL/path отдельно, как и раньше).
-  const requestUrl = `${config.public.apiBaseUrl}${path}`
+  // На сервере (SSR) — внутренний адрес API, если задан (см. nuxt.config
+  // runtimeConfig.apiBaseUrlServer).
+  const baseURL = (import.meta.server && config.apiBaseUrlServer) || config.public.apiBaseUrl
+  const requestUrl = `${baseURL}${path}`
 
   function buildHeaders(): Record<string, string> {
     if (withAuth && accessToken.value) {
@@ -305,9 +313,14 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     return {}
   }
 
+  // На сервере runWithContext может вернуть Promise — поэтому await.
+  async function asApiError(error: unknown): Promise<ApiError> {
+    return nuxtApp ? await nuxtApp.runWithContext(() => toApiError(error, requestUrl)) : toApiError(error, requestUrl)
+  }
+
   async function attempt(): Promise<T> {
     return await $fetch<T>(path, {
-      baseURL: config.public.apiBaseUrl,
+      baseURL,
       method: options.method ?? 'GET',
       body: options.body,
       signal: options.signal,
@@ -325,10 +338,10 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
         try {
           return await attempt() // повторяем ровно один раз с новым токеном
         } catch (retryError) {
-          throw endSessionIfBlocked(toApiError(retryError, requestUrl))
+          throw endSessionIfBlocked(await asApiError(retryError))
         }
       }
     }
-    throw endSessionIfBlocked(toApiError(error, requestUrl))
+    throw endSessionIfBlocked(await asApiError(error))
   }
 }

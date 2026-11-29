@@ -22,7 +22,7 @@
 // заявку (напрямую мастеру заказ не отправить: сделки идут через заявки, а
 // телефон мастера публично не показывается). Мастеру, открывшему свой
 // профиль, — "так вас видят клиенты" и ссылка на редактирование.
-definePageMeta({ layout: 'app' })
+definePageMeta({ layout: 'app', publicPage: true })
 
 const route = useRoute()
 const contractorId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
@@ -45,10 +45,34 @@ const locationLabel = computed(() => (contractor.value ? formatLocation(contract
 // (возможно пустой), но на всякий случай не считаем null "есть работы".
 const viewingPortfolioItem = ref<{ imageUrl: string, title: string, description: string } | null>(null)
 
-useHead({ title: computed(() => t('contractorProfile.title')) })
+// SSR (публичная страница, см. nuxt.config routeRules): профиль грузится
+// на сервере, чтобы HTML и превью ссылки уже содержали мастера. В браузере
+// при hydration этой же страницы данные берутся из payload, без второго
+// запроса; при обычном переходе внутри сайта — грузятся как раньше.
+const nuxtApp = useNuxtApp()
+const ssrLoadedId = useState<string | null>('public-contractor-ssr-id', () => null)
+if (import.meta.server) {
+  await fetchContractor(contractorId.value)
+  if (!error.value) ssrLoadedId.value = contractorId.value
+  // Несуществующий мастер или неверный id (backend: 400) — настоящий 404
+  // для поисковиков; на странице всё как раньше.
+  if (contractor.value === null || error.value?.status === 400) {
+    const event = useRequestEvent()
+    if (event) setResponseStatus(event, 404)
+  }
+}
+const hydratedFromServer = nuxtApp.isHydrating && ssrLoadedId.value === contractorId.value
+
+usePageSeo({
+  title: () => (contractor.value ? contractorSeo(contractor.value, t, locale.value).title : t('contractorProfile.title')),
+  description: () => (contractor.value ? contractorSeo(contractor.value, t, locale.value).description : t('seo.howItWorksDescription')),
+  image: () => (contractor.value ? contractorSeo(contractor.value, t, locale.value).image : null),
+  type: 'profile',
+})
 
 onMounted(() => {
-  void fetchContractor(contractorId.value)
+  if (!hydratedFromServer) void fetchContractor(contractorId.value)
+  ssrLoadedId.value = null
   if (isAuthenticated.value && myProfile.value === undefined) void loadContractor()
 })
 </script>
@@ -60,9 +84,9 @@ onMounted(() => {
       {{ t('marketplace.tabContractors') }}
     </NuxtLink>
 
-    <h1 class="text-h1 public-contractor-page__title">
+    <p class="text-h1 public-contractor-page__title">
       {{ t('contractorProfile.title') }}
-    </h1>
+    </p>
 
     <div v-if="isLoading && contractor === undefined" class="public-contractor-page__skeleton-wrap">
       <div class="public-contractor-page__skeleton public-contractor-page__skeleton--card" />
@@ -98,9 +122,10 @@ onMounted(() => {
           :size="80"
           :icon-size="32"
         />
-        <p class="public-contractor-page__name">
+        <!-- h1 — имя мастера (главный заголовок для поисковиков); вид тот же. -->
+        <h1 class="public-contractor-page__name">
           {{ contractor.name.trim() || t('contractors.fallbackName') }}
-        </p>
+        </h1>
         <p v-if="contractor.description.trim()" class="text-secondary public-contractor-page__description">
           {{ contractor.description.trim() }}
         </p>
