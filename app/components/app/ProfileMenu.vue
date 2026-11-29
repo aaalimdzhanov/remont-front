@@ -198,6 +198,17 @@ async function handleLogout() {
       </div>
 
       <NuxtLink
+        v-if="!isAdmin"
+        to="/notifications"
+        class="profile-menu__link"
+        role="menuitem"
+        @click="close"
+      >
+        <UiIcon name="bell" :size="16" />
+        {{ t('navigation.notifications') }}
+      </NuxtLink>
+
+      <NuxtLink
         :to="{ path: '/auth/change-password', query: { redirect: route.fullPath } }"
         class="profile-menu__link"
         role="menuitem"

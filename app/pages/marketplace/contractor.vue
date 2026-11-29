@@ -335,6 +335,9 @@ async function handleConfirmDeletePhoto() {
         </form>
       </section>
 
+      <!-- Мастеру важнее всего узнавать о новых заявках сразу. -->
+      <AppTelegramConnectCard v-if="contractor" />
+
       <section v-if="contractor" class="contractor-page__services">
         <div class="contractor-page__services-header">
           <h2 class="text-h3">

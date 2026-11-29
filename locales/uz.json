@@ -142,7 +142,8 @@
     "backToProjects": "Loyihalar",
     "backToMarketplace": "Arizalar birjasi",
     "admin": "Admin panel",
-    "changePassword": "Parolni o‘zgartirish"
+    "changePassword": "Parolni o‘zgartirish",
+    "notifications": "Xabarnomalar"
   },
   "footer": {
     "publicTitle": "Navigatsiya",
@@ -1497,5 +1498,17 @@
     "registerConsent": "Men {terms} va {privacy}ni qabul qilaman",
     "termsLink": "foydalanuvchi kelishuvi",
     "privacyLink": "maxfiylik siyosati"
+  },
+  "telegram": {
+    "pageTitle": "Xabarnomalar",
+    "title": "Telegramda xabarnomalar",
+    "description": "Xizmatlaringiz bo'yicha yangi arizalar, arizalaringizga takliflar va tanlangan takliflar haqida darhol bilish uchun Telegramni ulang.",
+    "connect": "Telegramni ulash",
+    "waiting": "Telegramda «Start» («Boshlash») tugmasini bosing — holat o'zi yangilanadi.",
+    "linked": "Telegram ulangan.",
+    "linkedAs": "Telegram ulangan: {'@'}{username}.",
+    "disconnect": "O'chirish",
+    "error": "Bo'lmadi. Qayta urinib ko'ring.",
+    "whatYouGet": "Usta o'z shahridagi ish turlari bo'yicha yangi arizalarni va mijoz uning taklifini tanlagani haqida xabar oladi. Mijoz — arizalariga yangi takliflarni."
   }
 }
