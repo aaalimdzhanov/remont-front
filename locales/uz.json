@@ -1510,5 +1510,12 @@
     "disconnect": "O'chirish",
     "error": "Bo'lmadi. Qayta urinib ko'ring.",
     "whatYouGet": "Usta o'z shahridagi ish turlari bo'yicha yangi arizalarni va mijoz uning taklifini tanlagani haqida xabar oladi. Mijoz — arizalariga yangi takliflarni."
+  },
+  "seo": {
+    "termsDescription": "Ishonchli Usta foydalanuvchi kelishuvi: ta'mirlash ustalarini topish va ta'mir narxini hisoblash xizmatidan foydalanish qoidalari.",
+    "privacyDescription": "Ishonchli Usta maxfiylik siyosati: qaysi ma'lumotlarni yig'amiz, nima uchun va ularni qanday himoya qilamiz.",
+    "howItWorksDescription": "Ishonchli Usta qanday ishlaydi: ta'mir narxini hisoblang, ariza joylang va sharhlar hamda narx bo'yicha ishonchli ustani tanlang.",
+    "helpDescription": "Ishonchli Usta yordami: arizalar, ustalar takliflari, buyurtmalar va sharhlar bo'yicha ko'p beriladigan savollarga javoblar.",
+    "contactsDescription": "Ishonchli Usta kontaktlari: ta'mirlash ustalarini topish xizmatining qo'llab-quvvatlash xizmati bilan qanday bog'lanish mumkin."
   }
 }

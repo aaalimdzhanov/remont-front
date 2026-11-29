@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // «Контакты»: почта поддержки и владелец сервиса (useSiteInfo — из
 // настроек выкатки). Пустая почта показывается заглушкой, без ссылки.
-definePageMeta({ layout: 'app' })
+definePageMeta({ layout: 'app', publicPage: true })
 
 const { t } = useI18n()
 const { values, supportEmail } = useSiteInfo()
 
-useHead({ title: computed(() => t('siteInfo.contactsTitle')) })
+usePageSeo({ title: () => t('siteInfo.contactsTitle'), description: () => t('seo.contactsDescription') })
 </script>
 
 <template>

@@ -8,7 +8,17 @@ import { titleWithCount } from '~/utils/activity'
 // refresh+/me ещё не отработали. initialize() сам по себе idempotent —
 // если middleware уже его вызвал, здесь просто переиспользуется тот же промис.
 const { isInitialized, isAuthenticated, initialize } = useAuth()
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const route = useRoute()
+
+// <html lang> — язык страницы для поисковиков и экранных дикторов.
+useHead({ htmlAttrs: { lang: locale } })
+
+// Публичные страницы с SSR (definePageMeta({ publicPage: true })) видны
+// сразу, не дожидаясь восстановления сессии: их текст одинаков для всех, и
+// поисковик/превью ссылки должны получить его в HTML, а не заставку.
+// Что на них зависит от входа (меню профиля, кнопки), обновится само.
+const showContent = computed(() => isInitialized.value || route.meta.publicPage === true)
 
 onMounted(() => {
   void initialize()
@@ -47,10 +57,10 @@ useHead({
          Vue явно предупреждает "directives will not function as intended".
          Поэтому <NuxtPage> всегда смонтирован без единой директивы на нём,
          а видимость переключается на обычном div-контейнере вокруг него. -->
-    <div v-show="!isInitialized" class="app-splash">
+    <div v-show="!showContent" class="app-splash">
       {{ t('common.loading') }}
     </div>
-    <div v-show="isInitialized">
+    <div v-show="showContent">
       <NuxtLayout>
         <NuxtPage />
       </NuxtLayout>

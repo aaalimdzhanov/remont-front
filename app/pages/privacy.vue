@@ -2,11 +2,13 @@
 // Текст — content/legal.ts, реквизиты подставляет useSiteInfo().
 import { LEGAL_UPDATED, PRIVACY } from '~/content/legal'
 
-definePageMeta({ layout: 'app' })
+definePageMeta({ layout: 'app', publicPage: true })
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const { fill } = useSiteInfo()
 const doc = computed(() => fill(PRIVACY[locale.value === 'uz' ? 'uz' : 'ru']))
+
+usePageSeo({ title: () => doc.value.title, description: () => t('seo.privacyDescription') })
 </script>
 
 <template>

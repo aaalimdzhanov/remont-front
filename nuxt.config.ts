@@ -26,6 +26,9 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: 'ishonchliusta',
+      meta: [
+        { property: 'og:site_name', content: 'Ishonchli Usta' },
+      ],
       // %s подставляется из useHead({ title }) конкретной страницы — единая
       // точка суффикса бренда вместо "— ishonchliusta" в конце каждого title.
       titleTemplate: '%s — ishonchliusta',
@@ -50,6 +53,9 @@ export default defineNuxtConfig({
       // useSiteInfo.ts). Задаются при выкатке: NUXT_PUBLIC_OPERATOR_NAME,
       // NUXT_PUBLIC_OPERATOR_DETAILS, NUXT_PUBLIC_SUPPORT_EMAIL. Пустые —
       // на страницах видна заметная заглушка «[…]».
+      // Адрес сайта для SEO: canonical, превью ссылок (og:url/og:image),
+      // sitemap. NUXT_PUBLIC_SITE_URL, без «/» в конце.
+      siteUrl: 'http://localhost:3000',
       operatorName: '',
       operatorDetails: '',
       supportEmail: '',
@@ -64,6 +70,9 @@ export default defineNuxtConfig({
   // JS-редиректил на /auth/login поверх уже отрисованного DOM). ssr:false
   // именно для этих routes — самый простой способ убрать причину, не отключая
   // SSR для всего приложения и не добавляя cookie-forwarding.
+  // Публичные информационные страницы (/terms, /privacy, /how-it-works,
+  // /help, /contacts) — с SSR: их HTML нужен поисковикам и превью ссылок
+  // (см. composables/usePageSeo.ts, definePageMeta publicPage в app.vue).
   routeRules: {
     '/': { ssr: false },
     '/auth/login': { ssr: false },
@@ -79,11 +88,7 @@ export default defineNuxtConfig({
     '/reviews': { ssr: false },
     '/reviews/**': { ssr: false },
     '/my-requests': { ssr: false },
-    '/terms': { ssr: false },
-    '/privacy': { ssr: false },
-    '/how-it-works': { ssr: false },
-    '/help': { ssr: false },
-    '/contacts': { ssr: false },
+    '/notifications': { ssr: false },
     '/renovation-estimate': { ssr: false },
     '/admin': { ssr: false },
     '/admin/**': { ssr: false },

@@ -3,8 +3,7 @@
 // header'ах Builder/Work Builder/auth layout (см. задание "Вынести
 // переключатель языка RU/UZ из profile dropdown в общий глобальный
 // Header"). Логика не менялась — тот же useI18n().setLocale(), что раньше
-// вызывался из ProfileMenu.vue. Persistence не менялась — app/plugins/
-// i18n-persist.client.ts слушает i18n.locale глобально (localStorage, не
+// вызывался из ProfileMenu.vue. Persistence — app/plugins/i18n-persist.ts слушает i18n.locale глобально (cookie + localStorage, не
 // завязан на auth) — здесь ничего дополнительно не делается, второй
 // state/storage не заводится.
 //
