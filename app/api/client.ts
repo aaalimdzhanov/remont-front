@@ -319,6 +319,8 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
   }
 
   async function attempt(): Promise<T> {
+    // «as T»: path — адрес Go API, а не внутренний маршрут Nuxt (server/);
+    // типизация внутренних маршрутов к нему не относится.
     return await $fetch<T>(path, {
       baseURL,
       method: options.method ?? 'GET',
@@ -326,7 +328,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
       signal: options.signal,
       credentials: 'include',
       headers: buildHeaders(),
-    })
+    }) as T
   }
 
   try {
