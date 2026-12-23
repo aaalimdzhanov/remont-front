@@ -29,13 +29,6 @@ const code = ref('')
 const codeSentAt = ref(0)
 const codeCooldown = ref(RESEND_COOLDOWN_SECONDS)
 
-function normalizePhone(raw: string): string {
-  // То же лёгкое форматирование-стрипание, что и backend делает сам перед
-  // валидацией (NormalizePhone в user/phone.go) — не пытаемся сами
-  // валидировать E.164, только убираем то, что человек обычно печатает.
-  return raw.trim().replace(/[\s\-().]/g, '')
-}
-
 function remainingCooldown(): number {
   const elapsed = Math.floor((Date.now() - codeSentAt.value) / 1000)
   return Math.max(0, RESEND_COOLDOWN_SECONDS - elapsed)

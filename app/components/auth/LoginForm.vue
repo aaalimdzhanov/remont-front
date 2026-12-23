@@ -10,6 +10,12 @@ const emit = defineEmits<{ submit: [phone: string, password: string] }>()
 const { t } = useI18n()
 
 const phone = ref('+998')
+// Автозаполнение iOS дописывает номер с кодом страны к уже стоящему
+// "+998": убираем дубль сразу, чтобы человек видел правильный номер.
+watch(phone, (value) => {
+  const fixed = fixDuplicatedCountryCode(value)
+  if (fixed !== value) phone.value = fixed
+})
 const password = ref('')
 const isVisible = ref(false)
 const phoneRef = ref<HTMLInputElement | null>(null)

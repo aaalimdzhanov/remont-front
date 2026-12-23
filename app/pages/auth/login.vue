@@ -14,10 +14,6 @@ const { login, isAdmin, isLoading, error, clearError } = useAuth()
 const { applyMode } = useUserMode()
 const route = useRoute()
 
-function normalizePhone(raw: string): string {
-  return raw.trim().replace(/[\s\-().]/g, '')
-}
-
 async function handleSubmit(rawPhone: string, password: string) {
   const ok = await login(normalizePhone(rawPhone), password)
   // ?redirect= — см. задание "Public Marketplace v1", секция AUTH GATE:
