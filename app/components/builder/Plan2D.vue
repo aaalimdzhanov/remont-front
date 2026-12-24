@@ -543,12 +543,29 @@ interface OpeningDragState {
   wallId: string
   pointerId: number
   grabOffset: number
+  startClientX: number
+  startClientY: number
+  moved: boolean
 }
 
 const openingDrag = ref<OpeningDragState | null>(null)
 
-function onOpeningPointerDown(event: PointerEvent, wall: Wall, opening: Opening) {
+// Как у комнаты: после перетаскивания click не должен выделять проём
+// (на телефоне выделение открывает панель свойств поверх плана).
+let suppressNextOpeningClick = false
+
+function onOpeningClick(opening: Opening) {
+  if (suppressNextOpeningClick) {
+    suppressNextOpeningClick = false
+    return
+  }
   selectOpening(opening.id)
+}
+
+function onOpeningPointerDown(event: PointerEvent, wall: Wall, opening: Opening) {
+  // На телефоне выделяем только тапом (см. onRoomPointerDown): иначе панель
+  // свойств сразу закрывает план и тащить проём некуда.
+  if (!propertiesAreSheet()) selectOpening(opening.id)
   const pos = screenToMeters(event.clientX, event.clientY)
   const projection = projectPointOntoWall(wall, pos)
   openingDrag.value = {
@@ -556,6 +573,9 @@ function onOpeningPointerDown(event: PointerEvent, wall: Wall, opening: Opening)
     wallId: wall.id,
     pointerId: event.pointerId,
     grabOffset: projection - opening.position.offset,
+    startClientX: event.clientX,
+    startClientY: event.clientY,
+    moved: false,
   }
   // Один history entry на весь drag — см. комментарий в onRoomPointerDown.
   beginHistoryBatch()
@@ -569,6 +589,12 @@ function onOpeningPointerMove(event: PointerEvent) {
   if (!openingDrag.value || openingDrag.value.pointerId !== event.pointerId) return
   const wall = building.value.walls.find(w => w.id === openingDrag.value?.wallId)
   if (!wall) return
+  if (!openingDrag.value.moved) {
+    const dx = event.clientX - openingDrag.value.startClientX
+    const dy = event.clientY - openingDrag.value.startClientY
+    if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return
+    openingDrag.value.moved = true
+  }
   const pos = screenToMeters(event.clientX, event.clientY)
   cursorPosition.value = pos
   const projection = projectPointOntoWall(wall, pos)
@@ -576,9 +602,24 @@ function onOpeningPointerMove(event: PointerEvent) {
 }
 
 function onOpeningPointerUp(event: PointerEvent) {
+  finishOpeningDrag(event, true)
+}
+
+// pointercancel (система забрала жест) — закрыть batch истории, иначе он
+// остался бы открытым до следующего перетаскивания.
+function onOpeningPointerCancel(event: PointerEvent) {
+  finishOpeningDrag(event, false)
+}
+
+function finishOpeningDrag(event: PointerEvent, isRelease: boolean) {
   if (!openingDrag.value || openingDrag.value.pointerId !== event.pointerId) return
   const opening = building.value.openings.find(o => o.id === openingDrag.value?.openingId)
-  if (opening) {
+  suppressNextOpeningClick = openingDrag.value.moved
+  if (suppressNextOpeningClick) setTimeout(() => { suppressNextOpeningClick = false }, 400)
+  if (!openingDrag.value.moved) {
+    // Тап без сдвига — выбрать проём; позицию не трогаем (без snap).
+    if (isRelease && opening) selectOpening(opening.id)
+  } else if (opening) {
     moveOpening(opening.id, snapToGrid(opening.position.offset))
   }
   openingDrag.value = null
@@ -806,12 +847,6 @@ const roomDrawDimensionSpecs = computed<DimensionSpec[]>(() => {
                   'plan2d__opening--conflict': isOpeningIntersecting(opening.id),
                 },
               ]"
-              @pointerdown.stop="onOpeningPointerDown($event, wall, opening)"
-              @pointermove.stop="onOpeningPointerMove"
-              @pointerup.stop="onOpeningPointerUp"
-              @pointerenter="hoveredOpeningId = opening.id"
-              @pointerleave="hoveredOpeningId = null"
-              @click.stop="selectOpening(opening.id)"
             />
             <template v-if="opening.type === 'door'">
               <line
@@ -832,6 +867,51 @@ const roomDrawDimensionSpecs = computed<DimensionSpec[]>(() => {
               class="plan2d__window-glazing"
             />
           </g>
+        </template>
+      </g>
+
+      <!-- Зоны касания. Проём и стена на плане тоньше пальца: тап мимо
+           попадал в комнату и открывал её свойства. Поверх всего лежат
+           прозрачные прямоугольники того же размера с широкой обводкой
+           (vector-effect: ширина в пикселях экрана при любом zoom).
+           Стены — только в режиме "поставить дверь/окно". -->
+      <g v-if="pendingOpeningType" class="plan2d__hits">
+        <template v-for="wall in building.walls" :key="`wall-hits-${wall.id}`">
+          <rect
+            v-for="(segment, index) in wallSolidSegments(wall)"
+            :key="`${wall.id}-hit-${index}`"
+            :x="segment.x"
+            :y="segment.y"
+            :width="segment.width"
+            :height="segment.height"
+            class="plan2d__hit plan2d__hit--wall"
+            @pointerenter="hoveredWallId = wall.id"
+            @pointerleave="hoveredWallId = null"
+            @pointerdown.stop
+            @pointerup.stop
+            @click.stop="onWallClick(wall)"
+          />
+        </template>
+      </g>
+      <g v-else-if="!roomDrawActive" class="plan2d__hits">
+        <template v-for="wall in building.walls" :key="`opening-hits-${wall.id}`">
+          <rect
+            v-for="opening in openingsOnWall(wall.id)"
+            :key="`${opening.id}-hit`"
+            :data-opening-hit-id="opening.id"
+            :x="openingRect(wall, opening).x"
+            :y="openingRect(wall, opening).y"
+            :width="openingRect(wall, opening).width"
+            :height="openingRect(wall, opening).height"
+            class="plan2d__hit plan2d__hit--opening"
+            @pointerdown.stop="onOpeningPointerDown($event, wall, opening)"
+            @pointermove.stop="onOpeningPointerMove"
+            @pointerup.stop="onOpeningPointerUp"
+            @pointercancel.stop="onOpeningPointerCancel"
+            @pointerenter="hoveredOpeningId = opening.id"
+            @pointerleave="hoveredOpeningId = null"
+            @click.stop="onOpeningClick(opening)"
+          />
         </template>
       </g>
 
@@ -1109,12 +1189,45 @@ const roomDrawDimensionSpecs = computed<DimensionSpec[]>(() => {
 }
 
 .plan2d__opening {
-  cursor: grab;
+  /* Касания принимает .plan2d__hit--opening поверх. */
+  pointer-events: none;
   stroke-width: 1;
 }
 
-.plan2d__opening:active {
+.plan2d__opening-group {
+  pointer-events: none;
+}
+
+.plan2d__hit {
+  fill: transparent;
+  stroke: transparent;
+  vector-effect: non-scaling-stroke;
+  /* pointer-events: all — ловит и прозрачную заливку, и обводку. */
+  pointer-events: all;
+}
+
+.plan2d__hit--opening {
+  stroke-width: 24px;
+  cursor: grab;
+}
+
+.plan2d__hit--opening:active {
   cursor: grabbing;
+}
+
+.plan2d__hit--wall {
+  stroke-width: 20px;
+  cursor: crosshair;
+}
+
+@media (pointer: coarse) {
+  .plan2d__hit--opening {
+    stroke-width: 36px;
+  }
+
+  .plan2d__hit--wall {
+    stroke-width: 32px;
+  }
 }
 
 .plan2d__opening--door {
