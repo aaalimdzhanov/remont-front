@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { maskPhone } from '~/utils/phone'
+import { fixDuplicatedCountryCode, maskPhone, normalizePhone } from '~/utils/phone'
 
 describe('maskPhone', () => {
   it('masks the middle of a phone number, keeping country code and last digits visible', () => {
@@ -9,5 +9,19 @@ describe('maskPhone', () => {
   it('returns short/empty input unchanged rather than throwing', () => {
     expect(maskPhone('')).toBe('')
     expect(maskPhone('+998')).toBe('+998')
+  })
+})
+
+describe('fixDuplicatedCountryCode / normalizePhone', () => {
+  it('collapses the country code added twice by iOS autofill', () => {
+    expect(fixDuplicatedCountryCode('+998998909996019')).toBe('+998909996019')
+    expect(fixDuplicatedCountryCode('+998+998 90 999 60 19')).toBe('+998909996019')
+    expect(normalizePhone('+998 +998 (90) 999-60-19')).toBe('+998909996019')
+  })
+
+  it('keeps normal and partial numbers as typed', () => {
+    expect(fixDuplicatedCountryCode('+998')).toBe('+998')
+    expect(fixDuplicatedCountryCode('+998 90 999')).toBe('+998 90 999')
+    expect(normalizePhone(' +998 90 999-60-19 ')).toBe('+998909996019')
   })
 })

@@ -460,3 +460,15 @@ img {
 .status-dot--neutral { color: var(--color-text-muted); }
 .status-dot--warning { color: var(--color-warning); }
 .status-dot--error { color: var(--color-error); }
+
+/* iOS Safari приближает страницу при фокусе на поле со шрифтом меньше
+   16px и сам обратно не отдаляет: края страницы уходят за экран, приходится
+   сводить двумя пальцами. На сенсорных экранах поля всегда 16px.
+   !important — перебить scoped-стили компонентов (.x[data-v]) одним правилом. */
+@media (hover: none) and (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
