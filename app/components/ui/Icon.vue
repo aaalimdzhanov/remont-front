@@ -5,7 +5,7 @@
 type IconName =
   | 'select' | 'wall' | 'door' | 'window' | 'room' | 'dimension'
   | 'grid-2d' | 'cube-3d' | 'chevron-left' | 'close' | 'trash'
-  | 'logout' | 'plus' | 'check' | 'alert' | 'more'
+  | 'logout' | 'plus' | 'minus' | 'check' | 'alert' | 'more'
   | 'search' | 'edit' | 'user' | 'sort'
   | 'layers' | 'ceiling' | 'bolt' | 'faucet' | 'hammer' | 'roller' | 'grid' | 'refresh'
   | 'folder' | 'list' | 'fit' | 'store' | 'coins' | 'home' | 'star' | 'pin'
@@ -36,6 +36,7 @@ const paths: Record<IconName, string> = {
   trash: 'M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-8 0v12a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V7',
   logout: 'M9 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h4M15 16l4-4-4-4M19 12H8',
   plus: 'M12 4v16M4 12h16',
+  minus: 'M4 12h16',
   check: 'M4 12l5 5L20 6',
   alert: 'M12 3l9 16H3l9-16z M12 10v4 M12 17h.01',
   more: 'M5 12h.01M12 12h.01M19 12h.01',

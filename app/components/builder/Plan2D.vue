@@ -177,13 +177,13 @@ function onRoomPointerMove(event: PointerEvent) {
 }
 
 function onRoomPointerUp(event: PointerEvent) {
-  finishRoomDrag(event, true)
+  finishRoomDrag(event.pointerId, true)
 }
 
 // Система прервала касание (второй палец, жест браузера): перемещение,
 // если было, сохраняем, но выделение тапом не делаем.
 function onRoomPointerCancel(event: PointerEvent) {
-  finishRoomDrag(event, false)
+  finishRoomDrag(event.pointerId, false)
 }
 
 // После перетаскивания браузер (особенно на телефоне) может прислать ещё и
@@ -199,8 +199,8 @@ function onRoomClick(room: Room) {
   selectRoom(room.id)
 }
 
-function finishRoomDrag(event: PointerEvent, isRelease: boolean) {
-  if (!drag.value || drag.value.pointerId !== event.pointerId) return
+function finishRoomDrag(pointerId: number, isRelease: boolean) {
+  if (!drag.value || drag.value.pointerId !== pointerId) return
   const room = building.value.rooms.find(r => r.id === drag.value?.roomId)
   suppressNextRoomClick = drag.value.moved
   // click приходит сразу после pointerup; если не пришёл (cancel, другой
@@ -423,6 +423,145 @@ function onWheel(event: WheelEvent) {
   panY.value = anchorY - fracY * newVh
 }
 
+// ---- Масштаб пальцами (телефон) ----
+// touch-action: none на SVG отключает браузерный pinch (иначе не тащились бы
+// комнаты), поэтому два пальца обрабатываем сами. Слушатели в capture-фазе
+// на самом <svg>: они видят касания раньше комнат/проёмов/фона и при двух
+// пальцах гасят их обработчики (stopPropagation), даже если первый палец
+// уже захвачен комнатой через setPointerCapture.
+const MIN_ZOOM = 0.25
+const MAX_ZOOM = 4
+
+const touchPoints = new Map<number, { x: number, y: number }>()
+
+interface PinchState {
+  startDistance: number
+  startZoom: number
+  // Точка плана (единицы viewBox) под серединой между пальцами в начале
+  // жеста: она остаётся под пальцами, как в картах.
+  anchorX: number
+  anchorY: number
+}
+
+const pinch = ref<PinchState | null>(null)
+
+// Масштаб экрана (px на единицу viewBox) и отступы при preserveAspectRatio
+// "xMidYMid meet": план вписан по более тесной стороне и отцентрирован.
+// Отношение сторон viewBox от zoom не зависит, поэтому отступы постоянны.
+function viewportMapping(zoomValue: number) {
+  const svg = svgEl.value
+  if (!svg) return null
+  const rect = svg.getBoundingClientRect()
+  if (rect.width === 0 || rect.height === 0) return null
+  const fit = Math.min(rect.width / svgWidth.value, rect.height / svgHeight.value)
+  const scale = fit * zoomValue
+  return {
+    scale,
+    left: rect.left + (rect.width - svgWidth.value * fit) / 2,
+    top: rect.top + (rect.height - svgHeight.value * fit) / 2,
+  }
+}
+
+// Меняет zoom так, чтобы точка плана (anchorX/Y) оказалась под точкой
+// экрана (clientX/Y).
+function zoomAt(newZoom: number, anchorX: number, anchorY: number, clientX: number, clientY: number) {
+  const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, newZoom))
+  const m = viewportMapping(z)
+  if (!m) return
+  zoom.value = z
+  panX.value = anchorX - (clientX - m.left) / m.scale
+  panY.value = anchorY - (clientY - m.top) / m.scale
+}
+
+function clientToViewBox(clientX: number, clientY: number) {
+  const m = viewportMapping(zoom.value)
+  if (!m) return null
+  return { x: panX.value + (clientX - m.left) / m.scale, y: panY.value + (clientY - m.top) / m.scale }
+}
+
+function pinchMetrics() {
+  const [a, b] = [...touchPoints.values()]
+  if (!a || !b) return null
+  return {
+    distance: Math.hypot(a.x - b.x, a.y - b.y),
+    midX: (a.x + b.x) / 2,
+    midY: (a.y + b.y) / 2,
+  }
+}
+
+// Второй палец лёг — всё, что начал первый, прекращается: перетаскивание
+// комнаты/проёма завершается (если успело сдвинуться — как обычно, со
+// snap), панорама и рисование помещения отменяются.
+function cancelSingleFingerGestures() {
+  if (drag.value) finishRoomDrag(drag.value.pointerId, false)
+  if (openingDrag.value) finishOpeningDrag(openingDrag.value.pointerId, false)
+  pan.value = null
+  roomDraw.value = null
+  // Отпускание пальцев не должно потом засчитаться тапом по комнате/проёму.
+  suppressNextRoomClick = true
+  suppressNextOpeningClick = true
+  setTimeout(() => {
+    suppressNextRoomClick = false
+    suppressNextOpeningClick = false
+  }, 400)
+}
+
+function startPinch() {
+  const metrics = pinchMetrics()
+  if (!metrics || metrics.distance < 1) return
+  const anchor = clientToViewBox(metrics.midX, metrics.midY)
+  if (!anchor) return
+  pinch.value = { startDistance: metrics.distance, startZoom: zoom.value, anchorX: anchor.x, anchorY: anchor.y }
+}
+
+function onTouchPointerDownCapture(event: PointerEvent) {
+  if (event.pointerType !== 'touch') return
+  touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY })
+  if (touchPoints.size === 2) {
+    cancelSingleFingerGestures()
+    startPinch()
+  }
+  if (touchPoints.size >= 2) event.stopPropagation()
+}
+
+function onTouchPointerMoveCapture(event: PointerEvent) {
+  if (event.pointerType !== 'touch' || !touchPoints.has(event.pointerId)) return
+  touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY })
+  if (!pinch.value) return
+  event.stopPropagation()
+  const metrics = pinchMetrics()
+  if (!metrics) return
+  // Сдвиг середины между пальцами двигает план, расстояние — масштаб.
+  zoomAt(
+    pinch.value.startZoom * (metrics.distance / pinch.value.startDistance),
+    pinch.value.anchorX,
+    pinch.value.anchorY,
+    metrics.midX,
+    metrics.midY,
+  )
+}
+
+function onTouchPointerEndCapture(event: PointerEvent) {
+  if (event.pointerType !== 'touch' || !touchPoints.has(event.pointerId)) return
+  touchPoints.delete(event.pointerId)
+  if (!pinch.value) return
+  // Пока жест не закончен полностью, оставшийся палец ничего не начинает.
+  event.stopPropagation()
+  if (touchPoints.size < 2) pinch.value = null
+}
+
+// Кнопки +/− на телефоне: масштаб к центру видимой области плана.
+function zoomByButton(factor: number) {
+  const svg = svgEl.value
+  if (!svg) return
+  const rect = svg.getBoundingClientRect()
+  const cx = rect.left + rect.width / 2
+  const cy = rect.top + rect.height / 2
+  const anchor = clientToViewBox(cx, cy)
+  if (!anchor) return
+  zoomAt(zoom.value * factor, anchor.x, anchor.y, cx, cy)
+}
+
 // Клик по стене: в режиме «+ Дверь»/«+ Окно» создаёт проём прямо на ней,
 // иначе — обычное выделение стены.
 function onWallClick(wall: Wall) {
@@ -602,17 +741,17 @@ function onOpeningPointerMove(event: PointerEvent) {
 }
 
 function onOpeningPointerUp(event: PointerEvent) {
-  finishOpeningDrag(event, true)
+  finishOpeningDrag(event.pointerId, true)
 }
 
 // pointercancel (система забрала жест) — закрыть batch истории, иначе он
 // остался бы открытым до следующего перетаскивания.
 function onOpeningPointerCancel(event: PointerEvent) {
-  finishOpeningDrag(event, false)
+  finishOpeningDrag(event.pointerId, false)
 }
 
-function finishOpeningDrag(event: PointerEvent, isRelease: boolean) {
-  if (!openingDrag.value || openingDrag.value.pointerId !== event.pointerId) return
+function finishOpeningDrag(pointerId: number, isRelease: boolean) {
+  if (!openingDrag.value || openingDrag.value.pointerId !== pointerId) return
   const opening = building.value.openings.find(o => o.id === openingDrag.value?.openingId)
   suppressNextOpeningClick = openingDrag.value.moved
   if (suppressNextOpeningClick) setTimeout(() => { suppressNextOpeningClick = false }, 400)
@@ -732,6 +871,10 @@ const roomDrawDimensionSpecs = computed<DimensionSpec[]>(() => {
       preserveAspectRatio="xMidYMid meet"
       class="plan2d__svg"
       :class="{ 'plan2d__svg--drawing': roomDrawActive }"
+      @pointerdown.capture="onTouchPointerDownCapture"
+      @pointermove.capture="onTouchPointerMoveCapture"
+      @pointerup.capture="onTouchPointerEndCapture"
+      @pointercancel.capture="onTouchPointerEndCapture"
       @pointerdown="onBackgroundPointerDown"
       @pointermove="onBackgroundPointerMove"
       @pointerup="onBackgroundPointerUp"
@@ -987,9 +1130,17 @@ const roomDrawDimensionSpecs = computed<DimensionSpec[]>(() => {
          UX reference). Zoom in/out на mobile выполняется жестом (pinch/wheel
          уже поддержан существующим onWheel), отдельные +/- кнопки для этого
          на маленьком экране не нужны. -->
-    <button type="button" class="plan2d__fit-btn" :aria-label="t('builder.fitAriaLabel')" @click="requestFit">
-      <UiIcon name="fit" :size="20" />
-    </button>
+    <div class="plan2d__view-controls">
+      <button type="button" class="plan2d__fit-btn" :aria-label="t('builder.zoomInAriaLabel')" @click="zoomByButton(1.3)">
+        <UiIcon name="plus" :size="20" />
+      </button>
+      <button type="button" class="plan2d__fit-btn" :aria-label="t('builder.zoomOutAriaLabel')" @click="zoomByButton(1 / 1.3)">
+        <UiIcon name="minus" :size="20" />
+      </button>
+      <button type="button" class="plan2d__fit-btn" :aria-label="t('builder.fitAriaLabel')" @click="requestFit">
+        <UiIcon name="fit" :size="20" />
+      </button>
+    </div>
   </div>
 </template>
 
@@ -1006,7 +1157,7 @@ const roomDrawDimensionSpecs = computed<DimensionSpec[]>(() => {
   min-height: 320px;
 }
 
-.plan2d__fit-btn {
+.plan2d__view-controls {
   display: none;
 }
 
@@ -1045,13 +1196,20 @@ const roomDrawDimensionSpecs = computed<DimensionSpec[]>(() => {
     max-width: 100%;
   }
 
+  /* Столбик кнопок + / − / «вписать» в правом нижнем углу плана. */
+  .plan2d__view-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    position: absolute;
+    right: var(--space-4);
+    bottom: var(--space-4);
+  }
+
   .plan2d__fit-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    position: absolute;
-    right: var(--space-4);
-    bottom: var(--space-4);
     width: 44px;
     height: 44px;
     border: 1px solid var(--color-border);
