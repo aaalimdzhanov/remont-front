@@ -13,6 +13,11 @@ const { t } = useI18n()
 const name = ref('')
 const description = ref('')
 const phone = ref('+998')
+// Чистим ввод сразу: без букв, без дубля "+998" от автозаполнения iOS.
+watch(phone, (value) => {
+  const cleaned = cleanPhoneInput(value)
+  if (cleaned !== value) phone.value = cleaned
+})
 
 watch(() => props.open, (isOpen) => {
   if (isOpen) {

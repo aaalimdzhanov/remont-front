@@ -12,11 +12,10 @@ const displayLabel = computed(() => props.label ?? t('auth.phoneLabel'))
 const emit = defineEmits<{ submit: [phone: string] }>()
 
 const phone = ref('+998')
-// Автозаполнение iOS дописывает номер с кодом страны к уже стоящему
-// "+998": убираем дубль сразу, чтобы человек видел правильный номер.
+// Чистим ввод сразу: без букв, без дубля "+998" от автозаполнения iOS.
 watch(phone, (value) => {
-  const fixed = fixDuplicatedCountryCode(value)
-  if (fixed !== value) phone.value = fixed
+  const cleaned = cleanPhoneInput(value)
+  if (cleaned !== value) phone.value = cleaned
 })
 const inputRef = ref<HTMLInputElement | null>(null)
 

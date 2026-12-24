@@ -21,6 +21,15 @@ export function fixDuplicatedCountryCode(raw: string): string {
   return raw
 }
 
+// Что человек может оставить в поле телефона: цифры, пробелы, - ( ) и
+// один "+" в начале. Буквы и прочее выкидываем сразу при вводе; плюс
+// схлопываем дубль кода страны от автозаполнения.
+export function cleanPhoneInput(raw: string): string {
+  const plus = raw.trimStart().startsWith('+') ? '+' : ''
+  const rest = raw.replace(/[^\d\s\-()+]/g, '').replace(/\+/g, '').trimStart()
+  return fixDuplicatedCountryCode(plus + rest)
+}
+
 // Лёгкая нормализация перед отправкой: то же, что делает backend сам
 // (NormalizePhone в user/phone.go), плюс схлопывание дубля кода страны.
 // Формат E.164 проверяет только backend.
