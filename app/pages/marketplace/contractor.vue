@@ -46,6 +46,11 @@ const {
 const name = ref('')
 const description = ref('')
 const phone = ref('+998')
+// Чистим ввод сразу: без букв, без дубля "+998" от автозаполнения iOS.
+watch(phone, (value) => {
+  const cleaned = cleanPhoneInput(value)
+  if (cleaned !== value) phone.value = cleaned
+})
 // Где работает: без города мастер при выборе города в шапке главной уходит
 // в конец списка (см. utils/marketplace.ts filterContractorsByCity).
 const locationCity = ref('')
