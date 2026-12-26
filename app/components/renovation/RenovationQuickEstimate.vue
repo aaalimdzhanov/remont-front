@@ -468,8 +468,12 @@ const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverri
   margin: 0;
 }
 
+/* minmax(0, 1fr), а не неявная колонка auto: auto растёт до min-content
+   самого широкого блока (кнопка без переноса, сегменты), и на iPhone вся
+   колонка вылезала за правый край экрана. */
 .quick-estimate__body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
 
@@ -494,6 +498,7 @@ const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverri
 
 .quick-estimate__row {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -521,6 +526,7 @@ const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverri
 /* Сегментированный переключатель: крупные зоны нажатия (44px) под палец. */
 .quick-estimate__segmented {
   display: flex;
+  min-width: 0;
   padding: 3px;
   border-radius: var(--radius-input);
   background: var(--color-surface-subtle);
@@ -529,7 +535,7 @@ const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverri
 
 .quick-estimate__segment {
   flex: 1;
-  min-width: 44px;
+  min-width: 0;
   min-height: 40px;
   padding: 0 var(--space-3);
   border: none;
@@ -541,6 +547,8 @@ const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverri
   color: var(--color-text-secondary);
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
@@ -585,6 +593,7 @@ const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverri
 
 .quick-estimate__repair-option {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 2px;
   min-height: 56px;
@@ -692,6 +701,7 @@ const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverri
 
 .quick-estimate__live {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: var(--space-3);
 }
@@ -700,6 +710,7 @@ const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverri
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
   padding: var(--space-5);
   border-radius: var(--radius-card);
   background: var(--color-primary-subtle);
@@ -734,7 +745,7 @@ const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverri
 
 .quick-estimate__breakdown {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-3);
   margin: 0;
 }
@@ -751,9 +762,13 @@ const appliedOverrides = computed(() => (result.value?.breakdown ? appliedOverri
   color: var(--color-text);
 }
 
+/* .btn не переносит текст; «Продолжить свой план · 2 комнаты» на узком
+   экране длиннее кнопки — пусть переносится. */
 .quick-estimate__cta {
   width: 100%;
   min-height: 52px;
+  white-space: normal;
+  text-align: center;
   margin-top: var(--space-1);
 }
 
