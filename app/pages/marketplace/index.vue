@@ -685,7 +685,7 @@ onMounted(async () => {
   }
 
   .marketplace-page__panel {
-    padding: var(--space-4) var(--space-3);
+    padding: var(--space-5) var(--space-4);
   }
 }
 
