@@ -8,6 +8,7 @@
 // РЕАЛЬНЫЕ backend-лимиты (5MB, jpeg/png/webp — см. maxProfilePhotoBytes в
 // contractor_photo_handler.go), backend всё равно перепроверит настоящие
 // magic bytes — это только честная подсказка до отправки.
+import { compressImage } from '~/utils/imageCompress'
 import { validateContractorPhotoFile } from '~/utils/contractorPhoto'
 
 const props = defineProps<{
@@ -53,7 +54,15 @@ watch(() => props.open, (isOpen) => {
   if (isOpen) resetForm()
 })
 
-function applyFile(file: File) {
+// Фото с телефона сначала сжимаем (utils/imageCompress.ts): иначе оно
+// упирается в лимит размера. Если за время сжатия выбрали другой файл —
+// результат старого отбрасываем.
+let applyToken = 0
+
+async function applyFile(original: File) {
+  const token = ++applyToken
+  const file = await compressImage(original, { maxSide: 1024 })
+  if (token !== applyToken) return
   const validationError = validateContractorPhotoFile(file, t)
   if (validationError) {
     fileError.value = validationError
@@ -67,13 +76,13 @@ function applyFile(file: File) {
 
 function handleFileInputChange(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
-  if (file) applyFile(file)
+  if (file) void applyFile(file)
 }
 
 function handleDrop(event: DragEvent) {
   isDraggingOver.value = false
   const file = event.dataTransfer?.files?.[0]
-  if (file) applyFile(file)
+  if (file) void applyFile(file)
 }
 
 function openFilePicker() {

@@ -22,6 +22,7 @@ import { listProjectWorks } from '~/api/projectWorks'
 import { getWorkTypes } from '~/api/workCatalog'
 import type { RequestPhotoProblem, RequestPublishField } from '~/utils/requestDetails'
 import { missingForPublish, photosToUpload, requestPhotoProblem } from '~/utils/requestDetails'
+import { compressImage } from '~/utils/imageCompress'
 
 export type RequestDetailsPhase = 'loading' | 'ready' | 'not-found' | 'error'
 
@@ -170,7 +171,9 @@ export function useRequestDetails(projectId: string, workId: string) {
     photoProblems.value = []
     photoError.value = null
     const valid: File[] = []
-    for (const file of files) {
+    for (const original of files) {
+      // Фото с телефона сначала сжимаем, иначе оно больше лимита в 10 МБ.
+      const file = await compressImage(original)
       const problem = requestPhotoProblem(file)
       if (problem) photoProblems.value = [...photoProblems.value, problem]
       else valid.push(file)
