@@ -12,6 +12,7 @@
 // validatePortfolioImageFile(), те же лимиты, что реально проверяет backend
 // (не выдуманные). Backend всё равно перепроверит реальные magic bytes —
 // это только честная подсказка пользователю до отправки.
+import { compressImage } from '~/utils/imageCompress'
 import { PORTFOLIO_MAX_DESCRIPTION_LENGTH, PORTFOLIO_MAX_TITLE_LENGTH, validatePortfolioImageFile } from '~/utils/portfolio'
 
 const props = defineProps<{
@@ -61,7 +62,15 @@ watch(() => props.open, (isOpen) => {
 
 // Если пользователь выбирает другой файл — старый preview заменяется (см.
 // задание, секция IMAGE PREVIEW).
-function applyFile(file: File) {
+// Фото с телефона сначала сжимаем (utils/imageCompress.ts): иначе оно
+// упирается в лимит размера. Если за время сжатия выбрали другой файл —
+// результат старого отбрасываем.
+let applyToken = 0
+
+async function applyFile(original: File) {
+  const token = ++applyToken
+  const file = await compressImage(original)
+  if (token !== applyToken) return
   const validationError = validatePortfolioImageFile(file, t)
   if (validationError) {
     fileError.value = validationError
@@ -75,13 +84,13 @@ function applyFile(file: File) {
 
 function handleFileInputChange(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
-  if (file) applyFile(file)
+  if (file) void applyFile(file)
 }
 
 function handleDrop(event: DragEvent) {
   isDraggingOver.value = false
   const file = event.dataTransfer?.files?.[0]
-  if (file) applyFile(file)
+  if (file) void applyFile(file)
 }
 
 function openFilePicker() {
