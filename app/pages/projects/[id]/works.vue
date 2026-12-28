@@ -4,7 +4,7 @@
 // JSON грузится тем же существующим механизмом (useProjectPersistence +
 // useBuilding), что и в Builder'е — read-only здесь (страница ничего не
 // сохраняет в Building JSON, только читает rooms/площади для отображения).
-import type { ProjectWork, WorkStatus } from '~/api/types'
+import type { ProjectWork } from '~/api/types'
 import { calculateRoomArea } from '~/geometry/calculations'
 
 definePageMeta({ middleware: 'auth' })
@@ -22,12 +22,12 @@ const {
   projectWorks, projectWorksLoading, projectWorksError,
   isCreating, createError,
   isRecalculating, recalculateError,
-  statusUpdatingId, deletingId,
+  deletingId,
   selectedRoomId, selectedIsProjectLevel, selectedCategoryId, selectedWorkType,
   searchQuery,
   loadCatalog, loadProjectWorks,
   startAddWork, selectRoom, selectCategory, selectWorkType, goBack, resetFlow,
-  addWork, deleteWork, updateStatus, recalculate,
+  addWork, deleteWork, recalculate,
   cleanup: cleanupWorkBuilder,
 } = useWorkBuilder()
 const {
@@ -92,7 +92,10 @@ onMounted(async () => {
     return
   }
   phase.value = 'ready'
-  void loadProjectWorks(id).then(maybeAutoStart)
+  void loadProjectWorks(id).then(() => {
+    maybeAutoStart()
+    loadWorkRequests()
+  })
   void loadCatalog()
   void loadWorkTypeCatalog()
   // Для "Заказ · посмотреть" на закрытых заявках (см. ProjectWorkCard.vue) —
@@ -198,16 +201,25 @@ async function handleDelete(workId: string) {
   await deleteWork(projectId.value, workId)
 }
 
-async function handleStatusChange(workId: string, status: WorkStatus) {
-  await updateStatus(projectId.value, workId, status)
+// ---- Marketplace: "Найти мастера" (см. useMarketplace.ts) ----
+// Заявки всех работ грузим сразу: от них зависит главная кнопка карточки
+// (Найти мастера / Опубликовать / Отклики / Заказ).
+function loadWorkRequests() {
+  for (const work of projectWorks.value) {
+    if (workRequestCache.value[work.id] === undefined) void checkWorkRequest(projectId.value, work.id)
+  }
 }
 
-// ---- Marketplace: "Найти мастера" (см. useMarketplace.ts) ----
-// Статус заявки на работу проверяется лениво — только когда пользователь
-// реально открыл меню конкретной карточки, а не для всех работ сразу.
-function handleMenuOpened(workId: string) {
-  if (workRequestCache.value[workId] === undefined) void checkWorkRequest(projectId.value, workId)
-}
+// Новая работа после «Добавить работу» — тоже сразу узнать, есть ли заявка.
+watch(() => projectWorks.value.length, () => {
+  if (phase.value === 'ready') loadWorkRequests()
+})
+
+// Подсказка над списком, пока ни одна заявка не опубликована.
+const showFindContractorHint = computed(() => projectWorks.value.length > 0 && projectWorks.value.every((work) => {
+  const request = workRequestCache.value[work.id]
+  return request === 'none' || (typeof request === 'object' && (request.status === 'draft' || request.status === 'cancelled'))
+}))
 
 const pendingMarketplaceWork = ref<ProjectWork | null>(null)
 
@@ -321,6 +333,11 @@ function handleViewOrder(orderId: string) {
         <template v-else-if="hasWorks">
           <WorkSummary :works="projectWorks" />
 
+          <p v-if="showFindContractorHint" class="works-page__hint text-small">
+            <UiIcon name="store" :size="16" class="works-page__hint-icon" />
+            {{ t('builder.workBuilder.findContractorHint') }}
+          </p>
+
           <div v-for="group in groupedWorks" :key="group.roomId ?? '__project__'" class="works-page__group">
             <p class="text-small text-secondary works-page__group-label">
               {{ group.label }}
@@ -334,15 +351,11 @@ function handleViewOrder(orderId: string) {
                 :quantity="work.quantity"
                 :unit="work.unit"
                 :quantity-mode="work.quantityMode"
-                :status="work.status"
-                :status-updating="statusUpdatingId === work.id"
                 :deleting="deletingId === work.id"
                 :marketplace-request="workRequestCache[work.id]"
                 :publishing="requestActionId === work.id"
                 :order="resolveOrderForWork(work)"
-                @update-status="(status) => handleStatusChange(work.id, status)"
                 @delete="handleDelete(work.id)"
-                @menu-opened="handleMenuOpened(work.id)"
                 @find-contractor="handleFindContractor(work)"
                 @publish-request="handlePublishFromCard(work)"
                 @view-marketplace-request="handleViewMarketplaceRequest"
@@ -550,6 +563,23 @@ function handleViewOrder(orderId: string) {
 
 .works-page__state-icon {
   color: var(--color-text-muted);
+}
+
+.works-page__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-primary-subtle);
+  color: var(--color-text);
+}
+
+.works-page__hint-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-primary);
 }
 
 .works-page__group {
