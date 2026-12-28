@@ -87,11 +87,26 @@ interface DragState {
   startClientX: number
   startClientY: number
   moved: boolean
+  // Палец (touch): комната двигается только после удержания HOLD_TO_DRAG_MS
+  // — иначе её сдвигали случайно, листая план. 'pending' — ждём: сдвинул
+  // палец раньше — это панорама плана ('pan'), отпустил — тап; дождался —
+  // 'drag'. Мышь/перо сразу 'drag', как раньше.
+  mode: 'pending' | 'pan' | 'drag'
+  holdTimer: ReturnType<typeof setTimeout> | null
+  // Поднята удержанием пальца (не мышью).
+  lifted: boolean
+  startPanX: number
+  startPanY: number
 }
 
 // Меньше этого (px экрана) — ещё тап, а не перетаскивание: палец на
 // телефоне всегда чуть дрожит.
 const DRAG_THRESHOLD_PX = 6
+
+const HOLD_TO_DRAG_MS = 450
+
+// Комната, «поднятая» удержанием пальца — подсвечивается, пока её тащат.
+const liftedRoomId = ref<string | null>(null)
 
 // ≤640px свойства выбранного объекта открываются нижней панелью поверх
 // плана (Builder.vue). Если выделять комнату в момент касания, панель
@@ -130,14 +145,21 @@ function onRoomPointerDown(event: PointerEvent, room: Room) {
   // только тапом, см. onRoomPointerUp.
   if (!propertiesAreSheet()) selectRoom(room.id)
   const pos = screenToMeters(event.clientX, event.clientY)
+  const isTouch = event.pointerType === 'touch'
+  const pointerId = event.pointerId
   drag.value = {
     roomId: room.id,
-    pointerId: event.pointerId,
+    pointerId,
     offsetX: pos.x - room.geometry.position.x,
     offsetZ: pos.z - room.geometry.position.z,
     startClientX: event.clientX,
     startClientY: event.clientY,
     moved: false,
+    mode: isTouch ? 'pending' : 'drag',
+    holdTimer: isTouch ? setTimeout(() => liftRoom(pointerId), HOLD_TO_DRAG_MS) : null,
+    lifted: false,
+    startPanX: panX.value,
+    startPanY: panY.value,
   }
   // beginHistoryBatch/commitHistoryBatch (см. useBuilding) — весь drag-жест
   // должен стать ОДНОЙ history-записью, а не одной на каждый moveRoom()
@@ -146,10 +168,48 @@ function onRoomPointerDown(event: PointerEvent, room: Room) {
   ;(event.currentTarget as Element).setPointerCapture(event.pointerId)
 }
 
+onBeforeUnmount(() => {
+  if (drag.value?.holdTimer) clearTimeout(drag.value.holdTimer)
+})
+
+// Удержали палец на комнате — теперь её можно тащить.
+function liftRoom(pointerId: number) {
+  const state = drag.value
+  if (!state || state.pointerId !== pointerId || state.mode !== 'pending') return
+  state.holdTimer = null
+  state.mode = 'drag'
+  state.lifted = true
+  liftedRoomId.value = state.roomId
+  // Короткая вибрация — «взял». iPhone в браузере не вибрирует, там
+  // остаётся подсветка.
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(15)
+}
+
+// Палец сдвинулся до удержания — листаем план, как с пустого фона.
+function panFromRoomGesture(state: DragState, event: PointerEvent) {
+  const svg = svgEl.value
+  if (!svg) return
+  const rect = svg.getBoundingClientRect()
+  if (rect.width === 0 || rect.height === 0) return
+  panX.value = state.startPanX - (event.clientX - state.startClientX) * (viewBoxWidth.value / rect.width)
+  panY.value = state.startPanY - (event.clientY - state.startClientY) * (viewBoxHeight.value / rect.height)
+}
+
 // Во время перетаскивания комната двигается плавно (без привязки к сетке),
 // привязка к шагу 0.1 м применяется только при отпускании кнопки мыши.
 function onRoomPointerMove(event: PointerEvent) {
   if (!drag.value || drag.value.pointerId !== event.pointerId) return
+  const state = drag.value
+  if (state.mode === 'pending') {
+    if (Math.hypot(event.clientX - state.startClientX, event.clientY - state.startClientY) < DRAG_THRESHOLD_PX) return
+    if (state.holdTimer) clearTimeout(state.holdTimer)
+    state.holdTimer = null
+    state.mode = 'pan'
+  }
+  if (state.mode === 'pan') {
+    panFromRoomGesture(state, event)
+    return
+  }
   const room = building.value.rooms.find(r => r.id === drag.value?.roomId)
   if (!room || room.geometry.type !== 'rectangle') return
   if (!drag.value.moved) {
@@ -201,14 +261,20 @@ function onRoomClick(room: Room) {
 
 function finishRoomDrag(pointerId: number, isRelease: boolean) {
   if (!drag.value || drag.value.pointerId !== pointerId) return
+  const state = drag.value
+  if (state.holdTimer) clearTimeout(state.holdTimer)
+  liftedRoomId.value = null
   const room = building.value.rooms.find(r => r.id === drag.value?.roomId)
-  suppressNextRoomClick = drag.value.moved
+  // Листали план или подняли удержанием, но не сдвинули — это не тап:
+  // меню комнаты не открываем.
+  const notATap = state.mode === 'pan' || state.lifted
+  suppressNextRoomClick = drag.value.moved || notATap
   // click приходит сразу после pointerup; если не пришёл (cancel, другой
   // браузер) — флаг не должен "съесть" следующий настоящий тап.
   if (suppressNextRoomClick) setTimeout(() => { suppressNextRoomClick = false }, 400)
   if (!drag.value.moved) {
     // Тап без сдвига — выбрать комнату (на телефоне откроются свойства).
-    if (isRelease && room) selectRoom(room.id)
+    if (isRelease && room && !notATap) selectRoom(room.id)
   } else if (room && room.geometry.type === 'rectangle') {
     const maxX = Math.max(0, building.value.dimensions.width - room.geometry.width + PLAN_FREE_MARGIN)
     const maxZ = Math.max(0, building.value.dimensions.length - room.geometry.length + PLAN_FREE_MARGIN)
@@ -923,6 +989,7 @@ const roomDrawDimensionSpecs = computed<DimensionSpec[]>(() => {
               'plan2d__room-rect--selected': room.id === selectedRoomId,
               'plan2d__room-rect--hover': room.id === hoveredRoomId && room.id !== selectedRoomId,
               'plan2d__room-rect--conflict': isRoomIntersecting(room.id),
+              'plan2d__room-rect--lifted': room.id === liftedRoomId,
             }"
             @pointerdown.stop="onRoomPointerDown($event, room)"
             @pointermove.stop="onRoomPointerMove"
@@ -1270,6 +1337,15 @@ const roomDrawDimensionSpecs = computed<DimensionSpec[]>(() => {
   fill: var(--color-error-subtle);
   stroke: var(--color-error);
   stroke-width: 2.5;
+}
+
+/* Комната, поднятая удержанием пальца: тащится. */
+.plan2d__room-rect--lifted,
+.plan2d__room-rect--lifted.plan2d__room-rect--selected {
+  fill: var(--color-primary-subtle);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
 }
 
 .plan2d__svg--drawing {
