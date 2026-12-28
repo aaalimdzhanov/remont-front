@@ -258,7 +258,7 @@ function handleDelete(workId: string) {
         </div>
 
         <template v-else-if="hasWorks">
-          <WorkSummary mode="guest" :works="guestWorks" />
+          <WorkSummary :works="guestWorks" />
 
           <div v-for="group in groupedWorks" :key="group.roomId ?? '__project__'" class="works-page__group">
             <p class="text-small text-secondary works-page__group-label">
@@ -273,7 +273,7 @@ function handleDelete(workId: string) {
                 :quantity="work.quantity"
                 :unit="work.unit"
                 :quantity-mode="work.quantityMode"
-                :status-updating="false"
+                guest
                 :deleting="deletingId === work.id"
                 @delete="handleDelete(work.id)"
               />

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// Screen 6 card. Статус меняется только через backend (PATCH .../status) —
-// локально до успешного ответа НЕ меняется (см. задание, секция STATUS):
-// статус, который показывает карточка, — всегда props.status, не локальная
-// копия. ⋮-меню — тот же паттерн popover, что и ProfileMenu.vue.
-import type { MarketplaceRequest, Order, QuantityMode, WorkStatus, WorkUnit } from '~/api/types'
+// Карточка работы (Screen 6). Главное действие — кнопкой прямо на карточке,
+// по этапу: «Найти мастера» → «Опубликовать заявку» → «Отклики мастеров» →
+// «Открыть заказ». Ручных статусов работы больше нет (клиенты не понимали,
+// зачем их менять): этап берётся из заявки и заказа. Удаление — иконкой.
+import type { MarketplaceRequest, Order, QuantityMode, WorkUnit } from '~/api/types'
 
 const props = defineProps<{
   title: string
@@ -11,36 +11,19 @@ const props = defineProps<{
   quantity: number
   unit: WorkUnit
   quantityMode: QuantityMode
-  // undefined — Guest Work Builder (см. задание, секция STATUS ДЛЯ GUEST):
-  // работа без backend ProjectWork не имеет статуса вовсе, не "выдуманный"
-  // planned. Card в этом случае скрывает статус-пилюлю и весь
-  // статус/marketplace-блок меню (см. isGuestCard ниже) — authenticated
-  // вызывающая сторона всегда передаёт status, поведение там не меняется.
-  status?: WorkStatus
-  statusUpdating: boolean
   deleting: boolean
-  // undefined — ещё не проверяли (см. useMarketplace.checkWorkRequest,
-  // вызывается лениво при первом открытии меню, не для всех карточек сразу);
-  // 'none' — точно нет заявки (404); объект — есть заявка любого статуса
-  // (включая 'draft' — см. Draft → Publish v1).
+  // Guest Work Builder — у работы нет заявок, блок этапа не показываем.
+  guest?: boolean
+  // undefined — ещё грузим; 'none' — заявки нет (404); объект — заявка
+  // любого статуса.
   marketplaceRequest?: MarketplaceRequest | 'none'
-  // busy-индикатор именно для publish этой карточки (см. useMarketplace.ts
-  // requestActionId === work.id) — тот же паттерн, что statusUpdating/deleting
-  // выше, отдельным полем, а не выводится из marketplaceRequest.status.
   publishing?: boolean
-  // Заказ, созданный из этой заявки, если marketplaceRequest.status ===
-  // 'closed' — резолвится снаружи (см. pages/projects/[id]/works.vue
-  // useOrders().findOrderByRequestId), может быть null, если заявка закрыта,
-  // но заказ ещё не подгружен/не найден (честно показываем нейтральный
-  // статус вместо выдуманной ссылки, см. задание, секция MARKETPLACE
-  // REQUEST DETAIL).
+  // Заказ закрытой заявки (резолвится снаружи), null — ещё не нашёлся.
   order?: Order | null
 }>()
 
 const emit = defineEmits<{
-  'update-status': [status: WorkStatus]
-  delete: []
-  'menu-opened': []
+  'delete': []
   'find-contractor': []
   'view-marketplace-request': [requestId: string]
   'view-order': [orderId: string]
@@ -49,35 +32,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const menuOpen = ref(false)
 const confirmOpen = ref(false)
-const rootEl = ref<HTMLElement | null>(null)
-
-function toggleMenu() {
-  menuOpen.value = !menuOpen.value
-  if (menuOpen.value) emit('menu-opened')
-}
-
-function closeMenu() {
-  menuOpen.value = false
-}
-
-function onDocumentClick(event: MouseEvent) {
-  if (menuOpen.value && rootEl.value && !rootEl.value.contains(event.target as Node)) closeMenu()
-}
-
-onMounted(() => document.addEventListener('click', onDocumentClick))
-onUnmounted(() => document.removeEventListener('click', onDocumentClick))
-
-function handleStatusPick(status: WorkStatus) {
-  closeMenu()
-  if (status !== props.status) emit('update-status', status)
-}
-
-function handleDeleteRequest() {
-  closeMenu()
-  confirmOpen.value = true
-}
 
 function handleDeleteConfirm() {
   confirmOpen.value = false
@@ -86,145 +41,88 @@ function handleDeleteConfirm() {
 
 const sourceHint = computed(() => t(props.quantityMode === 'automatic' ? 'builder.workBuilder.sourceAuto' : 'builder.workBuilder.sourceManual'))
 
-// Guest-работа (нет status вообще) — скрываем весь status/marketplace-блок
-// меню, оставляя только "Удалить" (см. doc comment у status prop выше).
-const isGuestCard = computed(() => props.status === undefined)
+type Stage = 'loading' | 'none' | 'draft' | 'open' | 'order' | 'closed'
 
-// "Заявка размещена"/"Найти мастера"/"Заказ" — см. интеграцию Marketplace в
-// pages/projects/[id]/works.vue. Статус заявки проверяется лениво (только
-// при первом открытии меню конкретной карточки, см. emit('menu-opened')),
-// а не для всех работ проекта сразу при загрузке страницы.
-//
-// 'cancelled' — заявку можно разместить заново (заказ не создавался);
-// 'closed' — заказ уже создан, "Найти мастера" здесь показывать нельзя (см.
-// задание, секция MARKETPLACE REQUEST DETAIL) — вместо этого "Заказ", если
-// он уже резолвлен снаружи (props.order), иначе нейтральный статус без действия.
-// 'draft' (Draft → Publish v1) — заявка уже создана, но ещё не опубликована:
-// "Найти мастера" здесь не показываем (заявка уже существует, создавать
-// вторую не нужно) — вместо этого отдельная ветка ниже с "Опубликовать".
-const showFindContractor = computed(() => props.marketplaceRequest === 'none' || (typeof props.marketplaceRequest === 'object' && props.marketplaceRequest.status === 'cancelled'))
-const isDraftRequest = computed(() => typeof props.marketplaceRequest === 'object' && props.marketplaceRequest.status === 'draft')
-const showViewRequest = computed(() => typeof props.marketplaceRequest === 'object' && props.marketplaceRequest.status === 'open')
-const isClosedRequest = computed(() => typeof props.marketplaceRequest === 'object' && props.marketplaceRequest.status === 'closed')
-const showViewOrder = computed(() => isClosedRequest.value && !!props.order)
+// 'cancelled' — заявку можно разместить заново, как будто её нет.
+const stage = computed<Stage>(() => {
+  const request = props.marketplaceRequest
+  if (request === undefined) return 'loading'
+  if (request === 'none' || request.status === 'cancelled') return 'none'
+  if (request.status === 'draft') return 'draft'
+  if (request.status === 'open') return 'open'
+  return props.order ? 'order' : 'closed'
+})
 
-function handleFindContractor() {
-  closeMenu()
-  emit('find-contractor')
-}
-
-function handlePublishRequest() {
-  if (props.publishing) return
-  closeMenu()
-  emit('publish-request')
-}
+const stageText = computed(() => {
+  switch (stage.value) {
+    case 'draft': return t('builder.workBuilder.stageDraft')
+    case 'open': return t('builder.workBuilder.stageSearching')
+    case 'order': return props.order ? orderStatusLabel(props.order.status, t) : ''
+    case 'closed': return t('builder.workBuilder.stageOrderCreated')
+    default: return ''
+  }
+})
 
 function handleViewRequest() {
-  closeMenu()
   if (typeof props.marketplaceRequest === 'object') emit('view-marketplace-request', props.marketplaceRequest.id)
 }
 
 function handleViewOrder() {
-  closeMenu()
   if (props.order) emit('view-order', props.order.id)
+}
+
+function handlePublish() {
+  if (!props.publishing) emit('publish-request')
 }
 </script>
 
 <template>
-  <div ref="rootEl" class="work-card" :class="{ 'work-card--busy': deleting }">
-    <UiIcon :name="icon" :size="20" class="work-card__icon" />
+  <div class="work-card" :class="{ 'work-card--busy': deleting }">
+    <div class="work-card__main">
+      <UiIcon :name="icon" :size="20" class="work-card__icon" />
 
-    <div class="work-card__info">
-      <p class="work-card__title">
-        {{ title }}
-      </p>
-      <p class="text-caption text-muted">
-        {{ formatQuantity(quantity, unit, t) }} · {{ sourceHint }}
-      </p>
+      <div class="work-card__info">
+        <p class="work-card__title">
+          {{ title }}
+        </p>
+        <p class="text-caption text-muted">
+          {{ formatQuantity(quantity, unit, t) }} · {{ sourceHint }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="work-card__delete"
+        :aria-label="t('builder.workBuilder.deleteWorkAriaLabel')"
+        :disabled="deleting"
+        @click="confirmOpen = true"
+      >
+        <UiIcon name="trash" :size="16" />
+      </button>
     </div>
 
-    <span v-if="status !== undefined" class="work-card__status" :class="`work-card__status--${status}`">
-      {{ statusUpdating ? '…' : statusLabel(status, t) }}
-    </span>
+    <div v-if="!guest" class="work-card__stage">
+      <p v-if="stage === 'loading'" class="text-caption text-muted work-card__stage-text">
+        {{ t('builder.workBuilder.checkingRequest') }}
+      </p>
+      <p v-else-if="stageText" class="text-caption work-card__stage-text" :class="`work-card__stage-text--${stage}`">
+        {{ stageText }}
+      </p>
 
-    <div class="work-card__menu">
-      <button type="button" class="work-card__menu-btn" :aria-label="t('builder.workBuilder.actionsAriaLabel')" :aria-expanded="menuOpen" @click="toggleMenu">
-        <UiIcon name="more" :size="16" />
+      <button v-if="stage === 'none'" type="button" class="btn btn-primary work-card__action" @click="emit('find-contractor')">
+        <UiIcon name="store" :size="16" />
+        {{ t('builder.workBuilder.findContractor') }}
       </button>
-
-      <div v-if="menuOpen" class="work-card__panel" role="menu">
-        <template v-if="!isGuestCard">
-          <p class="text-caption text-muted work-card__panel-label">
-            {{ t('builder.workBuilder.changeStatus') }}
-          </p>
-          <button
-            v-for="option in WORK_STATUS_OPTIONS"
-            :key="option"
-            type="button"
-            class="work-card__panel-item"
-            role="menuitem"
-            :class="{ 'work-card__panel-item--active': option === status }"
-            @click="handleStatusPick(option)"
-          >
-            {{ statusLabel(option, t) }}
-          </button>
-          <div class="work-card__panel-divider" />
-
-          <button
-            v-if="showFindContractor"
-            type="button"
-            class="work-card__panel-item"
-            role="menuitem"
-            @click="handleFindContractor"
-          >
-            <UiIcon name="store" :size="14" />
-            {{ t('builder.workBuilder.findContractor') }}
-          </button>
-          <button
-            v-else-if="isDraftRequest"
-            type="button"
-            class="work-card__panel-item"
-            role="menuitem"
-            :disabled="publishing"
-            @click="handlePublishRequest"
-          >
-            <UiIcon name="store" :size="14" />
-            {{ publishing ? t('builder.workBuilder.publishing') : t('builder.workBuilder.draftPublish') }}
-          </button>
-          <button
-            v-else-if="showViewRequest"
-            type="button"
-            class="work-card__panel-item"
-            role="menuitem"
-            @click="handleViewRequest"
-          >
-            <UiIcon name="store" :size="14" />
-            {{ t('builder.workBuilder.requestPlacedView') }}
-          </button>
-          <button
-            v-else-if="showViewOrder"
-            type="button"
-            class="work-card__panel-item"
-            role="menuitem"
-            @click="handleViewOrder"
-          >
-            <UiIcon name="check" :size="14" />
-            {{ t('builder.workBuilder.viewOrder') }}
-          </button>
-          <p v-else-if="isClosedRequest" class="text-caption text-muted work-card__panel-loading">
-            {{ t('builder.workBuilder.orderCreated') }}
-          </p>
-          <p v-else class="text-caption text-muted work-card__panel-loading">
-            {{ t('builder.workBuilder.checkingMarketplace') }}
-          </p>
-
-          <div class="work-card__panel-divider" />
-        </template>
-        <button type="button" class="work-card__panel-item work-card__panel-item--danger" role="menuitem" @click="handleDeleteRequest">
-          <UiIcon name="trash" :size="14" />
-          {{ t('common.delete') }}
-        </button>
-      </div>
+      <button v-else-if="stage === 'draft'" type="button" class="btn btn-primary work-card__action" :disabled="publishing" @click="handlePublish">
+        {{ publishing ? t('builder.workBuilder.publishing') : t('builder.workBuilder.publishRequest') }}
+      </button>
+      <button v-else-if="stage === 'open'" type="button" class="btn btn-secondary work-card__action" @click="handleViewRequest">
+        {{ t('builder.workBuilder.viewOffers') }}
+      </button>
+      <button v-else-if="stage === 'order'" type="button" class="btn btn-secondary work-card__action" @click="handleViewOrder">
+        <UiIcon name="check" :size="16" />
+        {{ t('builder.workBuilder.openOrder') }}
+      </button>
     </div>
 
     <UiConfirmDialog
@@ -242,7 +140,7 @@ function handleViewOrder() {
 <style scoped>
 .work-card {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-3);
   border: 1px solid var(--color-border);
@@ -252,6 +150,12 @@ function handleViewOrder() {
 
 .work-card--busy {
   opacity: 0.6;
+}
+
+.work-card__main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .work-card__icon {
@@ -276,24 +180,8 @@ function handleViewOrder() {
   white-space: nowrap;
 }
 
-.work-card__status {
+.work-card__delete {
   flex-shrink: 0;
-  font-size: var(--font-caption-size);
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.work-card__status--planned { color: var(--color-text-secondary); background: var(--color-surface-subtle); }
-.work-card__status--in_progress { color: var(--color-warning); background: var(--color-warning-subtle); }
-.work-card__status--completed { color: var(--color-success); background: var(--color-success-subtle); }
-
-.work-card__menu {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.work-card__menu-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -303,81 +191,44 @@ function handleViewOrder() {
   border: none;
   background: none;
   border-radius: var(--radius-input);
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
-.work-card__menu-btn:hover {
-  color: var(--color-text);
+.work-card__delete:hover {
+  color: var(--color-error);
   background: var(--color-surface-subtle);
 }
 
-.work-card__panel {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 20;
-  min-width: 190px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-modal);
-  padding: var(--space-2);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.work-card__panel-label {
-  margin: var(--space-1) var(--space-2) 0;
-}
-
-.work-card__panel-loading {
-  margin: 0;
-  padding: var(--space-2);
-}
-
-.work-card__panel-item {
+.work-card__stage {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: 40px;
-  padding: 0 var(--space-2);
-  border: none;
-  background: none;
-  border-radius: var(--radius-input);
-  font-family: var(--font-family);
-  font-size: var(--font-small-size);
-  color: var(--color-text);
-  text-align: left;
-  cursor: pointer;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
 }
 
-.work-card__panel-item:hover {
-  background: var(--color-surface-subtle);
+.work-card__stage-text {
+  flex: 1 1 160px;
+  margin: 0;
+  color: var(--color-text-secondary);
 }
 
-.work-card__panel-item:disabled {
-  opacity: 0.6;
-  cursor: default;
+.work-card__stage-text--open { color: var(--color-warning); }
+.work-card__stage-text--order,
+.work-card__stage-text--closed { color: var(--color-success); }
+
+.work-card__action {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
-.work-card__panel-item:disabled:hover {
-  background: none;
-}
-
-.work-card__panel-item--active {
-  color: var(--color-primary);
-  font-weight: 500;
-}
-
-.work-card__panel-item--danger {
-  color: var(--color-error);
-}
-
-.work-card__panel-divider {
-  height: 1px;
-  margin: var(--space-1) 0;
-  background: var(--color-border);
+@media (max-width: 479px) {
+  .work-card__action {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
 }
 </style>
